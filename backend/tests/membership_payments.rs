@@ -378,6 +378,29 @@ async fn organizer_api_fetches_tickets_orders_and_enforces_renewal_window() {
             "is_hidden": false, "visible_code": null,
             "visible_start_utc": null, "visible_end_utc": null
         });
+        let ticket_response = |ticket: &serde_json::Value| {
+            Mock::given(method("GET"))
+                .and(path("/api/v1/events/37/ticket-types"))
+                .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+                    "success": {"code": 200}, "data": [ticket]
+                })))
+        };
+        for (limit, sold, pending, available) in [
+            (Some(10), 7, 2, true),
+            (Some(10), 7, 3, false),
+            (Some(i64::MAX), i64::MAX - 2, 1, true),
+            (Some(i64::MAX), i64::MAX, 1, false),
+            (None, i64::MAX, 1, true),
+            (Some(10), 10, -1, false),
+            (None, -1, 0, false),
+        ] {
+            let mut ticket = base_ticket.clone();
+            ticket["ticket_limit"] = json!(limit);
+            ticket["tickets_sold"] = json!(sold);
+            ticket["tickets_pending"] = json!(pending);
+            let _tt = ticket_response(&ticket).mount_as_scoped(&server).await;
+            assert_eq!(c.plan_available().await.unwrap(), available, "{ticket}");
+        }
         for (field, val, expect_err) in [
             ("is_hidden", json!(true), false),
             ("visible_code", json!("VIP"), false),
@@ -391,13 +414,7 @@ async fn organizer_api_fetches_tickets_orders_and_enforces_renewal_window() {
         ] {
             let mut t = base_ticket.clone();
             t[field] = val;
-            let _tt = Mock::given(method("GET"))
-                .and(path("/api/v1/events/37/ticket-types"))
-                .respond_with(ResponseTemplate::new(200).set_body_json(json!({
-                    "success": {"code": 200}, "data": [t]
-                })))
-                .mount_as_scoped(&server)
-                .await;
+            let _tt = ticket_response(&t).mount_as_scoped(&server).await;
             let res = c.plan_available().await;
             if expect_err {
                 assert!(res.is_err(), "{field}");

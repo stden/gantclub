@@ -11,6 +11,7 @@ use chrono_tz::Europe::Tallinn;
 use serde::Serialize;
 
 use crate::member::{
+    availability::subscription_flags,
     fienta::{FientaClient, FientaOrder},
     store::MemberError,
 };
@@ -153,11 +154,11 @@ impl MemberAccess {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         let period_end = *guard.ends.get(email)?;
-        let remaining = period_end - (now_ms() / 1000);
+        let (active, can_renew) = subscription_flags(period_end, now_ms() / 1000);
         Some(SubscriptionStatus {
-            status: if remaining > 0 { "active" } else { "expired" },
+            status: if active { "active" } else { "expired" },
             period_end,
-            can_renew: remaining <= 7 * 86_400,
+            can_renew,
         })
     }
 
@@ -221,6 +222,20 @@ mod tests {
 
     fn timestamp(iso: &str) -> i64 {
         DateTime::parse_from_rfc3339(iso).unwrap().timestamp()
+    }
+
+    #[test]
+    fn renewal_opens_seven_days_before_expiry_and_stays_open() {
+        let end = timestamp("2026-01-08T12:00:00+02:00");
+        let opens = timestamp("2026-01-01T12:00:00+02:00");
+        assert_eq!(subscription_flags(end, opens - 1), (true, false));
+        assert_eq!(subscription_flags(end, opens), (true, true));
+        assert_eq!(subscription_flags(end, opens + 1), (true, true));
+        assert_eq!(subscription_flags(end, end - 1), (true, true));
+        assert_eq!(subscription_flags(end, end), (false, true));
+        assert_eq!(subscription_flags(end, end + 1), (false, true));
+        assert_eq!(subscription_flags(i64::MAX, i64::MIN), (true, false));
+        assert_eq!(subscription_flags(i64::MIN, i64::MAX), (false, true));
     }
 
     #[test]

@@ -14,6 +14,7 @@
     "preview": "vite preview",
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
     "test": "node --test tests/*.test.ts tests/svelte/*.test.ts",
+    "test:rattle": "bash scripts/check-rattle.sh",
     "test:svelte": "node --test tests/page-meta.test.ts tests/svelte/*.test.ts",
     "test:coverage": "node --test --experimental-test-coverage --test-coverage-include=\"src/**\" --test-coverage-include=\"server/public/**\" --test-coverage-include=\"server/db.ts\" --test-coverage-include=\"scripts/**\" --test-coverage-lines=100 --test-coverage-branches=100 --test-coverage-functions=100 tests/*.test.ts",
     "test:e2e": "pytest tests/e2e -v",

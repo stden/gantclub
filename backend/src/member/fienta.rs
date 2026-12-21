@@ -9,7 +9,10 @@ use scraper::{Html, Selector};
 use serde::Deserialize;
 use url::Url;
 
-use crate::{config::MemberEnv, member::email::normalize_email};
+use crate::{
+    config::MemberEnv,
+    member::{availability::ticket_in_stock, email::normalize_email},
+};
 
 pub const CLUB_PLAN_AMOUNT_CENTS: i64 = 2_500;
 pub const CLUB_PLAN_CURRENCY: &str = "EUR";
@@ -359,9 +362,11 @@ impl FientaClient {
         {
             return Err("Fienta ticket does not match membership plan".to_string());
         }
-        let in_stock = ticket
-            .ticket_limit
-            .is_none_or(|limit| limit > ticket.tickets_sold + ticket.tickets_pending);
+        let in_stock = ticket_in_stock(
+            ticket.ticket_limit,
+            ticket.tickets_sold,
+            ticket.tickets_pending,
+        );
         let now = now_ms();
         let started = ticket
             .visible_start_utc
