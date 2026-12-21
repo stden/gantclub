@@ -148,3 +148,212 @@ async fn publishing_a_draft_triggers_a_rebuild_and_rejects_stale_deletes() {
     let listed = api(Request::get(ARTICLES), Value::Null, 200).await;
     assert_eq!(listed["articles"], json!([]));
 }
+
+#[tokio::test]
+async fn admin_static_assets_upload_preview_parse_publish_and_members_routes() {
+    let (app, _root) = app().await;
+    let api = |req, body, status| as_editor(&app, req, body, status);
+
+    // Health check & /admin redirect + missing static files -> 404
+    send(&app, Request::get("/api/admin/health"), Value::Null, 200).await;
+    let redir = app
+        .clone()
+        .oneshot(Request::get("/admin").body(Body::empty()).unwrap())
+        .await
+        .unwrap();
+    assert_eq!(redir.status(), 308);
+    assert_eq!(redir.headers()[header::LOCATION], "/admin/");
+    for asset in [
+        "/admin/",
+        "/admin/admin.css",
+        "/admin/admin.js",
+        "/admin/admin-helpers.js",
+    ] {
+        let resp = app
+            .clone()
+            .oneshot(Request::get(asset).body(Body::empty()).unwrap())
+            .await
+            .unwrap();
+        assert_eq!(resp.status(), 404, "{asset}");
+    }
+
+    // Valid static asset serving (200 with exact headers)
+    let pub_dir = _root.path().join("server/public");
+    std::fs::create_dir_all(&pub_dir).unwrap();
+    for (name, ctype) in [
+        ("index.html", "text/html; charset=utf-8"),
+        ("admin.css", "text/css; charset=utf-8"),
+        ("admin.js", "application/javascript; charset=utf-8"),
+        ("admin-helpers.js", "application/javascript; charset=utf-8"),
+    ] {
+        std::fs::write(pub_dir.join(name), "ok").unwrap();
+        let req_path = if name == "index.html" {
+            "/admin/".to_string()
+        } else {
+            format!("/admin/{name}")
+        };
+        let resp = app
+            .clone()
+            .oneshot(Request::get(&req_path).body(Body::empty()).unwrap())
+            .await
+            .unwrap();
+        assert_eq!(resp.status(), 200, "{req_path}");
+        assert_eq!(resp.headers()[header::CONTENT_TYPE], ctype);
+    }
+
+    // Unauthorized checks on upload, preview, parse, publish, publish-status, restore, members
+    send(
+        &app,
+        Request::post("/api/admin/upload-image"),
+        json!({}),
+        401,
+    )
+    .await;
+    send(
+        &app,
+        Request::get("/api/admin/preview-image/a.webp"),
+        Value::Null,
+        401,
+    )
+    .await;
+    send(
+        &app,
+        Request::post("/api/admin/parse-announcement"),
+        json!({}),
+        401,
+    )
+    .await;
+    send(&app, Request::post("/api/admin/publish"), Value::Null, 401).await;
+    send(
+        &app,
+        Request::get("/api/admin/publish-status"),
+        Value::Null,
+        401,
+    )
+    .await;
+    send(
+        &app,
+        Request::post("/api/admin/restore/events-1.json"),
+        Value::Null,
+        401,
+    )
+    .await;
+    send(&app, Request::get("/api/admin/members"), Value::Null, 401).await;
+
+    // Upload image valid & invalid
+    let tiny_png_b64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+    let up = api(
+        Request::post("/api/admin/upload-image"),
+        json!({"dataUrl": format!("data:image/png;base64,{tiny_png_b64}"), "filename": "ok.png"}),
+        201,
+    )
+    .await;
+    let preview_url = up["previewUrl"].as_str().unwrap().to_string();
+    let session = sign_session("editor", "admin-test-secret", None);
+    let img_resp = app
+        .clone()
+        .oneshot(
+            Request::get(&preview_url)
+                .header(header::COOKIE, format!("{SESSION_COOKIE}={session}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(img_resp.status(), 200);
+    assert_eq!(img_resp.headers()[header::CONTENT_TYPE], "image/webp");
+    api(
+        Request::get("/api/admin/preview-image/bad..webp"),
+        Value::Null,
+        400,
+    )
+    .await;
+    api(
+        Request::post("/api/admin/upload-image"),
+        json!({"dataUrl": "invalid"}),
+        400,
+    )
+    .await;
+
+    // Parse announcement valid & empty
+    api(
+        Request::post("/api/admin/parse-announcement"),
+        json!({"text": "   "}),
+        400,
+    )
+    .await;
+    let parsed = api(
+        Request::post("/api/admin/parse-announcement"),
+        json!({"text": "ТЕСТ\nДата: 5 мая 2027"}),
+        200,
+    )
+    .await;
+    assert_eq!(parsed["draft"]["title"]["ru"], "Тест");
+
+    // Publish & publish-status & members
+    let pub_resp = api(Request::post("/api/admin/publish"), Value::Null, 202).await;
+    assert!(pub_resp["publishState"]["status"].is_string());
+    let ps = api(Request::get("/api/admin/publish-status"), Value::Null, 200).await;
+    assert!(ps["publishState"]["status"].is_string());
+    let members = api(Request::get("/api/admin/members?page=1"), Value::Null, 200).await;
+    assert_eq!(members["total"], 0);
+    send(&app, Request::get("/api/admin/events"), Value::Null, 401).await;
+    // Empty x-real-ip falls through to x-forwarded-for client_ip
+    let fwd_login = Request::post("/api/admin/login")
+        .header("x-real-ip", "   ")
+        .header("x-forwarded-for", "198.51.100.7");
+    send(&app, fwd_login, json!({"username": "nope"}), 401).await;
+    // Valid login issues session cookie (line 213)
+    let ev_with_venue = json!({
+        "id": "v-ev", "slug": "v-ev", "category": "Дискуссия",
+        "startDate": "2027-02-15T19:00:00+02:00", "title": {"ru": "Зал"},
+        "description": {"ru": "Описание"},
+        "venue": {"name": "Hall", "streetAddress": "Tondi 27", "postalCode": "11316",
+                  "district": "Kristiine", "lat": 59.4, "lon": 24.7}
+    });
+    let created = api(Request::post("/api/admin/events"), ev_with_venue, 201).await;
+    assert_eq!(created["event"]["venue"]["district"], "Kristiine");
+    let listed_ev = api(Request::get("/api/admin/events"), Value::Null, 200).await;
+    assert_eq!(listed_ev["events"][0]["venue"]["streetAddress"], "Tondi 27");
+    send(&app, Request::get("/api/admin/articles"), Value::Null, 401).await;
+}
+
+#[tokio::test]
+async fn valid_admin_login_issues_session_cookie() {
+    let pool = test_pool().await;
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().to_owned();
+    let cfg = AdminConfig {
+        username: "editor".into(),
+        password_hash: crate::node_scrypt_hash(
+            "valid-pass-123",
+            "0123456789abcdef0123456789abcdef",
+        ),
+        session_secret: "login-secret".into(),
+        port: 0,
+        mcp_admin_token: None,
+        database_url: String::new(),
+    };
+    let store = ContentStore::new(pool.clone(), root.clone(), root.join("uploads"));
+    let app = build_app(
+        cfg,
+        &MemberEnv::from_map(Default::default()),
+        store,
+        pool,
+        root,
+        0,
+        None,
+    );
+    let (headers, body) = send(
+        &app,
+        Request::post("/api/admin/login"),
+        json!({"username": "editor", "password": "valid-pass-123"}),
+        200,
+    )
+    .await;
+    assert_eq!(body["username"], "editor");
+    assert!(headers[header::SET_COOKIE]
+        .to_str()
+        .unwrap()
+        .starts_with(&format!("{SESSION_COOKIE}=")));
+}

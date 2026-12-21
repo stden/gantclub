@@ -40,6 +40,14 @@ async fn public_resources_match_the_corresponding_read_tools() {
         resource(&app, "gantclub://venues").await["venues"],
         venues["venues"]
     );
+    let (_, discovery) = send(
+        &app,
+        Request::get("/.well-known/mcp.json"),
+        json!(null),
+        200,
+    )
+    .await;
+    assert!(discovery["name"].is_string());
 }
 
 #[tokio::test]
@@ -153,4 +161,135 @@ async fn draft_is_hidden_from_public_lookups_and_body_search_until_publication()
     assert!(visible["sourceUrl"].is_null());
     let results = public("search_site", query).await.unwrap();
     assert_eq!(results["articles"][0]["title"], "Итоги");
+
+    // list_articles filters & empty search_site
+    let filtered = public("list_articles", json!({"kind": "news", "query": "Итоги"}))
+        .await
+        .unwrap();
+    assert_eq!(filtered["count"], 1);
+    let empty_kind = public("list_articles", json!({"kind": "article"}))
+        .await
+        .unwrap();
+    assert_eq!(empty_kind["count"], 0);
+    assert!(public("search_site", json!({"query": "   "}))
+        .await
+        .is_err());
+
+    // parse_announcement tool
+    let parsed = public(
+        "parse_announcement",
+        json!({"text": "ИИ И БУДУЩЕЕ\nДата: 12 мая 2027\nМесто: Telliskivi 60"}),
+    )
+    .await
+    .unwrap();
+    assert_eq!(parsed["draft"]["category"], "Технологии");
+
+    // get_event_calendar valid & missing
+    let _ = admin(
+        "create_event",
+        json!({"event": {
+            "id": "cal-ev", "slug": "cal-ev", "startDate": "2099-06-01T18:00:00+03:00",
+            "title": {"ru": "Календарь"}, "description": {"ru": "Тест"},
+            "category": "Дискуссия"
+        }}),
+    )
+    .await
+    .unwrap();
+    let cal = public("get_event_calendar", json!({"slug": "cal-ev"}))
+        .await
+        .unwrap();
+    assert!(cal["ics"].as_str().unwrap().contains("BEGIN:VCALENDAR"));
+    assert!(cal["googleCalendarUrl"]
+        .as_str()
+        .unwrap()
+        .contains("calendar.google.com"));
+    assert!(public("get_event_calendar", json!({"slug": "missing"}))
+        .await
+        .is_err());
+
+    // delete_article auth, stale version, success, missing
+    let mut del_args = json!({"slug": "report", "expectedVersion": private["version"]});
+    assert!(public("delete_article", del_args.clone()).await.is_err());
+    assert!(admin("delete_article", del_args.clone()).await.is_err());
+    del_args["expectedVersion"] = published["version"].clone();
+    let deleted = admin("delete_article", del_args.clone()).await.unwrap();
+    assert!(deleted["deletedId"].is_string());
+    assert!(admin("delete_article", del_args).await.is_err());
+
+    // Invalid bearer token rejected for writes
+    let bad_auth = Request::post("/api/mcp").header(header::AUTHORIZATION, "Bearer wrong-token");
+    let (_, bad_reply) = send(
+        &app,
+        bad_auth,
+        json!({"jsonrpc": "2.0", "id": 2, "method": "tools/call",
+               "params": {"name": "create_article", "arguments": {}}}),
+        200,
+    )
+    .await;
+    assert_eq!(bad_reply["result"]["isError"], true);
+
+    // Additional MCP validation & admin draft filter branches
+    assert!(public("get_event", json!({})).await.is_err());
+    assert!(public("get_article", json!({})).await.is_err());
+    assert!(admin("create_event", json!({})).await.is_err());
+    assert!(admin("update_event", json!({"id": "missing"}))
+        .await
+        .is_err());
+    assert!(admin("create_article", json!({})).await.is_err());
+    assert!(admin("update_article", json!({"id": "missing"}))
+        .await
+        .is_err());
+    assert!(admin("delete_event", json!({})).await.is_err());
+    let draft2 = admin(
+        "create_article",
+        json!({"slug": "d2", "status": "draft", "title": "D2", "summary": "S2", "body": "B2"}),
+    )
+    .await
+    .unwrap();
+    assert_eq!(draft2["article"]["status"], "draft");
+    let admin_drafts = admin("list_articles", json!({"status": "draft"}))
+        .await
+        .unwrap();
+    assert_eq!(admin_drafts["count"], 1);
+    let admin_all = admin("list_articles", json!({"status": "all"}))
+        .await
+        .unwrap();
+    assert_eq!(admin_all["count"], 1);
+
+    // Extra validation errors
+    assert!(admin("delete_article", json!({})).await.is_err());
+    assert!(admin("create_article", json!({"slug": "bad"}))
+        .await
+        .is_err());
+    assert!(admin(
+        "update_article",
+        json!({"slug": "d2", "status": "bogus", "expectedVersion": draft2["version"]}),
+    )
+    .await
+    .is_err());
+
+    // Router without configured mcp_admin_token rejects writes even with a Bearer header
+    let pool = test_pool().await;
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().to_owned();
+    let store = ContentStore::new(pool.clone(), root.clone(), root.join("uploads"));
+    let cfg = AdminConfig {
+        username: "editor".into(),
+        password_hash: String::new(),
+        session_secret: "sec".into(),
+        port: 0,
+        mcp_admin_token: None,
+        database_url: String::new(),
+    };
+    let no_token_app = build_app(
+        cfg,
+        &MemberEnv::from_map(Default::default()),
+        store,
+        pool,
+        root,
+        0,
+        None,
+    );
+    let denied = call(&no_token_app, true, "create_article", json!({})).await;
+    assert!(denied.is_err());
 }

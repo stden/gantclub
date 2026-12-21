@@ -29,6 +29,7 @@ pub enum FientaClient {
         api_key: String,
         event_id: i64,
         ticket_id: i64,
+        api_origin: String,
     },
     Public {
         http: reqwest::Client,
@@ -91,12 +92,10 @@ fn matches_amount_val(val: &serde_json::Value, cents: i64) -> bool {
 
 fn public_ticket_available(html: &str, ticket_id: i64) -> bool {
     let doc = Html::parse_document(html);
-    let ticket_sel = match Selector::parse(&format!(
+    let ticket_sel = Selector::parse(&format!(
         "form#cart #ticket-list div.ticket[data-id=\"{ticket_id}\"]"
-    )) {
-        Ok(s) => s,
-        Err(_) => return false,
-    };
+    ))
+    .expect("static ticket selector");
     let tickets: Vec<_> = doc.select(&ticket_sel).collect();
     if tickets.len() != 1 {
         return false;
@@ -112,12 +111,10 @@ fn public_ticket_available(html: &str, ticket_id: i64) -> bool {
     {
         return false;
     }
-    let opt_sel = match Selector::parse(&format!(
+    let opt_sel = Selector::parse(&format!(
         "select[name=\"qty[{ticket_id}]\"] option[value=\"1\"]"
-    )) {
-        Ok(s) => s,
-        Err(_) => return false,
-    };
+    ))
+    .expect("static qty selector");
     let Some(opt) = ticket.select(&opt_sel).next() else {
         return false;
     };
@@ -221,6 +218,7 @@ impl FientaClient {
                 api_key,
                 event_id,
                 ticket_id,
+                api_origin: FIENTA_ORIGIN.to_string(),
             });
         }
         let event_url = env.get("FIENTA_EVENT_URL")?;
@@ -296,10 +294,16 @@ impl FientaClient {
     }
 
     async fn api_get<T: for<'de> Deserialize<'de>>(&self, path: &str) -> Result<T, String> {
-        let Self::Api { http, api_key, .. } = self else {
+        let Self::Api {
+            http,
+            api_key,
+            api_origin,
+            ..
+        } = self
+        else {
             return Err("Not configured with Fienta API key".to_string());
         };
-        let url = format!("{FIENTA_ORIGIN}/api/v1{path}");
+        let url = format!("{api_origin}/api/v1{path}");
         let res = http
             .get(&url)
             .bearer_auth(api_key)

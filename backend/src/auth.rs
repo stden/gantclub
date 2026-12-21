@@ -45,16 +45,9 @@ pub fn verify_password(password: &str, stored_hash: &str) -> bool {
     let Ok(expected) = hex::decode(hex_digest) else {
         return false;
     };
-    if expected.is_empty() {
-        return false;
-    }
-    let Ok(params) = Params::new(14, 8, 1) else {
-        return false;
-    };
+    let params = Params::new(14, 8, 1).expect("static valid scrypt params");
     let mut actual = vec![0u8; expected.len()];
-    if scrypt(password.as_bytes(), salt.as_bytes(), &params, &mut actual).is_err() {
-        return false;
-    }
+    scrypt(password.as_bytes(), salt.as_bytes(), &params, &mut actual).expect("scrypt output len");
     bool::from(expected.ct_eq(&actual))
 }
 
@@ -99,9 +92,7 @@ pub fn verify_session(token: &str, secret: &str, now_epoch_ms: Option<i64>) -> O
 }
 
 fn compute_hmac(data: &[u8], secret: &[u8]) -> String {
-    let Ok(mut mac) = HmacSha256::new_from_slice(secret) else {
-        return String::new();
-    };
+    let mut mac = HmacSha256::new_from_slice(secret).expect("HMAC accepts any key length");
     mac.update(data);
     URL_SAFE_NO_PAD.encode(mac.finalize().into_bytes())
 }
@@ -125,16 +116,16 @@ fn urlencoding_decode(input: &str) -> String {
     url::form_urlencoded::parse(format!("v={input}").as_bytes())
         .find(|(k, _)| k == "v")
         .map(|(_, v)| v.into_owned())
-        .unwrap_or_else(|| input.to_string())
+        .expect("prefixed query always contains v")
 }
 
 /// Build an admin login rate limiter (10 attempts per 15 minutes per IP) via `dara-rate-limit`.
 #[must_use]
 pub fn new_login_limiter(max_entries: usize) -> KeyedRateLimiter {
     let cfg = RateLimitConfig::try_new(10, Duration::from_secs(15 * 60))
-        .unwrap_or_else(|_| unreachable!("static valid rate limit"))
+        .expect("static valid rate limit")
         .with_max_tracked_keys(max_entries.max(1))
-        .unwrap_or_else(|_| unreachable!("positive max_entries"));
+        .expect("positive max_entries");
     KeyedRateLimiter::new(cfg)
 }
 

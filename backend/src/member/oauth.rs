@@ -21,7 +21,6 @@ use crate::{config::MemberEnv, member::email::normalize_email};
 
 type HmacSha256 = Hmac<Sha256>;
 
-const FACEBOOK_VERSION: &str = "v27.0";
 const TELEGRAM_ISSUER: &str = "https://oauth.telegram.org";
 
 #[derive(Debug, Clone)]
@@ -50,6 +49,7 @@ struct OAuthClientConfig {
     redirect: String,
     token_url: String,
     jwks_url: Option<String>,
+    profile_url: Option<String>,
 }
 
 #[derive(Clone)]
@@ -79,23 +79,26 @@ impl MemberOAuth {
             .with_timeout(Duration::from_secs(10))
             .with_user_agent("gantclub-backend/0.1")
             .build_client()
-            .unwrap_or_else(|_| reqwest::Client::new());
+            .expect("static HTTP client config");
         let mut clients = HashMap::new();
-        for (provider, token_url, jwks_url) in [
+        for (provider, token_url, jwks_url, profile_url) in [
             (
                 "google",
                 "https://oauth2.googleapis.com/token",
                 Some("https://www.googleapis.com/oauth2/v3/certs"),
+                None,
             ),
             (
                 "facebook",
                 "https://graph.facebook.com/v27.0/oauth/access_token",
                 None,
+                Some("https://graph.facebook.com/v27.0/me"),
             ),
             (
                 "telegram",
                 "https://oauth.telegram.org/token",
                 Some("https://oauth.telegram.org/.well-known/jwks.json"),
+                None,
             ),
         ] {
             let prefix = provider.to_uppercase();
@@ -111,6 +114,7 @@ impl MemberOAuth {
                         redirect,
                         token_url: token_url.into(),
                         jwks_url: jwks_url.map(String::from),
+                        profile_url: profile_url.map(String::from),
                     },
                 );
             }
@@ -129,6 +133,21 @@ impl MemberOAuth {
             .filter(|p| self.clients.contains_key(*p))
             .map(ToOwned::to_owned)
             .collect()
+    }
+
+    #[cfg(test)]
+    pub(crate) fn override_client_urls(
+        &mut self,
+        provider: &str,
+        token_url: String,
+        jwks_url: Option<String>,
+        profile_url: Option<String>,
+    ) {
+        if let Some(cfg) = self.clients.get_mut(provider) {
+            cfg.token_url = token_url;
+            cfg.jwks_url = jwks_url;
+            cfg.profile_url = profile_url;
+        }
     }
 
     pub fn start(
@@ -259,13 +278,17 @@ impl MemberOAuth {
                 .filter(|s| !s.is_empty())
                 .ok_or_else(|| "Missing Facebook access token".to_string())?;
             let mut mac =
-                HmacSha256::new_from_slice(cfg.secret.as_bytes()).map_err(|e| e.to_string())?;
+                HmacSha256::new_from_slice(cfg.secret.as_bytes()).expect("HMAC accepts any key");
             mac.update(access_token.as_bytes());
             let proof = hex::encode(mac.finalize().into_bytes());
+            let me_url = cfg
+                .profile_url
+                .as_deref()
+                .unwrap_or("https://graph.facebook.com/v27.0/me");
             let profile: Value = self
                 .http
                 .get(format!(
-                    "https://graph.facebook.com/{FACEBOOK_VERSION}/me?fields=id,name,email&appsecret_proof={proof}"
+                    "{me_url}?fields=id,name,email&appsecret_proof={proof}"
                 ))
                 .bearer_auth(access_token)
                 .send()

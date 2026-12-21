@@ -89,9 +89,7 @@ fn binding_hash(binding: &str) -> Vec<u8> {
 }
 
 fn code_hash(binding: &str, code: &str) -> Vec<u8> {
-    let Ok(mut mac) = HmacSha256::new_from_slice(binding.as_bytes()) else {
-        return Vec::new();
-    };
+    let mut mac = HmacSha256::new_from_slice(binding.as_bytes()).expect("HMAC accepts any key");
     mac.update(code.as_bytes());
     mac.finalize().into_bytes().to_vec()
 }
@@ -215,5 +213,73 @@ impl MemberEmailService {
         .fetch_optional(&self.pool)
         .await?;
         Ok(row.and_then(|r| r.get::<Option<String>, _>("email")))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn normalize_email_rejects_malformed_addresses_and_smtp_builder_checks_config() {
+        assert_eq!(normalize_email("a\nb@example.org"), None);
+        assert_eq!(normalize_email("a@b@example.org"), None);
+        assert_eq!(normalize_email("no-tld@localhost"), None);
+        assert_eq!(normalize_email("user@example.123"), None);
+        assert_eq!(
+            normalize_email("user@example.org"),
+            Some("user@example.org".into())
+        );
+
+        let empty = MemberEnv::from_map(std::collections::HashMap::new());
+        assert!(build_smtp_sender(&empty).is_none());
+
+        let base = std::collections::HashMap::from([
+            ("SMTP_HOST".into(), "127.0.0.1".into()),
+            ("SMTP_USER".into(), "u".into()),
+            ("SMTP_PASSWORD".into(), "p".into()),
+            ("SMTP_FROM".into(), "from@example.org".into()),
+        ]);
+        let mut p0 = base.clone();
+        p0.insert("SMTP_PORT".into(), "0".into());
+        assert!(build_smtp_sender(&MemberEnv::from_map(p0)).is_none());
+
+        let mut p465 = base.clone();
+        p465.insert("SMTP_PORT".into(), "465".into());
+        assert!(build_smtp_sender(&MemberEnv::from_map(p465)).is_some());
+
+        let p587 = MemberEnv::from_map(base);
+        assert!(build_smtp_sender(&p587).is_some());
+    }
+
+    #[tokio::test]
+    async fn smtp_sender_reports_bad_addresses_and_connection_errors() {
+        let bad_from = MemberEnv::from_map(std::collections::HashMap::from([
+            ("SMTP_HOST".into(), "127.0.0.1".into()),
+            ("SMTP_USER".into(), "u".into()),
+            ("SMTP_PASSWORD".into(), "p".into()),
+            ("SMTP_FROM".into(), "not-an-address".into()),
+            ("SMTP_PORT".into(), "1".into()),
+        ]));
+        let sender = build_smtp_sender(&bad_from).unwrap();
+        assert!(sender("to@example.org".into(), "123456".into())
+            .await
+            .is_err());
+
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let closed_port = listener.local_addr().unwrap().port();
+        drop(listener);
+        let closed = MemberEnv::from_map(std::collections::HashMap::from([
+            ("SMTP_HOST".into(), "127.0.0.1".into()),
+            ("SMTP_USER".into(), "u".into()),
+            ("SMTP_PASSWORD".into(), "p".into()),
+            ("SMTP_FROM".into(), "from@example.org".into()),
+            ("SMTP_PORT".into(), closed_port.to_string()),
+        ]));
+        let sender = build_smtp_sender(&closed).unwrap();
+        assert!(sender("bad-to".into(), "123456".into()).await.is_err());
+        assert!(sender("to@example.org".into(), "123456".into())
+            .await
+            .is_err());
     }
 }

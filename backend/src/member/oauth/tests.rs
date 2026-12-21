@@ -133,3 +133,201 @@ async fn google_exchanges_the_code_and_validates_signed_identity_tokens() {
         }
     }
 }
+
+#[tokio::test]
+async fn authorize_url_facebook_telegram_and_error_paths_are_covered() {
+    use super::{now_secs, MemberEnv, MemberOAuth};
+    use jsonwebtoken::{encode, jwk::Jwk, Algorithm, EncodingKey, Header};
+    use rsa::{pkcs1::EncodeRsaPrivateKey, PrivateKey};
+    use serde_json::json;
+    use std::collections::HashMap;
+    use wiremock::{
+        matchers::{method, path},
+        Mock, MockServer, ResponseTemplate,
+    };
+
+    let server = MockServer::start().await;
+    let env = MemberEnv::from_map(HashMap::from([
+        ("GOOGLE_CLIENT_ID".into(), "g-id".into()),
+        ("GOOGLE_CLIENT_SECRET".into(), "g-sec".into()),
+        ("FACEBOOK_CLIENT_ID".into(), "fb-id".into()),
+        ("FACEBOOK_CLIENT_SECRET".into(), "fb-sec".into()),
+        ("TELEGRAM_CLIENT_ID".into(), "tg-id".into()),
+        ("TELEGRAM_CLIENT_SECRET".into(), "tg-sec".into()),
+    ]));
+    let mut oauth = MemberOAuth::from_env(&env, "https://gantclub.ee");
+
+    // start URL for all 3 providers + unknown
+    assert!(oauth
+        .start("google", "st", "nn", "vf")
+        .unwrap()
+        .contains("nonce=nn"));
+    let fb_url = oauth.start("facebook", "st", "nn", "vf").unwrap();
+    assert!(fb_url.contains("facebook.com") && !fb_url.contains("nonce="));
+    assert!(oauth
+        .start("telegram", "st", "nn", "vf")
+        .unwrap()
+        .contains("oauth.telegram.org"));
+    assert!(oauth.start("github", "st", "nn", "vf").is_err());
+
+    // Facebook flow: success, profile error, missing access_token, token error
+    {
+        let fb = oauth.clients.get_mut("facebook").unwrap();
+        fb.token_url = format!("{}/fb/token", server.uri());
+        fb.profile_url = Some(format!("{}/fb/me", server.uri()));
+    }
+    {
+        let _t = Mock::given(method("POST"))
+            .and(path("/fb/token"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(json!({"access_token": "tok"})))
+            .mount_as_scoped(&server)
+            .await;
+        let _m =
+            Mock::given(method("GET"))
+                .and(path("/fb/me"))
+                .respond_with(ResponseTemplate::new(200).set_body_json(
+                    json!({"id": "fb-1", "name": "FB User", "email": "fb@example.org"}),
+                ))
+                .mount_as_scoped(&server)
+                .await;
+        let id = oauth.finish("facebook", "c", "n", "v").await.unwrap();
+        assert_eq!(id.subject, "fb-1");
+        assert_eq!(id.verified_gmail("facebook"), None);
+    }
+    {
+        let _t = Mock::given(method("POST"))
+            .and(path("/fb/token"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(json!({"access_token": "tok"})))
+            .mount_as_scoped(&server)
+            .await;
+        let _m = Mock::given(method("GET"))
+            .and(path("/fb/me"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(json!({"error": "bad"})))
+            .mount_as_scoped(&server)
+            .await;
+        assert!(oauth.finish("facebook", "c", "n", "v").await.is_err());
+    }
+    {
+        let _t = Mock::given(method("POST"))
+            .and(path("/fb/token"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(json!({})))
+            .mount_as_scoped(&server)
+            .await;
+        assert!(oauth.finish("facebook", "c", "n", "v").await.is_err());
+    }
+    {
+        let _t = Mock::given(method("POST"))
+            .and(path("/fb/token"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(json!({"error": "denied"})))
+            .mount_as_scoped(&server)
+            .await;
+        assert!(oauth.finish("facebook", "c", "n", "v").await.is_err());
+    }
+
+    // Telegram flow (Basic auth + RS256 without kid) + disallowed alg + missing id_token
+    let pair = PrivateKey::new(&mut rand::rng(), 2048).unwrap();
+    let der = pair.to_pkcs1_der().unwrap();
+    let signing = EncodingKey::from_rsa_der(der.as_bytes());
+    let jwk = Jwk::from_encoding_key(&signing, Algorithm::RS256).unwrap();
+    {
+        let tg = oauth.clients.get_mut("telegram").unwrap();
+        tg.token_url = format!("{}/tg/token", server.uri());
+        tg.jwks_url = Some(format!("{}/tg/keys", server.uri()));
+    }
+    Mock::given(method("GET"))
+        .and(path("/tg/keys"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({"keys": [jwk]})))
+        .mount(&server)
+        .await;
+    let now = now_secs();
+    let claims = json!({
+        "iss": "https://oauth.telegram.org", "aud": "tg-id", "sub": "tg-42",
+        "iat": now, "exp": now + 300, "nonce": "tg-nonce", "name": "TG User"
+    });
+    let tg_token = encode(&Header::new(Algorithm::RS256), &claims, &signing).unwrap();
+    {
+        let _t = Mock::given(method("POST"))
+            .and(path("/tg/token"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(json!({"id_token": tg_token})))
+            .mount_as_scoped(&server)
+            .await;
+        let id = oauth
+            .finish("telegram", "c", "tg-nonce", "v")
+            .await
+            .unwrap();
+        assert_eq!(id.subject, "tg-42");
+    }
+    // Disallowed algorithm HS256
+    let hs_token = encode(
+        &Header::new(Algorithm::HS256),
+        &claims,
+        &EncodingKey::from_secret(b"secret").unwrap(),
+    )
+    .unwrap();
+    {
+        let _t = Mock::given(method("POST"))
+            .and(path("/tg/token"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(json!({"id_token": hs_token})))
+            .mount_as_scoped(&server)
+            .await;
+        assert!(oauth
+            .finish("telegram", "c", "tg-nonce", "v")
+            .await
+            .is_err());
+    }
+    // Missing id_token & unconfigured provider
+    {
+        let _t = Mock::given(method("POST"))
+            .and(path("/tg/token"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(json!({})))
+            .mount_as_scoped(&server)
+            .await;
+        assert!(oauth
+            .finish("telegram", "c", "tg-nonce", "v")
+            .await
+            .is_err());
+    }
+    assert!(oauth.finish("github", "c", "n", "v").await.is_err());
+
+    // Token HTTP error & JWKS HTTP error
+    let g = oauth.clients.get_mut("google").unwrap();
+    g.token_url = format!("{}/g/token", server.uri());
+    g.jwks_url = Some(format!("{}/g/keys-500", server.uri()));
+    {
+        let _t = Mock::given(method("POST"))
+            .and(path("/g/token"))
+            .respond_with(ResponseTemplate::new(500))
+            .mount_as_scoped(&server)
+            .await;
+        assert!(oauth.finish("google", "c", "n", "v").await.is_err());
+    }
+    let bad_kid_token = encode(&Header::new(Algorithm::RS256), &claims, &signing).unwrap();
+    {
+        let _t = Mock::given(method("POST"))
+            .and(path("/g/token"))
+            .respond_with(
+                ResponseTemplate::new(200).set_body_json(json!({"id_token": bad_kid_token})),
+            )
+            .mount_as_scoped(&server)
+            .await;
+        let _k = Mock::given(method("GET"))
+            .and(path("/g/keys-500"))
+            .respond_with(ResponseTemplate::new(500))
+            .mount_as_scoped(&server)
+            .await;
+        assert!(oauth.finish("google", "c", "n", "v").await.is_err());
+    }
+    // Unknown kid in valid JWKS
+    let mut header_missing_kid = Header::new(Algorithm::RS256);
+    header_missing_kid.kid = Some("missing-kid".into());
+    let miss_token = encode(&header_missing_kid, &claims, &signing).unwrap();
+    oauth.clients.get_mut("google").unwrap().jwks_url = Some(format!("{}/tg/keys", server.uri()));
+    {
+        let _t = Mock::given(method("POST"))
+            .and(path("/g/token"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(json!({"id_token": miss_token})))
+            .mount_as_scoped(&server)
+            .await;
+        assert!(oauth.finish("google", "c", "n", "v").await.is_err());
+    }
+}

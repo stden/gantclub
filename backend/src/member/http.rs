@@ -57,9 +57,9 @@ impl MemberService {
         let fienta = FientaClient::from_env(env);
         let access = MemberAccess::new(fienta);
         let rl_cfg = RateLimitConfig::try_new(30, Duration::from_secs(600))
-            .unwrap_or_else(|_| unreachable!("static valid rate limit"))
+            .expect("static valid rate limit")
             .with_max_tracked_keys(5000)
-            .unwrap_or_else(|_| unreachable!("positive max keys"));
+            .expect("positive max keys");
 
         Self {
             origin,
@@ -644,4 +644,240 @@ pub fn member_router(svc: MemberService) -> Router {
         .route("/api/member/auth/{provider}/callback", get(oauth_callback))
         .route("/api/member/{*route}", post(post_member_action))
         .with_state(svc)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{
+        config::{load_admin_config_from, parse_env_content},
+        db::init_schema,
+    };
+    use axum::body::Body;
+    use http_body_util::BodyExt;
+    use sqlx::postgres::{PgConnectOptions, PgPoolOptions};
+    use tower::ServiceExt;
+    use wiremock::{
+        matchers::{method, path},
+        Mock, MockServer, ResponseTemplate,
+    };
+
+    fn test_pg_url() -> String {
+        if let Ok(url) = std::env::var("TEST_DATABASE_URL") {
+            let trimmed = url.trim();
+            if !trimmed.is_empty() {
+                return trimmed.to_string();
+            }
+        }
+        let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..");
+        let cfg = load_admin_config_from(&root, &HashMap::new()).unwrap();
+        let re = regex::Regex::new(r"/gantclub(\?.*)?$").unwrap();
+        re.replace(&cfg.database_url, "/gantclub_test$1")
+            .to_string()
+    }
+
+    async fn temp_pool() -> sqlx::PgPool {
+        let options = test_pg_url()
+            .parse::<PgConnectOptions>()
+            .unwrap()
+            .options([("search_path", "pg_temp")]);
+        let pool = PgPoolOptions::new()
+            .max_connections(1)
+            .connect_with(options)
+            .await
+            .unwrap();
+        init_schema(&pool).await.unwrap();
+        pool
+    }
+
+    fn extract_cookie(headers: &HeaderMap, key: &str) -> String {
+        let prefix = format!("__Host-gant_{key}=");
+        headers
+            .get_all(header::SET_COOKIE)
+            .iter()
+            .filter_map(|v| v.to_str().ok())
+            .find(|v| v.starts_with(&prefix))
+            .expect("expected cookie")
+            .split(';')
+            .next()
+            .unwrap()
+            .to_string()
+    }
+
+    #[tokio::test]
+    async fn oauth_link_email_verify_relogin_checkout_and_not_found() {
+        let server = MockServer::start().await;
+        Mock::given(method("POST"))
+            .and(path("/fb/token"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(json!({"access_token": "tok"})))
+            .mount(&server)
+            .await;
+        Mock::given(method("GET"))
+            .and(path("/fb/me"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+                "id": "fb-link-1", "name": "FB Guest", "email": "fb@example.org"
+            })))
+            .mount(&server)
+            .await;
+        let ticket_html = r#"<form id="cart"><div id="ticket-list"><div class="ticket" data-id="56" data-price="25.00" data-currency="€" data-price-qty="1" data-not-on-sale="0" data-requires-approval="0"><select name="qty[56]"><option value="1">1</option></select></div></div></form>"#;
+        Mock::given(method("GET"))
+            .and(path("/club"))
+            .respond_with(ResponseTemplate::new(200).set_body_raw(ticket_html, "text/html"))
+            .mount(&server)
+            .await;
+
+        let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+        let sender: SendCodeFn = Arc::new(move |addr, code| {
+            tx.send((addr, code)).unwrap();
+            Box::pin(async { Ok(()) })
+        });
+        let env = MemberEnv::from_map(parse_env_content(
+            "MEMBER_ORIGIN=https://gantclub.ee\nFACEBOOK_CLIENT_ID=fid\nFACEBOOK_CLIENT_SECRET=fsec",
+        ));
+        let mut svc = MemberService::new(temp_pool().await, &env, Some(sender));
+        svc.oauth.override_client_urls(
+            "facebook",
+            format!("{}/fb/token", server.uri()),
+            None,
+            Some(format!("{}/fb/me", server.uri())),
+        );
+        svc.access = MemberAccess::new(Some(FientaClient::Public {
+            http: reqwest::Client::builder().no_proxy().build().unwrap(),
+            event_url: format!("{}/club", server.uri()),
+            ticket_id: 56,
+        }));
+        let app = member_router(svc);
+
+        // 1. Start Facebook OAuth -> callback yields LoginFlow::Link
+        let req = axum::http::Request::post("/api/member/auth/facebook")
+            .header(header::ORIGIN, "https://gantclub.ee")
+            .header(header::CONTENT_TYPE, "application/json")
+            .body(Body::from("{}"))
+            .unwrap();
+        let resp = app.clone().oneshot(req).await.unwrap();
+        assert_eq!(resp.status(), 200);
+        let flow1 = extract_cookie(resp.headers(), "flow");
+        let body: Value =
+            serde_json::from_slice(&resp.into_body().collect().await.unwrap().to_bytes()).unwrap();
+        let state1 = Url::parse(body["url"].as_str().unwrap())
+            .unwrap()
+            .query_pairs()
+            .find(|(k, _)| k == "state")
+            .unwrap()
+            .1
+            .into_owned();
+        let cb1 = axum::http::Request::get(format!(
+            "/api/member/auth/facebook/callback?state={state1}&code=ok"
+        ))
+        .header(header::COOKIE, &flow1)
+        .body(Body::empty())
+        .unwrap();
+        let resp = app.clone().oneshot(cb1).await.unwrap();
+        assert_eq!(resp.status(), 303);
+        let link_cookie = extract_cookie(resp.headers(), "flow");
+
+        // 2. Session exposes pending Link identity
+        let s1 = app
+            .clone()
+            .oneshot(
+                axum::http::Request::get("/api/member/session")
+                    .header(header::COOKIE, &link_cookie)
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        let s1_json: Value =
+            serde_json::from_slice(&s1.into_body().collect().await.unwrap().to_bytes()).unwrap();
+        assert_eq!(s1_json["pending"]["provider"], "facebook");
+
+        // 3. email/start with Link flow -> Code { identity: Some(...) }
+        let start_req = axum::http::Request::post("/api/member/email/start")
+            .header(header::ORIGIN, "https://gantclub.ee")
+            .header(header::COOKIE, &link_cookie)
+            .header(header::CONTENT_TYPE, "application/json")
+            .body(Body::from(r#"{"email":"fb@example.org"}"#))
+            .unwrap();
+        let start_resp = app.clone().oneshot(start_req).await.unwrap();
+        assert_eq!(start_resp.status(), 200);
+        let code_cookie = extract_cookie(start_resp.headers(), "flow");
+        let (_, code) = rx.try_recv().unwrap();
+
+        // 4. Session exposes pending Code identity
+        let s2 = app
+            .clone()
+            .oneshot(
+                axum::http::Request::get("/api/member/session")
+                    .header(header::COOKIE, &code_cookie)
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        let s2_json: Value =
+            serde_json::from_slice(&s2.into_body().collect().await.unwrap().to_bytes()).unwrap();
+        assert_eq!(s2_json["pending"]["provider"], "facebook");
+        assert_eq!(s2_json["codeSentTo"], "fb@example.org");
+
+        // 5. Verify code -> creates account & links Facebook identity
+        let ver_req = axum::http::Request::post("/api/member/email/verify")
+            .header(header::ORIGIN, "https://gantclub.ee")
+            .header(header::COOKIE, &code_cookie)
+            .header(header::CONTENT_TYPE, "application/json")
+            .body(Body::from(json!({"code": code}).to_string()))
+            .unwrap();
+        let ver_resp = app.clone().oneshot(ver_req).await.unwrap();
+        assert_eq!(ver_resp.status(), 200);
+        let sess1 = extract_cookie(ver_resp.headers(), "session");
+
+        // 6. Second Facebook OAuth login resolves linked_email -> direct session cookie
+        let req2 = axum::http::Request::post("/api/member/auth/facebook")
+            .header(header::ORIGIN, "https://gantclub.ee")
+            .header(header::COOKIE, &sess1)
+            .header(header::CONTENT_TYPE, "application/json")
+            .body(Body::from("{}"))
+            .unwrap();
+        let resp2 = app.clone().oneshot(req2).await.unwrap();
+        // While already signed in, auth/facebook returns 404; logout first
+        assert_eq!(resp2.status(), 404);
+        let req3 = axum::http::Request::post("/api/member/auth/facebook")
+            .header(header::ORIGIN, "https://gantclub.ee")
+            .header(header::CONTENT_TYPE, "application/json")
+            .body(Body::from("{}"))
+            .unwrap();
+        let resp3 = app.clone().oneshot(req3).await.unwrap();
+        assert_eq!(resp3.status(), 200);
+        let flow2 = extract_cookie(resp3.headers(), "flow");
+        let body3: Value =
+            serde_json::from_slice(&resp3.into_body().collect().await.unwrap().to_bytes()).unwrap();
+        let state2 = Url::parse(body3["url"].as_str().unwrap())
+            .unwrap()
+            .query_pairs()
+            .find(|(k, _)| k == "state")
+            .unwrap()
+            .1
+            .into_owned();
+        let cb2 = axum::http::Request::get(format!(
+            "/api/member/auth/facebook/callback?state={state2}&code=ok"
+        ))
+        .header(header::COOKIE, &flow2)
+        .body(Body::empty())
+        .unwrap();
+        let cb2_resp = app.clone().oneshot(cb2).await.unwrap();
+        assert_eq!(cb2_resp.status(), 303);
+        let _sess2 = extract_cookie(cb2_resp.headers(), "session");
+
+        // 7. Checkout returns Fienta URL when plan is available
+        let co_req = axum::http::Request::post("/api/member/checkout")
+            .header(header::ORIGIN, "https://gantclub.ee")
+            .header(header::CONTENT_TYPE, "application/json")
+            .body(Body::from("{}"))
+            .unwrap();
+        let co_resp = app.clone().oneshot(co_req).await.unwrap();
+        assert_eq!(co_resp.status(), 200);
+        let co_json: Value =
+            serde_json::from_slice(&co_resp.into_body().collect().await.unwrap().to_bytes())
+                .unwrap();
+        assert!(co_json["url"].as_str().unwrap().contains("ticket=56"));
+    }
 }

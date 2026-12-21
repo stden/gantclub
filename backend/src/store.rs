@@ -213,14 +213,11 @@ async fn default_build_runner(root_dir: PathBuf) -> Result<String, String> {
     }
 }
 
-/// Convert an image file to WebP using ImageMagick 7 (`/usr/bin/magick`) or ImageMagick 6 (`convert`/`identify`).
-pub async fn convert_image_to_webp(input: &Path, output: &Path) -> Result<(u32, u32), StoreError> {
-    let has_magick7 = Path::new("/usr/bin/magick").exists();
+fn magick_convert_cmd(has_magick7: bool, input: &Path, output: &Path) -> tokio::process::Command {
     let limits = [
         "-limit", "memory", "256MiB", "-limit", "map", "512MiB", "-limit", "area", "64MP",
         "-limit", "time", "15",
     ];
-
     let mut conv_cmd = if has_magick7 {
         tokio::process::Command::new("/usr/bin/magick")
     } else {
@@ -240,6 +237,25 @@ pub async fn convert_image_to_webp(input: &Path, output: &Path) -> Result<(u32, 
             "webp:method=6",
         ])
         .arg(output);
+    conv_cmd
+}
+
+fn magick_identify_cmd(has_magick7: bool, output: &Path) -> tokio::process::Command {
+    let mut id_cmd = if has_magick7 {
+        let mut c = tokio::process::Command::new("/usr/bin/magick");
+        c.arg("identify");
+        c
+    } else {
+        tokio::process::Command::new("identify")
+    };
+    id_cmd.args(["-format", "%w %h"]).arg(output);
+    id_cmd
+}
+
+/// Convert an image file to WebP using ImageMagick 7 (`/usr/bin/magick`) or ImageMagick 6 (`convert`/`identify`).
+pub async fn convert_image_to_webp(input: &Path, output: &Path) -> Result<(u32, u32), StoreError> {
+    let has_magick7 = Path::new("/usr/bin/magick").exists();
+    let mut conv_cmd = magick_convert_cmd(has_magick7, input, output);
 
     let conv_out = tokio::time::timeout(Duration::from_secs(15), conv_cmd.output())
         .await
@@ -254,14 +270,7 @@ pub async fn convert_image_to_webp(input: &Path, output: &Path) -> Result<(u32, 
         )));
     }
 
-    let mut id_cmd = if has_magick7 {
-        let mut c = tokio::process::Command::new("/usr/bin/magick");
-        c.arg("identify");
-        c
-    } else {
-        tokio::process::Command::new("identify")
-    };
-    id_cmd.args(["-format", "%w %h"]).arg(output);
+    let mut id_cmd = magick_identify_cmd(has_magick7, output);
 
     let id_out = tokio::time::timeout(Duration::from_secs(15), id_cmd.output())
         .await
@@ -884,5 +893,36 @@ impl ContentStore {
             width,
             height,
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn magick_command_builders_support_im7_and_im6() {
+        let input = Path::new("/tmp/in.png");
+        let output = Path::new("/tmp/out.webp");
+        assert_eq!(
+            magick_convert_cmd(true, input, output)
+                .as_std()
+                .get_program(),
+            "/usr/bin/magick"
+        );
+        assert_eq!(
+            magick_convert_cmd(false, input, output)
+                .as_std()
+                .get_program(),
+            "convert"
+        );
+        assert_eq!(
+            magick_identify_cmd(true, output).as_std().get_program(),
+            "/usr/bin/magick"
+        );
+        assert_eq!(
+            magick_identify_cmd(false, output).as_std().get_program(),
+            "identify"
+        );
     }
 }

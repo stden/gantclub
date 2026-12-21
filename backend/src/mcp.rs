@@ -39,7 +39,7 @@ fn tool_def(
     annotations: ToolAnnotations,
 ) -> ToolDefinition {
     ToolDefinition {
-        name: ToolName::try_new(name).unwrap_or_else(|_| unreachable!("static tool name")),
+        name: ToolName::try_new(name).expect("static tool name"),
         title: None,
         description: description.to_string(),
         input_schema,

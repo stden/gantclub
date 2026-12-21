@@ -817,8 +817,8 @@ pub fn build_google_calendar_url(ev: &EventRecord) -> String {
         .and_then(parse_iso_datetime)
         .map(|d| d.with_timezone(&Utc))
         .unwrap_or_else(|| start + Duration::hours(2));
-    let mut url = Url::parse("https://calendar.google.com/calendar/render")
-        .unwrap_or_else(|_| unreachable!("static valid URL"));
+    let mut url =
+        Url::parse("https://calendar.google.com/calendar/render").expect("static valid URL");
     url.query_pairs_mut()
         .append_pair("action", "TEMPLATE")
         .append_pair("text", &ev.title.localize("ru"))

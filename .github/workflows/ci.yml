@@ -42,7 +42,11 @@ jobs:
 
       - uses: dtolnay/rust-toolchain@stable
         with:
-          components: rustfmt, clippy
+          components: rustfmt, clippy, llvm-tools-preview
+
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-llvm-cov
 
       - uses: Swatinem/rust-cache@v2
         with:
@@ -59,8 +63,14 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends imagemagick webp
 
-      - name: Run Rust unit, integration and doc tests
-        run: cargo test --locked --manifest-path backend/Cargo.toml
+      - name: Run Rust tests with coverage gate
+        run: >-
+          cargo llvm-cov --locked --manifest-path backend/Cargo.toml
+          --fail-under-lines 95 --fail-under-regions 92
+          --fail-under-functions 90 --summary-only
+
+      - name: Run Rust doc tests
+        run: cargo test --locked --manifest-path backend/Cargo.toml --doc
 
       - name: Smoke-test Criterion benchmarks
         run: cargo test --locked --manifest-path backend/Cargo.toml --bench core

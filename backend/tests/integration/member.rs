@@ -95,10 +95,31 @@ async fn email_sign_in_binds_the_code_to_one_flow_and_logout_revokes_the_session
     send(&app, post("profile", &token), updated, 200).await;
     let (_, refreshed) = send(&app, post("refresh", &token), json!({}), 200).await;
     assert_eq!(refreshed["profile"]["occupation"], "Engineer");
+    let (headers, _) = send(&app, post("reset", &flow), json!({}), 200).await;
+    assert_eq!(cookie(&headers, "flow"), "__Host-gant_flow=");
     let (headers, _) = send(&app, post("logout", &token), json!({}), 200).await;
     assert_eq!(cookie(&headers, "session"), "__Host-gant_session=");
     assert_eq!(session(&app, &token).await["profile"], Value::Null);
     send(&app, post("refresh", &token), json!({}), 401).await;
+
+    // email/start validation paths when email service is enabled
+    send(&app, post("email/start", ""), json!({"name": ""}), 400).await;
+    send(&app, post("email/start", ""), json!({"email": "bad"}), 400).await;
+    let (_, _) = send(
+        &app,
+        post("email/start", ""),
+        json!({"email": "second@example.org"}),
+        200,
+    )
+    .await;
+    // application/login empty email or code
+    send(
+        &app,
+        post("application/login", ""),
+        json!({"email": "", "accessCode": ""}),
+        400,
+    )
+    .await;
 }
 
 #[tokio::test]
@@ -236,4 +257,28 @@ async fn invalid_member_requests_are_rejected_before_an_application_is_created()
     }
     let (_, applied) = send(&app, post("apply", ""), profile(), 200).await;
     assert!(applied["accessCode"].is_string());
+
+    // Unauthenticated profile, checkout (503 when billing unconfigured), email/start invalid
+    send(&app, post("profile", ""), profile(), 401).await;
+    send(&app, post("checkout", ""), json!({}), 503).await;
+    send(&app, post("email/start", ""), json!({"email": "bad"}), 503).await;
+    send(
+        &app,
+        post("email/start", ""),
+        json!({"email": "a@example.org"}),
+        503,
+    )
+    .await;
+
+    // OAuth callback without cookie / without code
+    let resp = app
+        .clone()
+        .oneshot(
+            Request::get("/api/member/auth/google/callback")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), 303);
 }

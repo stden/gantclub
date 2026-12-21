@@ -298,3 +298,99 @@ fn ticket_urls_preserve_existing_attribution_and_only_tag_fienta() {
         assert_eq!(build_ticket_url(url, "summer-talk"), url);
     }
 }
+
+#[test]
+fn remaining_model_fallbacks_status_labels_and_validation_edges() {
+    use gantclub_backend::models::{status_label, venue_label, LocalizedText};
+
+    // LocalizedText fallback branches
+    let en_only = LocalizedText {
+        ru: None,
+        en: Some("Hello".into()),
+        et: None,
+    };
+    assert_eq!(en_only.localize("en"), "Hello");
+    let et_only = LocalizedText {
+        ru: None,
+        en: None,
+        et: Some("Tere".into()),
+    };
+    assert_eq!(et_only.localize("et"), "Tere");
+    assert_eq!(et_only.localize("ru"), "Tere");
+    assert_eq!(LocalizedText::default().localize("ru"), "");
+
+    // Missing id/slug sanitization errors
+    let mut bad_ev: EventRecord = from_value(event()).unwrap();
+    bad_ev.id = " ".into();
+    assert!(sanitize_event_record(bad_ev.clone()).is_err());
+    bad_ev.id = "ok".into();
+    bad_ev.slug = " ".into();
+    assert!(sanitize_event_record(bad_ev).is_err());
+
+    // venue_key & venue_label edge cases
+    assert_eq!(venue_key(None), None);
+    assert_eq!(venue_key(Some(&Default::default())), None);
+    let mut empty_venue_ev: EventRecord = from_value(event()).unwrap();
+    empty_venue_ev.venue = None;
+    assert_eq!(venue_label(&empty_venue_ev), "Таллинн");
+    empty_venue_ev.venue = Some(Default::default());
+    assert_eq!(venue_label(&empty_venue_ev), "Таллинн");
+
+    // venue with only postalCode / district / lat / lon
+    let mut v_ev = event();
+    for (k, val) in [
+        ("postalCode", json!("10111")),
+        ("district", json!("Kalamaja")),
+        ("lat", json!(59.4)),
+        ("lon", json!(24.7)),
+    ] {
+        v_ev["venue"] = json!({ k: val });
+        let cleaned = sanitize_event_record(from_value(v_ev.clone()).unwrap()).unwrap();
+        assert!(cleaned.venue.is_some());
+    }
+
+    // Offers with NaN-like/empty url handling & image invalid cases
+    let mut offer_ev: EventRecord = from_value(event()).unwrap();
+    offer_ev.offers = Some(vec![TicketOffer {
+        price: f64::NAN,
+        currency: "EUR".into(),
+        url: "https://fienta.com/x".into(),
+        availability: Some("available".into()),
+    }]);
+    let cleaned_offer_ev = sanitize_event_record(offer_ev).unwrap();
+    assert_eq!(cleaned_offer_ev.offers.unwrap()[0].price, 0.0);
+
+    let mut invalid_img_ev = event();
+    invalid_img_ev["image"] = json!({"url": " ", "alt": "x", "width": 10, "height": 10});
+    assert!(sanitize_event_record(from_value(invalid_img_ev).unwrap())
+        .unwrap()
+        .image
+        .is_none());
+
+    // Validation: offer invalid http URL
+    let mut bad_offer_url = event();
+    bad_offer_url["offers"] = json!([{"price": 10, "currency": "EUR", "url": "ftp://bad"}]);
+    assert!(validate_events(&[from_value(bad_offer_url).unwrap()]).is_err());
+
+    // Validation: invalid previousStartDate
+    let mut bad_prev = event();
+    bad_prev["previousStartDate"] = json!("not-a-date");
+    assert!(validate_events(&[from_value(bad_prev).unwrap()]).is_err());
+
+    // event_display_status invalid startDate & all sold-out & status_label arms
+    let mut bad_start_ev: EventRecord = from_value(event()).unwrap();
+    bad_start_ev.start_date = "invalid".into();
+    assert_eq!(event_display_status(&bad_start_ev, Utc::now()), "upcoming");
+    assert_eq!(format_event_date("invalid"), "invalid");
+    assert_eq!(format_event_time("invalid", None), "");
+    assert_eq!(status_label("registration-open"), "Запись открыта");
+    assert_eq!(status_label("sold-out"), "Мест нет");
+    assert_eq!(status_label("cancelled"), "Отменено");
+    assert_eq!(status_label("postponed"), "Перенесено");
+    assert_eq!(status_label("in-progress"), "Идёт сейчас");
+    assert_eq!(status_label("completed"), "Завершено");
+    assert_eq!(status_label("upcoming"), "Запланировано");
+
+    // slugify covering Cyrillic ф, ы, э, ю, я
+    assert_eq!(slugify_russian("ф ы э ю я ъ ь"), "f-y-e-yu-ya");
+}

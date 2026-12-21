@@ -155,3 +155,33 @@ pub async fn init_schema(pool: &PgPool) -> Result<(), DbError> {
     }
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn extract_search_path_validates_query_param() {
+        assert_eq!(
+            extract_search_path(
+                "postgresql://u:p@localhost/db?options=-c%20search_path%3Ds1%2Cpublic"
+            ),
+            Some("s1,public".to_string())
+        );
+        assert_eq!(
+            extract_search_path(
+                "postgresql://u:p@localhost/db?options=-c%20search_path%3Dbad%3Bdrop"
+            ),
+            None
+        );
+        assert_eq!(
+            extract_search_path("postgresql://u:p@localhost/db?options=other"),
+            None
+        );
+        assert_eq!(
+            extract_search_path("postgresql://u:p@localhost/db?sslmode=disable"),
+            None
+        );
+        assert_eq!(extract_search_path("not-a-url"), None);
+    }
+}

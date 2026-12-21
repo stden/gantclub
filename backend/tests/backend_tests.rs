@@ -94,18 +94,30 @@ fn pure_helpers_and_node_scrypt_compatibility() {
     assert!(verify_password("strong-password-123", &hash));
     assert!(!verify_password("wrong-password", &hash));
     assert!(!verify_password("x", "bad-format"));
+    assert!(!verify_password("x", ":abc"));
+    assert!(!verify_password("x", "salt:"));
+    assert!(!verify_password("x", "salt:not-hex!"));
+    assert!(!verify_password("x", "salt:"));
 
     let tok = sign_session("admin", "secret", Some(1_000_000));
     assert_eq!(
         verify_session(&tok, "secret", Some(1_000_000)).as_deref(),
         Some("admin")
     );
+    assert_eq!(verify_session("no-dot", "secret", Some(1_000_000)), None);
+    assert_eq!(verify_session(".sig", "secret", Some(1_000_000)), None);
+    assert_eq!(verify_session("payload.", "secret", Some(1_000_000)), None);
     assert_eq!(verify_session(&tok, "wrong", Some(1_000_000)), None);
     assert_eq!(verify_session(&tok, "secret", Some(900_000_000)), None);
     assert_eq!(
-        parse_cookie("a=1; gant_admin_session=abc%2Edef", "gant_admin_session").as_deref(),
+        parse_cookie(
+            "malformed; a=1; gant_admin_session=abc%2Edef",
+            "gant_admin_session"
+        )
+        .as_deref(),
         Some("abc.def")
     );
+    assert_eq!(parse_cookie("a=1; b=2", "missing"), None);
 
     assert_eq!(slugify_russian("Привет, Таллинн!"), "privet-tallinn");
     assert_eq!(clean_tracking_url("https://l.facebook.com/l.php?u=https%3A%2F%2Ffienta.com%2Fet%2Ftest%3Ffbclid%3D123%26utm_source%3Dfb"), "https://fienta.com/et/test");

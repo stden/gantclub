@@ -75,3 +75,101 @@ async fn pruning_retains_backed_up_images_and_restores_the_original_article() {
         original.articles
     );
 }
+
+#[tokio::test]
+async fn image_upload_validation_and_build_runner_queueing_are_covered() {
+    use base64::{engine::general_purpose::STANDARD, Engine as _};
+    use std::time::Duration;
+
+    let pool = test_pool().await;
+    let root = tempfile::tempdir().unwrap();
+    let uploads = root.path().join("uploads");
+    let store = ContentStore::new(pool.clone(), root.path().into(), uploads.clone());
+
+    // Invalid upload formats
+    assert!(store
+        .save_uploaded_image("not-a-data-url", None)
+        .await
+        .is_err());
+    assert!(store
+        .save_uploaded_image("data:image/png;base64,!!!invalid!!!", None)
+        .await
+        .is_err());
+    assert!(store
+        .save_uploaded_image("data:image/png;base64,", None)
+        .await
+        .is_err());
+    assert!(store
+        .save_uploaded_image(
+            &format!(
+                "data:image/jpg;base64,{}",
+                STANDARD.encode(b"not-a-real-image")
+            ),
+            Some("!!!.jpg"),
+        )
+        .await
+        .is_err());
+
+    // Valid 1x1 PNG upload
+    let tiny_png_b64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+    let uploaded = store
+        .save_uploaded_image(
+            &format!("data:image/png;base64,{tiny_png_b64}"),
+            Some("My Cover.png"),
+        )
+        .await
+        .unwrap();
+    assert_eq!(uploaded.width, 1);
+    assert_eq!(uploaded.height, 1);
+
+    // Default build runner success & error via temporary script
+    let scripts_dir = root.path().join("scripts");
+    fs::create_dir(&scripts_dir).unwrap();
+    fs::write(
+        scripts_dir.join("atomic-build.mjs"),
+        "console.log('built-ok');\n",
+    )
+    .unwrap();
+    let s1 = store.trigger_rebuild();
+    assert_eq!(s1.status, "building");
+    // Coalesce second rebuild while first runs
+    let _ = store.trigger_rebuild();
+    for _ in 0..50 {
+        if store.publish_state().status == "success" {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    assert_eq!(store.publish_state().status, "success");
+
+    fs::write(
+        scripts_dir.join("atomic-build.mjs"),
+        "console.error('boom'); process.exit(2);\n",
+    )
+    .unwrap();
+    let _ = store.trigger_rebuild();
+    for _ in 0..50 {
+        if store.publish_state().status == "error" {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    assert_eq!(store.publish_state().status, "error");
+
+    // Persist & read events with full venue fields
+    let ev: gantclub_backend::models::EventRecord = serde_json::from_value(serde_json::json!({
+        "id": "v1", "slug": "v1", "startDate": "2027-03-01T18:00:00+02:00",
+        "category": "Дискуссия", "title": {"ru": "Зал"}, "description": {"ru": "О"},
+        "venue": {"name": "H", "streetAddress": "Tondi 27", "postalCode": "11316",
+                  "district": "Kristiine", "lat": 59.4, "lon": 24.7}
+    }))
+    .unwrap();
+    let v = ev.venue.clone().unwrap();
+    store
+        .mutate_events(None, |_| Ok((vec![ev], Some(vec![v]))))
+        .await
+        .unwrap();
+    let snap = store.read_events().await.unwrap();
+    assert_eq!(snap.venues.len(), 1);
+    assert_eq!(snap.venues[0].postal_code.as_deref(), Some("11316"));
+}

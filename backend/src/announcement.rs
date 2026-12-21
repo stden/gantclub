@@ -106,30 +106,24 @@ fn to_sentence_case_if_shouty(line: &str) -> String {
 
 fn extract_urls(text: &str) -> (Option<String>, Option<String>, String) {
     let mut urls = Vec::new();
-    let md_re = Regex::new(r"\[([^\]]+)\]\((https?://[^\s)]+)\)").ok();
-    let bare_re = Regex::new(r"https?://[^\s)\]]+").ok();
+    let md_re = Regex::new(r"\[([^\]]+)\]\((https?://[^\s)]+)\)").expect("static md regex");
+    let bare_re = Regex::new(r"https?://[^\s)\]]+").expect("static url regex");
 
-    let after_md = if let Some(re) = md_re {
-        re.replace_all(text, |caps: &regex::Captures<'_>| {
+    let after_md = md_re
+        .replace_all(text, |caps: &regex::Captures<'_>| {
             if let Some(m) = caps.get(2) {
                 urls.push(clean_tracking_url(m.as_str()));
             }
             ""
         })
-        .to_string()
-    } else {
-        text.to_string()
-    };
+        .to_string();
 
-    let cleaned = if let Some(re) = bare_re {
-        re.replace_all(&after_md, |caps: &regex::Captures<'_>| {
+    let cleaned = bare_re
+        .replace_all(&after_md, |caps: &regex::Captures<'_>| {
             urls.push(clean_tracking_url(&caps[0]));
             ""
         })
-        .to_string()
-    } else {
-        after_md
-    };
+        .to_string();
 
     let fienta_url = urls.iter().find(|u| {
         Url::parse(u)
@@ -148,9 +142,8 @@ fn extract_urls(text: &str) -> (Option<String>, Option<String>, String) {
 }
 
 fn split_inline_bullets(raw: &str) -> Vec<String> {
-    let norm = Regex::new(r"([.!?])\s*[-–—]\s+")
-        .map(|re| re.replace_all(raw.trim(), "$1\n- ").to_string())
-        .unwrap_or_else(|_| raw.trim().to_string());
+    let re = Regex::new(r"([.!?])\s*[-–—]\s+").expect("static bullet regex");
+    let norm = re.replace_all(raw.trim(), "$1\n- ").to_string();
     norm.lines()
         .map(|line| {
             line.trim_start_matches(['•', '*', '-', '–', '—'])

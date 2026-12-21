@@ -1,11 +1,18 @@
 use std::{collections::HashMap, fs};
 
 use gantclub_backend::config::{
-    load_admin_config_from, load_member_env_from, parse_env_content, AppConfigError,
+    current_env_map, load_admin_config_from, load_member_env_from, parse_env_content,
+    AppConfigError,
 };
 use tempfile::tempdir;
 
 const ADMIN: &str = "ADMIN_USER=editor\nADMIN_PASSWORD_HASH=fixture\nSESSION_SECRET=fixture";
+
+#[test]
+fn current_env_map_returns_process_environment() {
+    let env = current_env_map();
+    assert!(!env.is_empty());
+}
 
 #[test]
 fn env_parser_ignores_malformed_lines_and_preserves_quoted_values() {
@@ -80,4 +87,8 @@ fn member_overrides_trim_values_and_allow_clearing_file_settings() {
     assert_eq!(env.get_or("B", "default"), "default");
     assert_eq!(env.get_or("C", "default"), "file");
     assert_eq!(env.get("D"), None);
+    assert_eq!(
+        env.as_map().get("A").map(String::as_str),
+        Some(" override ")
+    );
 }

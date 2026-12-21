@@ -135,3 +135,56 @@ fn invalid_date_and_missing_title_use_draft_id_and_omit_times() {
     assert!(draft.get("startDate").is_none());
     assert!(draft.get("endDate").is_none());
 }
+
+#[test]
+fn all_russian_months_and_unmatched_venue_and_shouty_symbols_are_handled() {
+    for (idx, month) in [
+        "января",
+        "февраля",
+        "марта",
+        "апреля",
+        "мая",
+        "июня",
+        "июля",
+        "августа",
+        "сентября",
+        "октября",
+        "ноября",
+        "декабря",
+    ]
+    .iter()
+    .enumerate()
+    {
+        let draft = parse_announcement_text(&format!("12345\nДата: 5 {month} 2027"), &[]);
+        let expected_month = format!("{:02}", idx + 1);
+        assert!(
+            draft["startDate"]
+                .as_str()
+                .unwrap()
+                .starts_with(&format!("2027-{expected_month}-05")),
+            "{month}: {draft}"
+        );
+    }
+    let bad_month = parse_announcement_text("Встреча\nДата: 5 несуществующего 2027", &[]);
+    assert!(bad_month.get("startDate").is_none());
+
+    // Preset with street_address & name miss; facebook redirect with non-URL u param
+    let preset = EventVenue {
+        name: Some("Gallery".into()),
+        street_address: Some("Vene 1".into()),
+        ..Default::default()
+    };
+    let draft = parse_announcement_text(
+        "Тест\nМесто: Gallery\nДата: 10 мая 2027 | 18:00–20:00",
+        std::slice::from_ref(&preset),
+    );
+    assert_eq!(draft["venue"], json!(preset));
+    assert_eq!(
+        clean_tracking_url("https://l.facebook.com/l.php?u=not-a-url"),
+        "https://l.facebook.com/l.php?u=not-a-url"
+    );
+    assert_eq!(
+        clean_tracking_url("https://l.facebook.com/l.php?u=https%3A%2F%2Ffienta.com%2Fx"),
+        "https://fienta.com/x"
+    );
+}
