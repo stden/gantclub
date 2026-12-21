@@ -1,0 +1,250 @@
+//! Membership subscription period calculation (Tallinn calendar months) and shared Fienta caching.
+
+use std::{
+    collections::HashMap,
+    sync::{Arc, Mutex},
+    time::{SystemTime, UNIX_EPOCH},
+};
+
+use chrono::{DateTime, Months, Utc};
+use chrono_tz::Europe::Tallinn;
+use serde::Serialize;
+
+use crate::member::{
+    fienta::{FientaClient, FientaOrder},
+    store::MemberError,
+};
+
+pub const CLUB_PLAN_MONTHS: u32 = 6;
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SubscriptionStatus {
+    pub status: &'static str,
+    pub period_end: i64,
+    pub can_renew: bool,
+}
+
+#[derive(Debug, Clone)]
+pub struct AccessStatus {
+    pub billing_enabled: bool,
+    pub billing_error: bool,
+    pub billing_sync: bool,
+    pub subscription: Option<SubscriptionStatus>,
+}
+
+struct AccessCache {
+    plan_until_ms: i64,
+    plan_ok: bool,
+    orders_at_ms: i64,
+    ends: HashMap<String, i64>,
+}
+
+fn now_ms() -> i64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| i64::try_from(d.as_millis()).unwrap_or(0))
+        .unwrap_or(0)
+}
+
+fn compute_periods(mut orders: Vec<FientaOrder>) -> HashMap<String, i64> {
+    orders.sort_by_key(|o| o.paid_at);
+    let mut ends: HashMap<String, i64> = HashMap::new();
+    for order in orders {
+        let start = (*ends.get(&order.email).unwrap_or(&0)).max(order.paid_at);
+        if let Some(utc) = DateTime::<Utc>::from_timestamp(start, 0) {
+            let tallinn = utc.with_timezone(&Tallinn);
+            if let Some(next) = tallinn.checked_add_months(Months::new(CLUB_PLAN_MONTHS)) {
+                ends.insert(order.email, next.timestamp());
+            }
+        }
+    }
+    ends
+}
+
+#[derive(Clone)]
+pub struct MemberAccess {
+    fienta: Option<FientaClient>,
+    cache: Arc<Mutex<AccessCache>>,
+}
+
+impl MemberAccess {
+    #[must_use]
+    pub fn new(fienta: Option<FientaClient>) -> Self {
+        Self {
+            fienta,
+            cache: Arc::new(Mutex::new(AccessCache {
+                plan_until_ms: 0,
+                plan_ok: false,
+                orders_at_ms: 0,
+                ends: HashMap::new(),
+            })),
+        }
+    }
+
+    #[must_use]
+    pub fn billing_sync(&self) -> bool {
+        self.fienta
+            .as_ref()
+            .is_some_and(FientaClient::supports_orders)
+    }
+
+    pub async fn plan_available(&self) -> Result<bool, String> {
+        let Some(client) = &self.fienta else {
+            return Ok(false);
+        };
+        let now = now_ms();
+        {
+            let guard = self
+                .cache
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            if guard.plan_until_ms > now {
+                return Ok(guard.plan_ok);
+            }
+        }
+        let res = client.plan_available().await?;
+        let mut guard = self
+            .cache
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        guard.plan_ok = res;
+        guard.plan_until_ms = now_ms() + 60_000;
+        Ok(res)
+    }
+
+    pub async fn sync_orders(&self, force: bool) -> bool {
+        let Some(client) = &self.fienta else {
+            return true;
+        };
+        if !client.supports_orders() {
+            return true;
+        }
+        let ttl = if force { 5_000 } else { 30_000 };
+        let should_fetch = {
+            let guard = self
+                .cache
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            now_ms() - guard.orders_at_ms >= ttl
+        };
+        if !should_fetch {
+            return true;
+        }
+        match client.fetch_orders().await {
+            Ok(orders) => {
+                let ends = compute_periods(orders);
+                let mut guard = self
+                    .cache
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner);
+                guard.ends = ends;
+                guard.orders_at_ms = now_ms();
+                true
+            }
+            Err(_) => false,
+        }
+    }
+
+    #[must_use]
+    pub fn subscription(&self, email: &str) -> Option<SubscriptionStatus> {
+        let guard = self
+            .cache
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let period_end = *guard.ends.get(email)?;
+        let remaining = period_end - (now_ms() / 1000);
+        Some(SubscriptionStatus {
+            status: if remaining > 0 { "active" } else { "expired" },
+            period_end,
+            can_renew: remaining <= 7 * 86_400,
+        })
+    }
+
+    pub async fn status(&self, verified_email: Option<&str>, force: bool) -> AccessStatus {
+        let mut billing_error = false;
+        let billing_enabled = match self.plan_available().await {
+            Ok(ok) => ok,
+            Err(_) => {
+                billing_error = true;
+                false
+            }
+        };
+        if verified_email.is_some() && !self.sync_orders(force).await {
+            billing_error = true;
+        }
+        AccessStatus {
+            billing_enabled,
+            billing_error,
+            billing_sync: self.billing_sync(),
+            subscription: verified_email.and_then(|e| self.subscription(e)),
+        }
+    }
+
+    pub async fn checkout(&self, email: &str, verified: bool) -> Result<String, MemberError> {
+        let Some(client) = &self.fienta else {
+            return Err(MemberError::new(
+                503,
+                "Оплата через Fienta пока недоступна.",
+            ));
+        };
+        if !self.plan_available().await.unwrap_or(false) {
+            return Err(MemberError::new(
+                503,
+                "Оплата через Fienta пока недоступна.",
+            ));
+        }
+        if verified {
+            if !self.sync_orders(true).await {
+                return Err(MemberError::new(
+                    503,
+                    "Не удалось проверить предыдущую оплату. Попробуйте позже.",
+                ));
+            }
+            if self.subscription(email).is_some_and(|sub| !sub.can_renew) {
+                return Err(MemberError::new(
+                    409,
+                    "Карта уже действует. Продлить её можно за семь дней до окончания срока.",
+                ));
+            }
+        }
+        client
+            .checkout_url(email)
+            .await
+            .map_err(|_| MemberError::new(503, "Оплата через Fienta пока недоступна."))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn timestamp(iso: &str) -> i64 {
+        DateTime::parse_from_rfc3339(iso).unwrap().timestamp()
+    }
+
+    #[test]
+    fn early_renewals_stack_in_payment_order_and_late_renewals_restart_the_period() {
+        let order = |id, email: &str, time| FientaOrder {
+            id,
+            email: email.into(),
+            paid_at: timestamp(time),
+        };
+        let ends = compute_periods(vec![
+            order(3, "early@example.org", "2025-02-25T10:00:00+02:00"),
+            order(1, "early@example.org", "2024-08-31T19:00:00+03:00"),
+            order(2, "late@example.org", "2024-02-01T10:00:00+02:00"),
+            order(4, "late@example.org", "2024-09-15T19:00:00+03:00"),
+        ]);
+        // August 31 + 6 months clamps to February 28. Both renewals keep Tallinn
+        // local time across daylight saving transitions.
+        assert_eq!(
+            ends["early@example.org"],
+            timestamp("2025-08-28T19:00:00+03:00")
+        );
+        assert_eq!(
+            ends["late@example.org"],
+            timestamp("2025-03-15T19:00:00+02:00")
+        );
+    }
+}

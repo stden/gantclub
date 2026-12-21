@@ -1,0 +1,186 @@
+.hero-stage {
+  position: relative;
+  color: #f6f7fc;
+  background:
+    radial-gradient(circle at 76% 42%, rgba(245, 196, 86, 0.18), transparent 52%),
+    radial-gradient(circle at 18% 18%, rgba(36, 84, 218, 0.28), transparent 48%),
+    linear-gradient(180deg, #0b1228 0%, #0d1632 55%, #091022 100%);
+  border-block-end: 1px solid rgba(245, 202, 105, 0.28);
+}
+
+.hero {
+  display: grid;
+  gap: clamp(24px, 4vw, 48px);
+  padding-block: clamp(28px, 4.2vw, 52px) clamp(38px, 5.2vw, 66px);
+}
+
+.hero-content { min-inline-size: 0; }
+
+.hero-kicker {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block-end: 14px;
+  color: #f6d173;
+}
+
+.hero-star {
+  color: #ffe7a3;
+  font-size: 13px;
+  line-height: 1;
+}
+
+.hero h1 {
+  font-size: clamp(32px, 8.2vw, 50px);
+  line-height: 1.03;
+  letter-spacing: -0.038em;
+  word-spacing: 0.035em;
+  color: #fbfcff;
+}
+
+.hero h1 > span { display: block; }
+.hero h1 em {
+  color: #f6cf6e;
+  font-style: normal;
+}
+
+.hero-slogan {
+  margin-block-start: 14px;
+  font: 800 clamp(18px, 2.3vw, 25px)/1.22 var(--display);
+  letter-spacing: -0.022em;
+  word-spacing: 0.04em;
+  color: #eef2ff;
+}
+
+.hero-description {
+  max-inline-size: 46ch;
+  margin-block-start: 13px;
+  color: #cbd3eb;
+  font-size: clamp(15px, 1.5vw, 17px);
+  line-height: 1.6;
+}
+
+.hero-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin-block-start: 20px;
+}
+
+.button-gold {
+  color: #121728;
+  background: linear-gradient(180deg, #fae08e 0%, #efc053 100%);
+  border-color: #f6cf6e;
+  box-shadow: 0 8px 24px rgba(244, 196, 84, 0.22);
+}
+
+.button-gold:hover {
+  background: linear-gradient(180deg, #ffea9f 0%, #f5cb66 100%);
+}
+
+.hero-secondary-link {
+  color: #f6d580;
+}
+
+.hero-secondary-link:hover,
+.hero-secondary-link:active {
+  color: #fff3c4;
+}
+
+.hero-stage :focus-visible {
+  outline-color: #f6cf6e;
+}
+
+.hero-visual {
+  position: relative;
+  min-inline-size: 0;
+}
+
+.hero-frame {
+  position: relative;
+  border-radius: 12px 12px 54px 12px;
+  overflow: hidden;
+  border: 1px solid rgba(246, 210, 118, 0.36);
+  box-shadow:
+    0 20px 48px rgba(4, 8, 20, 0.55),
+    0 0 38px rgba(245, 196, 86, 0.14);
+  background: #0d152e;
+}
+
+.hero-photo {
+  inline-size: 100%;
+  block-size: auto;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+  display: block;
+}
+
+.hero-crest {
+  position: absolute;
+  inset-block-start: 12px;
+  inset-inline-end: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px 7px 9px;
+  border-radius: 999px;
+  background: rgba(9, 15, 34, 0.76);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(246, 210, 118, 0.38);
+  color: #fff;
+}
+
+.hero-crest__text {
+  display: grid;
+  line-height: 1.08;
+}
+
+.hero-crest__text strong {
+  font-family: var(--display);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.hero-crest__text span {
+  font-size: 10px;
+  font-weight: 600;
+  color: #f6d275;
+  letter-spacing: 0.03em;
+}
+
+.schedule-link { margin-block-start: 8px; }
+
+.venues-section {
+  padding-block: clamp(40px, 6vw, 76px);
+  border-block-end: 1px solid var(--line);
+  background: var(--paper);
+}
+
+.about-band {
+  background: var(--paper);
+}
+
+.about { display: grid; gap: 25px; padding-block: clamp(43px, 7vw, 86px); }
+.about-photo { inline-size: 100%; block-size: auto; aspect-ratio: 1.43; object-fit: cover; border-radius: 8px 8px 8px 56px; background: #503526; }
+.about-content { grid-row: 1; }
+.about-content > p:not(.eyebrow) { max-inline-size: 52ch; margin-block-start: 14px; color: var(--muted); font-size: 16px; line-height: 1.65; }
+.about-content > .text-link { margin-block-start: 9px; }
+
+@media (min-width: 370px) and (max-width: 759px) {
+  .hero-actions { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; max-inline-size: 400px; }
+  .hero-actions .button { justify-content: space-between; }
+}
+
+@media (min-width: 760px) {
+  .hero { grid-template-columns: 0.9fr 1.1fr; align-items: center; }
+  .hero h1 { font-size: clamp(38px, 4.8vw, 66px); }
+  .hero-frame { border-end-end-radius: 68px; }
+  .hero-description { margin-block-start: 16px; }
+  .hero-actions { margin-block-start: 24px; }
+  .about { grid-template-columns: 1fr 0.87fr; align-items: center; gap: clamp(36px, 6vw, 84px); }
+  .about-content { grid-row: auto; }
+  .about-photo { max-block-size: none; }
+}

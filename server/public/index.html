@@ -1,0 +1,517 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#0d152e" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <title>Редактор событий — GANT Discussion Club</title>
+    <link rel="stylesheet" href="/admin/admin.css" />
+    <script type="module" src="/admin/admin.js"></script>
+  </head>
+  <body>
+    <div id="loading-view" class="loading-view">
+      <div class="loading-card">Проверка сессии…</div>
+    </div>
+
+    <section id="login-view" class="login-view" hidden aria-labelledby="login-title">
+      <div class="login-card">
+        <div class="login-brand">
+          <img src="/favicon.svg" alt="" width="40" height="40" />
+          <div lang="en">
+            <strong>GANT</strong>
+            <span>Discussion Club</span>
+          </div>
+        </div>
+        <h1 id="login-title">Редактор событий</h1>
+        <p class="login-subtitle">Войдите, чтобы добавлять встречи, редактировать афишу и публиковать обновления на gantclub.ee.</p>
+        <form id="login-form" class="login-form">
+          <div class="field">
+            <label for="login-username">Логин</label>
+            <input id="login-username" name="username" type="text" autocomplete="username" required />
+          </div>
+          <div class="field">
+            <label for="login-password">Пароль</label>
+            <input id="login-password" name="password" type="password" autocomplete="current-password" required />
+          </div>
+          <p id="login-error" class="form-error" role="alert" hidden></p>
+          <button id="login-submit" class="btn btn-primary btn-block" type="submit">Войти в редактор</button>
+        </form>
+        <p class="login-back"><a href="/">← Вернуться на сайт gantclub.ee</a></p>
+      </div>
+    </section>
+
+    <div id="app-view" class="app-shell" hidden>
+      <header class="topbar">
+        <div class="topbar-inner">
+          <div class="topbar-brand">
+            <a class="brand-link" href="/admin/">
+              <img src="/favicon.svg" alt="" width="34" height="34" />
+              <span class="brand-lockup" lang="en">
+                <strong>GANT</strong>
+                <span>Редактор событий</span>
+              </span>
+            </a>
+          </div>
+          <div class="topbar-status" aria-live="polite">
+            <span id="publish-pill" class="publish-pill" data-state="idle">Готово к правкам</span>
+          </div>
+          <div class="topbar-actions">
+            <button id="btn-new-event" class="btn btn-gold" type="button">+ Новая встреча</button>
+            <button id="btn-import-open" class="btn btn-dark-outline" type="button">Из текста анонса</button>
+            <button id="btn-articles-open" class="btn btn-dark-outline" type="button" aria-haspopup="dialog">Статьи и новости</button>
+            <button id="btn-members-open" class="btn btn-dark-outline" type="button" aria-haspopup="dialog">Анкеты</button>
+            <button id="btn-backups-open" class="btn btn-dark-outline" type="button">Копии</button>
+            <a class="btn btn-dark-outline" href="/" target="_blank" rel="noopener">Сайт ↗</a>
+            <button id="btn-logout" class="btn btn-dark-outline" type="button">Выйти</button>
+          </div>
+        </div>
+      </header>
+
+      <main class="workspace" id="main">
+        <aside class="sidebar" aria-label="Список мероприятий">
+          <div class="sidebar-controls">
+            <div class="field">
+              <label class="sr-only" for="event-search">Поиск мероприятий</label>
+              <input id="event-search" type="search" placeholder="Поиск по названию, спикеру, адресу…" />
+            </div>
+            <div class="filter-pills" role="group" aria-label="Фильтр событий">
+              <button class="filter-pill is-active" type="button" data-filter="all">Все</button>
+              <button class="filter-pill" type="button" data-filter="upcoming">Ближайшие</button>
+              <button class="filter-pill" type="button" data-filter="past">Архив</button>
+              <button class="filter-pill" type="button" data-filter="other">Отмены / перенос</button>
+            </div>
+          </div>
+          <div id="event-list" class="event-list" role="list"></div>
+        </aside>
+
+        <section class="editor-pane" aria-labelledby="editor-heading">
+          <div class="editor-head">
+            <div>
+              <p id="editor-mode-label" class="eyebrow">Редактирование встречи</p>
+              <h1 id="editor-heading">Выберите встречу</h1>
+            </div>
+            <div class="editor-head-links">
+              <a id="live-event-link" class="btn btn-outline" href="/" target="_blank" rel="noopener" hidden>Открыть страницу ↗</a>
+            </div>
+          </div>
+
+          <section class="card preview-card" aria-label="Предпросмотр карточки в афише">
+            <div class="card-head-row">
+              <h2 class="section-title">Предпросмотр карточки</h2>
+              <span class="hint-text">Так встреча выглядит на главной и в афише</span>
+            </div>
+            <div id="card-preview" class="preview-surface"></div>
+          </section>
+
+          <form id="event-form" class="editor-form" novalidate>
+            <datalist id="category-suggestions">
+              <option value="Дискуссия"></option>
+              <option value="Технологии"></option>
+              <option value="Искусство"></option>
+              <option value="Финансы"></option>
+              <option value="Парфюмерия"></option>
+              <option value="Путешествия"></option>
+              <option value="Культура"></option>
+            </datalist>
+
+            <section class="card">
+              <h2 class="section-title">Основная информация</h2>
+              <div class="grid-2">
+                <div class="field span-2">
+                  <label for="f-title">Название встречи (RU) <span class="req">*</span></label>
+                  <input id="f-title" name="title" type="text" required placeholder="Например: Рынок любви. Мужчины выходят из игры?" />
+                </div>
+                <div class="field">
+                  <label for="f-slug">URL-адрес (slug) <span class="req">*</span></label>
+                  <div class="input-with-btn">
+                    <input id="f-slug" name="slug" type="text" required pattern="[a-z0-9]+(-[a-z0-9]+)*" placeholder="love-market" />
+                    <button id="btn-gen-slug" class="btn btn-outline btn-sm" type="button">Из названия</button>
+                  </div>
+                  <span class="field-hint">Страница: gantclub.ee/events/<span id="slug-preview">…</span>/</span>
+                  <p id="slug-change-warning" class="field-warning" hidden>
+                    Внимание: изменение slug изменит URL события — прежняя ссылка вернёт 404.
+                  </p>
+                </div>
+                <div class="field">
+                  <label for="f-id">Системный ID <span class="req">*</span></label>
+                  <input id="f-id" name="id" type="text" required pattern="[a-z0-9]+(-[a-z0-9]+)*" placeholder="gant-2027-01-17-love-market" />
+                </div>
+                <div class="field">
+                  <label for="f-category">Категория <span class="req">*</span></label>
+                  <input id="f-category" name="category" type="text" list="category-suggestions" required placeholder="Дискуссия" />
+                </div>
+                <div class="field">
+                  <label for="f-status">Статус мероприятия <span class="req">*</span></label>
+                  <select id="f-status" name="status">
+                    <option value="scheduled">Запланировано (scheduled)</option>
+                    <option value="rescheduled">Новая дата (rescheduled)</option>
+                    <option value="postponed">Перенесено (postponed)</option>
+                    <option value="cancelled">Отменено (cancelled)</option>
+                    <option value="completed">Прошло / В архиве (completed)</option>
+                  </select>
+                </div>
+                <div class="field span-2">
+                  <span class="field-label">Языки встречи</span>
+                  <div class="checkbox-row">
+                    <label class="checkbox-chip"><input type="checkbox" name="lang" value="ru" /> Русский (RU)</label>
+                    <label class="checkbox-chip"><input type="checkbox" name="lang" value="en" /> English (EN)</label>
+                    <label class="checkbox-chip"><input type="checkbox" name="lang" value="et" /> Eesti (ET)</label>
+                  </div>
+                </div>
+                <div class="field span-2">
+                  <label for="f-description">Краткий анонс для карточки и SEO <span class="req">*</span></label>
+                  <textarea id="f-description" name="description" rows="3" required placeholder="1–2 предложения: о чём встреча и кто выступает"></textarea>
+                </div>
+              </div>
+            </section>
+
+            <section class="card">
+              <h2 class="section-title">Дата, время (Europe/Tallinn) и площадка</h2>
+              <div class="grid-2">
+                <div class="field">
+                  <label for="f-date">Дата начала <span class="req">*</span></label>
+                  <input id="f-date" name="date" type="date" required />
+                </div>
+                <div class="field">
+                  <label for="f-start-time">Время начала <span class="req">*</span></label>
+                  <input id="f-start-time" name="startTime" type="time" required />
+                </div>
+                <div class="field">
+                  <label for="f-end-date">Дата окончания (если другой день)</label>
+                  <input id="f-end-date" name="endDate" type="date" />
+                </div>
+                <div class="field">
+                  <label for="f-end-time">Время окончания</label>
+                  <input id="f-end-time" name="endTime" type="time" />
+                </div>
+              </div>
+              <div id="prev-date-row" class="grid-2 mt-12" hidden>
+                <div class="field">
+                  <label for="f-prev-date">Изначальная дата (для перенесённых)</label>
+                  <input id="f-prev-date" name="prevDate" type="date" />
+                </div>
+                <div class="field">
+                  <label for="f-prev-time">Изначальное время</label>
+                  <input id="f-prev-time" name="prevTime" type="time" />
+                </div>
+              </div>
+
+              <div class="divider"></div>
+
+              <div class="grid-2">
+                <div class="field span-2">
+                  <label for="f-venue-preset">Площадка в Таллинне</label>
+                  <select id="f-venue-preset" name="venuePreset"></select>
+                </div>
+              </div>
+              <div id="venue-custom-fields" class="grid-3 mt-12">
+                <div class="field">
+                  <label for="f-venue-name">Название площадки</label>
+                  <input id="f-venue-name" type="text" placeholder="Например: Art Gallery" />
+                </div>
+                <div class="field">
+                  <label for="f-venue-street">Улица и дом</label>
+                  <input id="f-venue-street" type="text" placeholder="Roseni 10" />
+                </div>
+                <div class="field">
+                  <label for="f-venue-district">Район</label>
+                  <input id="f-venue-district" type="text" placeholder="Rotermanni kvartal" />
+                </div>
+                <div class="field">
+                  <label for="f-venue-postal">Индекс</label>
+                  <input id="f-venue-postal" type="text" placeholder="10111" />
+                </div>
+                <div class="field">
+                  <label for="f-venue-lat">Широта (lat)</label>
+                  <input id="f-venue-lat" type="number" step="any" placeholder="59.439437" />
+                </div>
+                <div class="field">
+                  <label for="f-venue-lon">Долгота (lon)</label>
+                  <input id="f-venue-lon" type="number" step="any" placeholder="24.755928" />
+                </div>
+              </div>
+            </section>
+
+            <section class="card">
+              <h2 class="section-title">Билеты и регистрация</h2>
+              <div class="grid-3">
+                <div class="field">
+                  <label for="f-offer-price">Цена билета (EUR)</label>
+                  <input id="f-offer-price" type="number" min="0" step="1" placeholder="19" />
+                </div>
+                <div class="field">
+                  <label for="f-offer-avail">Наличие билетов</label>
+                  <select id="f-offer-avail">
+                    <option value="available">В продаже (available)</option>
+                    <option value="sold-out">Билеты распроданы (sold-out)</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="f-ticket-note">Примечание о цене</label>
+                  <input id="f-ticket-note" type="text" placeholder="В день мероприятия билет стоит 25 €." />
+                </div>
+                <div class="field span-3">
+                  <label for="f-offer-url">Ссылка на Fienta (https://…)</label>
+                  <input id="f-offer-url" type="url" placeholder="https://fienta.com/et/..." />
+                </div>
+                <div class="field span-2">
+                  <label for="f-reg-url">Ссылка на запись без Fienta (например Telegram)</label>
+                  <input id="f-reg-url" type="url" placeholder="https://t.me/GantClub" />
+                </div>
+                <div class="field">
+                  <label for="f-format">Формат встречи</label>
+                  <input id="f-format" type="text" placeholder="Живой разговор, обмен опытом и открытая дискуссия" />
+                </div>
+                <div class="field span-2">
+                  <label for="f-reg-note">Текст о регистрации</label>
+                  <input id="f-reg-note" type="text" placeholder="Дополнительная информация и регистрация — в личных сообщениях Telegram." />
+                </div>
+                <div class="field">
+                  <label for="f-source-url">Ссылка на исходный анонс (опц.)</label>
+                  <input id="f-source-url" type="url" placeholder="https://..." />
+                </div>
+              </div>
+            </section>
+
+            <section class="card">
+              <div class="card-head-row">
+                <h2 class="section-title">Спикеры</h2>
+                <button id="btn-add-speaker" class="btn btn-outline btn-sm" type="button">+ Добавить спикера</button>
+              </div>
+              <div id="speakers-list" class="stack-list"></div>
+            </section>
+
+            <section class="card">
+              <h2 class="section-title">Обложка мероприятия (опционально)</h2>
+              <div class="image-upload-row">
+                <div id="image-dropzone" class="dropzone" tabindex="0">
+                  <input id="f-image-file" type="file" accept="image/jpeg,image/png,image/webp,image/avif" hidden />
+                  <p><strong>Перетащите фото сюда</strong> или выберите файл (JPEG / PNG / WebP, автоматически сожмётся в WebP)</p>
+                  <button id="btn-choose-image" class="btn btn-outline btn-sm" type="button">Выбрать изображение</button>
+                </div>
+                <div id="image-preview-box" class="image-preview-box" hidden>
+                  <img id="f-image-preview" src="" alt="" />
+                  <div class="image-preview-meta">
+                    <span id="f-image-dims" class="field-hint"></span>
+                    <button id="btn-remove-image" class="btn btn-danger-outline btn-sm" type="button">Убрать обложку</button>
+                  </div>
+                </div>
+              </div>
+              <div class="grid-2 mt-12">
+                <div class="field">
+                  <label for="f-image-url">URL изображения</label>
+                  <input id="f-image-url" type="text" placeholder="/images/events/..." />
+                </div>
+                <div class="field">
+                  <label for="f-image-alt">Описание картинки (alt) <span class="hint-text">обязательно, если есть обложка</span></label>
+                  <input id="f-image-alt" type="text" placeholder="Участники встречи GANT Club за столом" />
+                </div>
+              </div>
+            </section>
+
+            <section class="card">
+              <h2 class="section-title">Подробная программа страницы встречи</h2>
+              <div class="stack-list">
+                <div class="field">
+                  <label for="f-paragraphs">Абзацы описания («О теме вечера»)</label>
+                  <textarea id="f-paragraphs" rows="5" placeholder="Разделяйте абзацы пустой строкой"></textarea>
+                </div>
+
+                <div class="divider"></div>
+
+                <div class="field">
+                  <label for="f-topics-title">Заголовок списка тем</label>
+                  <input id="f-topics-title" type="text" placeholder="О чём поговорим?" />
+                </div>
+
+                <div class="field">
+                  <label for="f-topics">Простые пункты списка (по одному пункту на строку)</label>
+                  <textarea id="f-topics" rows="5" placeholder="Первый тезис дискуссии&#10;Второй вопрос вечера"></textarea>
+                </div>
+
+                <div class="card-head-row mt-12">
+                  <span class="field-label">Тематические карточки (блоки 1, 2, 3…)</span>
+                  <button id="btn-add-topic-section" class="btn btn-outline btn-sm" type="button">+ Добавить блок тем</button>
+                </div>
+                <div id="topic-sections-list" class="stack-list"></div>
+
+                <div class="divider"></div>
+
+                <div class="grid-2">
+                  <div class="field">
+                    <label for="f-audience-title">Заголовок блока аудитории</label>
+                    <input id="f-audience-title" type="text" placeholder="Для кого эта встреча?" />
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="f-audience">Абзацы «Для кого эта встреча?»</label>
+                  <textarea id="f-audience" rows="3" placeholder="Разделяйте абзацы пустой строкой"></textarea>
+                </div>
+
+                <div class="grid-2">
+                  <div class="field">
+                    <label for="f-key-question">Главный вопрос вечера (цитата)</label>
+                    <textarea id="f-key-question" rows="2" placeholder="Ключевой вопрос для размышления"></textarea>
+                  </div>
+                  <div class="field">
+                    <label for="f-closing-note">Финальная мысль под цитатой</label>
+                    <textarea id="f-closing-note" rows="2" placeholder="Короткое резюме вечера"></textarea>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <div class="sticky-actions">
+              <div class="sticky-actions-left">
+                <button id="btn-save" class="btn btn-primary" type="submit">Сохранить и опубликовать</button>
+                <button id="btn-duplicate" class="btn btn-outline" type="button">Дублировать</button>
+                <button id="btn-archive" class="btn btn-outline" type="button">В архив</button>
+              </div>
+              <button id="btn-delete" class="btn btn-danger-outline" type="button">Удалить</button>
+            </div>
+          </form>
+        </section>
+      </main>
+    </div>
+
+    <dialog id="import-modal" class="modal" aria-labelledby="import-title">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h2 id="import-title">Импорт из текста анонса</h2>
+          <button id="btn-import-close" class="btn btn-outline btn-sm" type="button">Закрыть</button>
+        </div>
+        <p class="hint-text">Вставьте готовый пост из Facebook или Telegram — редактор сам извлечёт заголовок, дату, время, площадку в Таллинне, цену, ссылку на Fienta (без fbclid) и блоки программы.</p>
+        <div class="field mt-12">
+          <label class="sr-only" for="import-textarea">Текст анонса</label>
+          <textarea id="import-textarea" rows="12" placeholder="Вставьте текст анонса встречи…"></textarea>
+        </div>
+        <div class="modal-actions">
+          <button id="btn-import-parse" class="btn btn-primary" type="button">Распознать анонс</button>
+        </div>
+      </div>
+    </dialog>
+
+    <dialog id="members-modal" class="modal members-modal" aria-labelledby="members-title">
+      <div class="modal-card">
+        <div class="members-toolbar">
+          <h2 id="members-title">Анкеты</h2>
+          <span id="members-summary" class="hint-text" role="status"></span>
+          <button id="btn-members-refresh" class="btn btn-outline btn-sm" type="button">Обновить</button>
+          <button id="btn-members-close" class="btn btn-outline btn-sm" type="button" autofocus>Закрыть</button>
+        </div>
+        <ul id="members-list" tabindex="0" aria-label="Список анкет" hidden></ul>
+        <nav id="members-pages" class="modal-head" aria-label="Страницы анкет" hidden>
+          <button id="btn-members-prev" class="btn btn-outline btn-sm" type="button">Назад</button>
+          <span id="members-page" class="hint-text"></span>
+          <button id="btn-members-next" class="btn btn-outline btn-sm" type="button">Далее</button>
+        </nav>
+      </div>
+    </dialog>
+
+    <dialog id="articles-modal" class="modal articles-modal" aria-labelledby="articles-title">
+      <div class="modal-card articles-modal-card">
+        <div class="modal-head">
+          <h2 id="articles-title">Статьи и новости</h2>
+          <div class="articles-head-actions">
+            <button id="btn-articles-new" class="btn btn-primary btn-sm" type="button">+ Новая запись</button>
+            <button id="btn-articles-close" class="btn btn-outline btn-sm" type="button">Закрыть</button>
+          </div>
+        </div>
+        <div class="articles-layout">
+          <div class="articles-sidebar">
+            <div class="field">
+              <label class="sr-only" for="articles-filter">Фильтр публикаций</label>
+              <select id="articles-filter">
+                <option value="all">Все</option>
+                <option value="news">Новости</option>
+                <option value="article">Статьи</option>
+                <option value="draft">Черновики</option>
+              </select>
+            </div>
+            <p id="articles-summary" class="hint-text" role="status"></p>
+            <ul id="articles-list" class="articles-list" aria-label="Список статей и новостей"></ul>
+          </div>
+          <form id="article-form" class="articles-form" novalidate>
+            <div class="grid-2">
+              <div class="field">
+                <label for="art-title">Заголовок (RU)</label>
+                <input id="art-title" type="text" required placeholder="Заголовок статьи или новости" />
+              </div>
+              <div class="field">
+                <label for="art-slug">URL-slug</label>
+                <input id="art-slug" type="text" required placeholder="novaya-zapis" />
+              </div>
+            </div>
+            <div class="grid-3">
+              <div class="field">
+                <label for="art-kind">Тип</label>
+                <select id="art-kind">
+                  <option value="news">Новость</option>
+                  <option value="article">Статья</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="art-status">Статус</label>
+                <select id="art-status">
+                  <option value="published">Опубликовано</option>
+                  <option value="draft">Черновик</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="art-published">Дата публикации (ISO)</label>
+                <input id="art-published" type="text" required placeholder="2026-12-21T12:00:00+02:00" />
+              </div>
+            </div>
+            <div class="grid-2">
+              <div class="field">
+                <label for="art-author">Автор</label>
+                <input id="art-author" type="text" placeholder="GANT Club" />
+              </div>
+              <div class="field">
+                <label for="art-tags">Теги (через запятую)</label>
+                <input id="art-tags" type="text" placeholder="клуб, Таллинн, анонсы" />
+              </div>
+            </div>
+            <div class="field">
+              <label for="art-summary">Краткое описание (RU)</label>
+              <textarea id="art-summary" rows="2" required placeholder="Короткий анонс для карточки, RSS и SEO"></textarea>
+            </div>
+            <div class="field">
+              <label for="art-body">Текст публикации (RU, абзацы через пустую строку)</label>
+              <textarea id="art-body" rows="7" required placeholder="Первый абзац...&#10;&#10;Второй абзац..."></textarea>
+            </div>
+            <div class="grid-2">
+              <div class="field">
+                <label for="art-source-url">Источник (URL, необязательно)</label>
+                <input id="art-source-url" type="url" placeholder="https://t.me/GantClub" />
+              </div>
+              <div class="field">
+                <label for="art-id">ID</label>
+                <input id="art-id" type="text" readonly placeholder="Создастся автоматически" />
+              </div>
+            </div>
+            <div class="modal-actions articles-form-actions">
+              <button id="btn-article-delete" class="btn btn-danger-outline" type="button" hidden>Удалить</button>
+              <button id="btn-article-save" class="btn btn-primary" type="submit">Сохранить публикацию</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </dialog>
+
+    <dialog id="backups-modal" class="modal" aria-labelledby="backups-title">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h2 id="backups-title">Резервные копии данных</h2>
+          <button id="btn-backups-close" class="btn btn-outline btn-sm" type="button">Закрыть</button>
+        </div>
+        <p class="hint-text">Перед каждым сохранением автоматически создаётся снимок. Любую версию можно откатить в один клик.</p>
+        <div id="backups-list" class="backups-list mt-12"></div>
+      </div>
+    </dialog>
+
+    <div id="toast-region" class="toast-region" aria-live="polite"></div>
+  </body>
+</html>

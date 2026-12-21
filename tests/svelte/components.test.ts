@@ -1,0 +1,215 @@
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+import { registerHooks } from 'node:module';
+import { test } from 'node:test';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import path from 'node:path';
+import { compile } from 'svelte/compiler';
+import { render } from 'svelte/server';
+import type { ClubEvent } from '../../src/lib/events.ts';
+
+const MOCK_APP_STATE_URL = 'mock://sveltekit/app-state';
+
+const hooks = registerHooks({
+  resolve(specifier, context, next) {
+    if (specifier === '$app/state') {
+      return { url: MOCK_APP_STATE_URL, shortCircuit: true };
+    }
+    if (
+      (specifier.startsWith('./') || specifier.startsWith('../')) &&
+      context.parentURL?.startsWith('file://') &&
+      context.parentURL.endsWith('.svelte') &&
+      path.extname(specifier) === ''
+    ) {
+      const parentPath = fileURLToPath(context.parentURL);
+      const base = path.resolve(path.dirname(parentPath), specifier);
+      for (const candidate of [`${base}.ts`, path.join(base, 'index.ts')]) {
+        if (existsSync(candidate)) {
+          return { url: pathToFileURL(candidate).href, shortCircuit: true };
+        }
+      }
+    }
+    return next(specifier, context);
+  },
+  load(url, context, next) {
+    if (url === MOCK_APP_STATE_URL) {
+      return {
+        format: 'module',
+        source: `export const page = { url: new URL('https://gantclub.ee/') };`,
+        shortCircuit: true,
+      };
+    }
+    if (url.startsWith('file://') && url.endsWith('.svelte')) {
+      const filename = fileURLToPath(url);
+      const { js } = compile(readFileSync(filename, 'utf8'), { filename, generate: 'server' });
+      return { format: 'module', source: js.code, shortCircuit: true };
+    }
+    return next(url, context);
+  },
+});
+
+const [
+  { page },
+  { default: Wordmark },
+  { default: Breadcrumbs },
+  { default: UpcomingEmpty },
+  { default: SiteFooter },
+  { default: EventCard },
+  { default: SiteHeader },
+  { default: AboutPage },
+] = await Promise.all([
+  import(MOCK_APP_STATE_URL) as Promise<{ page: { url: URL } }>,
+  import('../../src/lib/components/Wordmark.svelte'),
+  import('../../src/lib/components/Breadcrumbs.svelte'),
+  import('../../src/lib/components/UpcomingEmpty.svelte'),
+  import('../../src/lib/components/SiteFooter.svelte'),
+  import('../../src/lib/components/EventCard.svelte'),
+  import('../../src/lib/components/SiteHeader.svelte'),
+  import('../../src/routes/about/+page.svelte'),
+]).finally(() => hooks.deregister());
+
+const sampleEvent: ClubEvent = {
+  id: 'gant-2027-02-12-test-evening',
+  slug: 'test-evening',
+  title: 'Вечер живых историй',
+  description: 'Камерная дискуссия за одним столом в Таллинне.',
+  category: 'Открытая дискуссия',
+  startDate: '2027-02-12T18:30:00+02:00',
+  endDate: '2027-02-12T20:30:00+02:00',
+  status: 'scheduled',
+  venue: {
+    name: 'Кафе-галерея',
+    streetAddress: 'Telliskivi 60',
+    district: 'Kalamaja',
+  },
+  speakers: [{ name: 'Анна К.', role: 'Модератор' }],
+  languages: ['ru'],
+  image: {
+    url: '/images/club-table.webp',
+    alt: 'Стол для встречи клуба',
+    width: 1050,
+    height: 788,
+  },
+  ticketNote: 'Первые билеты дешевле',
+  offers: [
+    {
+      url: 'https://fienta.com/ru/test-evening',
+      price: 15,
+      currency: 'EUR',
+      availability: 'available',
+    },
+  ],
+};
+
+test('Wordmark renders accessible SVG emblem and English lockup', () => {
+  const { body } = render(Wordmark, { props: {} });
+  assert.ok(body.includes('class="brand-emblem" aria-hidden="true"'));
+  assert.ok(body.includes('<svg'));
+  assert.ok(body.includes('lang="en"'));
+  assert.ok(body.includes('GANT'));
+  assert.ok(body.includes('Discussion Club'));
+});
+
+test('Breadcrumbs renders links for ancestors and marks the current page', () => {
+  const { body } = render(Breadcrumbs, {
+    props: {
+      items: [
+        { name: 'Главная', path: '/' },
+        { name: 'Новости', path: '/news/' },
+        { name: 'Идеи дискуссий', path: '/news/discussion-ideas/' },
+      ],
+    },
+  });
+  assert.ok(body.includes('aria-label="Навигационная цепочка"'));
+  assert.ok(body.includes('href="/"'));
+  assert.ok(body.includes('href="/news/"'));
+  assert.ok(body.includes('aria-current="page">Идеи дискуссий</li>'));
+  assert.match(body, /aria-hidden="true">\/<\/span>/);
+});
+
+test('UpcomingEmpty points visitors to the club Telegram channel', () => {
+  const { body } = render(UpcomingEmpty, { props: {} });
+  assert.ok(body.includes('https://t.me/GantClub'));
+  assert.ok(body.includes('Следить за анонсами'));
+});
+
+test('SiteFooter renders club contacts, 3-language switcher, and sitemap link', () => {
+  const { body } = render(SiteFooter, { props: {} });
+  assert.ok(body.includes('https://t.me/GantClub'));
+  assert.ok(body.includes('mailto:discussiongant@gmail.com'));
+  assert.ok(body.includes('href="tel:+37253520479"'));
+  assert.ok(body.includes('href="/et/" hreflang="et" lang="et">ET</a>'));
+  assert.ok(body.includes('href="/" hreflang="ru" lang="ru">RU</a>'));
+  assert.ok(body.includes('href="/en/" hreflang="en" lang="en">EN</a>'));
+  assert.ok(body.includes('href="/sitemap/"'));
+});
+
+test('EventCard handles standard ticketed, featured Telegram, and compact completed variants', () => {
+  const beforeEvent = new Date('2027-01-10T10:00:00+02:00');
+  const afterEvent = new Date('2027-02-20T10:00:00+02:00');
+
+  const standard = render(EventCard, { props: { event: sampleEvent, now: beforeEvent } }).body;
+  assert.ok(standard.includes('data-status="registration-open"'));
+  assert.ok(standard.includes('src="/images/club-table.webp"'));
+  assert.ok(standard.includes('fienta.com/ru/test-evening'));
+  assert.ok(standard.includes('utm_source=gantclub'));
+  assert.ok(standard.includes('от 15'));
+  assert.ok(standard.includes('Анна К.'));
+
+  const featuredEvent: ClubEvent = {
+    ...sampleEvent,
+    offers: undefined,
+    registrationUrl: 'https://t.me/GantClub',
+  };
+  const featured = render(EventCard, {
+    props: { event: featuredEvent, now: beforeEvent, variant: 'featured' },
+  }).body;
+  assert.ok(featured.includes('data-status="upcoming"'));
+  assert.ok(featured.includes('class="event-card featured"'));
+  assert.ok(featured.includes('Запись в Telegram'));
+  assert.ok(featured.includes('href="https://t.me/GantClub"'));
+
+  const compact = render(EventCard, {
+    props: { event: sampleEvent, now: afterEvent, variant: 'compact' },
+  }).body;
+  assert.ok(compact.includes('class="event-card compact"'));
+  assert.ok(compact.includes('data-status="completed"'));
+  assert.doesNotMatch(compact, /<img /);
+  assert.doesNotMatch(compact, /Билеты/);
+});
+
+test('SiteHeader adapts active language, navigation, and account label for RU, EN, and ET', () => {
+  page.url = new URL('https://gantclub.ee/');
+  const ru = render(SiteHeader, { props: {} }).body;
+  assert.ok(ru.includes('href="/" hreflang="ru" lang="ru" class="is-active" aria-current="true"'));
+  assert.ok(ru.includes('href="/news/"'));
+  assert.ok(ru.includes('Новости'));
+  assert.ok(ru.includes('<span>Кабинет</span>'));
+
+  page.url = new URL('https://gantclub.ee/en/');
+  const en = render(SiteHeader, { props: {} }).body;
+  assert.ok(en.includes('href="/en/" hreflang="en" lang="en" class="is-active" aria-current="true"'));
+  assert.ok(en.includes('News'));
+  assert.ok(en.includes('<span>Account</span>'));
+
+  page.url = new URL('https://gantclub.ee/et/');
+  const et = render(SiteHeader, { props: {} }).body;
+  assert.ok(et.includes('href="/et/" hreflang="et" lang="et" class="is-active" aria-current="true"'));
+  assert.ok(et.includes('Uudised'));
+  assert.ok(et.includes('<span>Konto</span>'));
+
+  page.url = new URL('https://gantclub.ee/');
+});
+
+test('About page renders club philosophy, dialogue principles, and 15 discussion ideas', () => {
+  const { body, head } = render(AboutPage, { props: {} });
+  assert.ok(head.includes('<title>О дискуссионном клубе в Таллинне — GANT Club</title>'));
+  assert.ok(body.includes('<h1>О клубе GANT</h1>'));
+  assert.ok(body.includes('Как устроен типичный вечер GANT Club'));
+  assert.ok(body.includes('Принципы и культура диалога'));
+  assert.ok(body.includes('Идеи дискуссий для будущих встреч'));
+  assert.ok(body.includes('Жизнь, переезд и идентичность в Эстонии'));
+  assert.ok(body.includes('Культура, вкус и личные истории'));
+  assert.ok(body.includes('href="/news/discussion-ideas/"'));
+  assert.ok(body.includes('href="https://t.me/GantClub"'));
+});

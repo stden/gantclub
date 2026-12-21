@@ -1,0 +1,137 @@
+use gantclub_backend::{
+    announcement::{clean_tracking_url, parse_announcement_text},
+    models::{EventVenue, TELEGRAM_URL},
+};
+use serde_json::json;
+
+#[test]
+fn tracking_cleanup_preserves_ticket_parameters_and_fragment() {
+    let url = concat!(
+        "https://lm.facebook.com/l.php?h=abc&u=https%3A%2F%2Ffienta.com%2Fdemo",
+        "%3Fticket%3D7%26utm_source%3Dfb%26ticket%3D9%26code%3DA%252BB%23pay"
+    );
+    assert_eq!(
+        clean_tracking_url(url),
+        "https://fienta.com/demo?ticket=7&ticket=9&code=A%2BB#pay"
+    );
+    assert_eq!(clean_tracking_url("  invalid link  "), "invalid link");
+}
+
+#[test]
+fn ticket_and_registration_links_are_extracted_separately() {
+    let draft = parse_announcement_text(
+        "GANT И CHATGPT\r\nКак работает ИИ?\r\n\
+         Дата: 5 июля 2027 | 9.30–11.00\n\
+         Место: Kultuurikatel, Tallinn.\n\
+         Стоимость: 12,50 EUR (в день мероприятия 17,50 €)\n\
+         [Билеты](https://fienta.com/et/talk?utm_source=fb&ticket=42)\n\
+         Дополнительная информация и регистрация в Telegram. https://t.me/talk?fbclid=1",
+        &[],
+    );
+    assert_eq!(draft["title"]["ru"], "GANT и ChatGPT. Как работает ИИ?");
+    assert_eq!(draft["startDate"], "2027-07-05T09:30:00+03:00");
+    assert_eq!(draft["endDate"], "2027-07-05T11:00:00+03:00");
+    assert_eq!(draft["venue"], json!({ "streetAddress": "Kultuurikatel" }));
+    assert_eq!(draft["offers"][0]["price"], 12.5);
+    assert_eq!(
+        draft["offers"][0]["url"],
+        "https://fienta.com/et/talk?ticket=42"
+    );
+    assert_eq!(
+        draft["ticketNote"],
+        "В день мероприятия билет стоит 17.50 €."
+    );
+    assert_eq!(draft["registrationUrl"], "https://t.me/talk");
+    assert_eq!(
+        draft["registrationNote"],
+        "Дополнительная информация и регистрация в Telegram."
+    );
+}
+
+#[test]
+fn numbered_topics_do_not_absorb_speakers_audience_or_closing_notes() {
+    let draft = parse_announcement_text(
+        "СЕМЕЙНЫЙ БЮДЖЕТ\n\
+         Учимся планировать расходы.\n\
+         Главный спикер вечера — Анна. Экономист.\n\
+         Спикер: Иван\nКонсультант\n\
+         О чём будем говорить:\n\
+         1. Расходы\n• Что купить? — Как сэкономить?\n\
+         2. Сбережения\nРазмер резерва\n\
+         Для кого эта встреча?\nДля семей\n\
+         Главный вопрос вечера:\nКак начать?\nПриходите с вопросами!\n\
+         Формат: Дискуссия.\n\
+         Дополнительная информация и регистрация в личных сообщениях.",
+        &[],
+    );
+    assert_eq!(draft["title"]["ru"], "Семейный бюджет");
+    assert_eq!(draft["category"], "Финансы");
+    assert_eq!(draft["paragraphs"], json!(["Учимся планировать расходы."]));
+    assert_eq!(
+        draft["speakers"],
+        json!([
+            { "name": "Анна", "role": "Экономист" },
+            { "name": "Иван", "role": "Консультант" }
+        ])
+    );
+    assert_eq!(draft["topicsTitle"], "О чём будем говорить");
+    assert_eq!(
+        draft["topicSections"],
+        json!([
+            { "title": "1. Расходы", "items": ["Что купить?", "Как сэкономить?"] },
+            { "title": "2. Сбережения", "items": ["Размер резерва"] }
+        ])
+    );
+    assert!(draft.get("topics").is_none());
+    assert_eq!(draft["audience"], json!(["Для семей"]));
+    assert_eq!(draft["keyQuestion"], "Как начать?");
+    assert_eq!(draft["closingNote"], "Приходите с вопросами!");
+    assert_eq!(draft["format"], "Дискуссия");
+    assert_eq!(draft["registrationUrl"], TELEGRAM_URL);
+    assert!(draft.get("offers").is_none());
+}
+
+#[test]
+fn venue_name_restores_preset_and_date_defaults_to_local_evening() {
+    let venue = EventVenue {
+        name: Some("Art Studio".into()),
+        street_address: Some("Roseni 10".into()),
+        ..Default::default()
+    };
+    let draft = parse_announcement_text(
+        "Искусство города\nДата: 8 января 2027\nМесто: ART STUDIO\n\
+         О чём поговорим:\n* Галереи\n- Граффити\nГлавный вопрос вечера: Что такое искусство?",
+        std::slice::from_ref(&venue),
+    );
+    assert_eq!(draft["venue"], json!(venue));
+    assert_eq!(draft["category"], "Искусство");
+    assert_eq!(draft["startDate"], "2027-01-08T19:00:00+02:00");
+    assert!(draft.get("endDate").is_none());
+    assert_eq!(draft["topics"], json!(["Галереи", "Граффити"]));
+    assert_eq!(draft["keyQuestion"], "Что такое искусство?");
+}
+
+#[test]
+fn category_matching_distinguishes_the_ai_acronym_from_word_endings() {
+    for (title, category) in [
+        ("Путешествия по Эстонии", "Путешествия"),
+        ("Истории ароматов", "Парфюмерия"),
+        ("Традиции клуба", "Дискуссия"),
+        ("ИИ в образовании", "Технологии"),
+    ] {
+        assert_eq!(
+            parse_announcement_text(title, &[])["category"],
+            category,
+            "{title}"
+        );
+    }
+}
+
+#[test]
+fn invalid_date_and_missing_title_use_draft_id_and_omit_times() {
+    let draft = parse_announcement_text("Дата: 29 февраля 2027\nВремя: 18:00–19:00", &[]);
+    assert_eq!(draft["title"]["ru"], "Новая встреча GANT Club");
+    assert_eq!(draft["id"], "gant-draft-new-event");
+    assert!(draft.get("startDate").is_none());
+    assert!(draft.get("endDate").is_none());
+}

@@ -1,0 +1,71 @@
+#![forbid(unsafe_code)]
+//! GANT Club Rust backend using `dara` (`dara-config`, `dara-service`, `dara-mcp-server`,
+//! `dara-rate-limit`, `dara-http-client`, `dara-sanitize`) and PostgreSQL (`sqlx`).
+
+pub mod admin_http;
+pub mod announcement;
+pub mod auth;
+pub mod config;
+pub mod db;
+pub mod mcp;
+pub mod member;
+pub mod models;
+pub mod store;
+
+use std::{collections::HashSet, path::PathBuf, sync::Arc};
+
+use axum::{extract::DefaultBodyLimit, Json, Router};
+use dara_mcp_server::mcp_rpc_router_at;
+use dara_service::catch_panic_layer;
+
+use crate::{
+    admin_http::{admin_router, AdminState},
+    auth::new_login_limiter,
+    config::{AdminConfig, MemberEnv},
+    mcp::build_mcp_server,
+    member::http::{member_router, MemberService},
+    store::ContentStore,
+};
+
+/// Construct the full Axum application combining Admin, Member, and MCP routers.
+pub fn build_app(
+    config: AdminConfig,
+    member_env: &MemberEnv,
+    store: ContentStore,
+    pool: sqlx::PgPool,
+    root_dir: PathBuf,
+    bound_port: u16,
+    custom_email_sender: Option<member::email::SendCodeFn>,
+) -> Router {
+    let members = MemberService::new(pool, member_env, custom_email_sender);
+    let mcp_server = build_mcp_server(store.clone(), config.mcp_admin_token.as_deref());
+    let discovery_server = mcp_server.clone();
+
+    let mut allowed = HashSet::new();
+    allowed.insert("https://gantclub.ee".to_string());
+    allowed.insert(format!("http://127.0.0.1:{bound_port}"));
+
+    let admin_state = AdminState {
+        config,
+        store,
+        members: members.clone(),
+        public_dir: root_dir.join("server").join("public"),
+        upload_dir: root_dir.join("static").join("images").join("events"),
+        allowed_origins: Arc::new(allowed),
+        login_limiter: Arc::new(new_login_limiter(1000)),
+    };
+
+    Router::new()
+        .merge(admin_router(admin_state))
+        .merge(member_router(members))
+        .merge(mcp_rpc_router_at(mcp_server, "/api/mcp"))
+        .route(
+            "/.well-known/mcp.json",
+            axum::routing::get(move || {
+                let srv = discovery_server.clone();
+                async move { Json(srv.discovery_document()) }
+            }),
+        )
+        .layer(DefaultBodyLimit::max(12 * 1024 * 1024))
+        .layer(catch_panic_layer())
+}

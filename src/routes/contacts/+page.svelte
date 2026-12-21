@@ -1,0 +1,59 @@
+<script lang="ts">
+  import { ArrowRight, ArrowUpRight } from '@lucide/svelte';
+  import Breadcrumbs from '../../lib/components/Breadcrumbs.svelte';
+  import PageMeta from '../../lib/components/PageMeta.svelte';
+  import VenuesMap from '../../lib/components/VenuesMap.svelte';
+  import { contactEmail, contactPhone, getClubVenues, telegramUrl, type ClubEvent } from '../../lib/events';
+  import { getSiteClock } from '../../lib/site-clock';
+  import { breadcrumbsSchema, sitePages } from '../../lib/site';
+
+  let { data }: { data: { events: ClubEvent[] } } = $props();
+  const now = getSiteClock();
+  let venues = $derived(getClubVenues(data.events, now()));
+
+  const phoneHref = `tel:${contactPhone.replace(/\s/g, '')}`;
+  const breadcrumbs = [
+    { name: 'Главная', path: sitePages.home },
+    { name: 'Контакты', path: sitePages.contacts },
+  ];
+</script>
+
+<PageMeta title="Контакты и площадки клуба в Таллинне — GANT Club"
+  description="Как связаться с дискуссионным клубом GANT Club и карта площадок в Таллинне, где проходят встречи клуба."
+  path={sitePages.contacts} structuredData={breadcrumbsSchema(breadcrumbs)} />
+
+<div class="shell content-page">
+  <div class="page-intro">
+    <Breadcrumbs items={breadcrumbs} />
+    <h1>Контакты и площадки</h1>
+    <p>Если хотите записаться на встречу, узнать подробности или предложить тему, напишите организаторам. Ниже отмечены площадки Таллинна, где проходят встречи GANT Club.</p>
+  </div>
+
+  <div class="contact-methods">
+    <section class="detail-block" aria-labelledby="telegram-title">
+      <h2 id="telegram-title">Telegram</h2>
+      <a class="button button-primary" href={telegramUrl}>Открыть @GantClub <ArrowUpRight size={17} aria-hidden="true" /></a>
+    </section>
+    <section class="detail-block" aria-labelledby="email-title">
+      <h2 id="email-title">Почта</h2>
+      <a class="text-link" href={`mailto:${contactEmail}`}>{contactEmail}</a>
+    </section>
+    <section class="detail-block" aria-labelledby="phone-title">
+      <h2 id="phone-title">Телефон</h2>
+      <a class="text-link" href={phoneHref}>{contactPhone}</a>
+    </section>
+  </div>
+
+  {#if venues.length > 0}
+    <section class="venues-page-section" id="venues" aria-labelledby="contacts-venues-title">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow section-label"><span class="label-dot"></span>География клуба</p>
+          <h2 id="contacts-venues-title">Где проходят встречи</h2>
+        </div>
+        <a class="text-link" href={sitePages.events}>Смотреть афишу <ArrowRight size={17} aria-hidden="true" /></a>
+      </div>
+      <VenuesMap {venues} />
+    </section>
+  {/if}
+</div>
