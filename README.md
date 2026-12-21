@@ -13,21 +13,24 @@ npm run lint
 npm run check
 npm run test:svelte
 npm run test:coverage
+npm run bench
+npm run bench:quick
 ```
 
 GitHub Actions запускает ESLint для JavaScript, TypeScript и Svelte, Ruff для тестов Python, actionlint и yamllint для файлов workflow. Для локальной проверки используйте `npm run lint`, `ruff check tests/e2e`, `actionlint` и `yamllint --strict .github`.
 
-При отправке изменений в `main` и в запросах на слияние в `main` выполняются два независимых задания CI. Задание **Rust tests** проверяет форматирование и Clippy, запускает тесты с PostgreSQL, проверяет запуск бенчмарков и тестирует редактор с собранным сервером. Задание **Svelte tests** проверяет типы, запускает `npm run test:svelte` и покрытие кода, собирает сайт и запускает в Chromium сценарии входа и заполнения анкеты на локальной сборке.
+При отправке изменений в `main` и в запросах на слияние в `main` выполняются три workflow: **Lint**, **CI** и **Benchmarks**. В **CI** задание **Rust tests** проверяет форматирование и Clippy, запускает тесты с PostgreSQL, smoke-тестирует бенчмарки (`cargo test --benches`) и тестирует редактор с собранным сервером; задание **Svelte tests** проверяет типы, запускает `npm run test:svelte`, покрытие кода, быстрые фронтенд-бенчмарки (`npm run bench:quick`), собирает сайт и запускает сценарии в Chromium. Отдельный workflow **Benchmarks** прогоняет Rust Criterion (`core`, `catalog_and_member`) и фронтенд/SSR-бенчмарки (`benchmarks/bench-frontend.ts`) с отчётом в Summary.
 
 ### Backend на Rust
 
 ```bash
 cargo test --manifest-path backend/Cargo.toml
-cargo bench --locked --manifest-path backend/Cargo.toml --bench core
+npm run bench:rust
+npm run bench:rust:quick
 cargo run --manifest-path backend/Cargo.toml
 ```
 
-Criterion измеряет разбор объявлений и настроек, обработку ссылок и событий, создание и проверку сессий. Для быстрого замера добавьте к команде `cargo bench` аргументы `-- --quick`. Для запуска отдельной группы укажите, например, `-- models`. Отчёты сохраняются в каталоге `criterion` внутри каталога сборки Cargo.
+Criterion (`core` и `catalog_and_member`) измеряет разбор объявлений и настроек, валидацию и форматирование каталога событий и статей, утилиты участников и авторизации, а также создание и проверку сессий. Для прямого вызова без npm-скриптов используйте `cargo bench --locked --manifest-path backend/Cargo.toml --bench core --bench catalog_and_member -- --quick`. Для запуска отдельной группы укажите, например, `--bench core -- models`. Отчёты сохраняются в каталоге `criterion` внутри каталога сборки Cargo.
 
 Для отчёта о покрытии Rust установите `cargo-llvm-cov` и компонент `llvm-tools-preview`, затем выполните `cd backend && cargo llvm-cov --summary-only`. Для тестов с PostgreSQL укажите `TEST_DATABASE_URL` с адресом тестовой базы.
 

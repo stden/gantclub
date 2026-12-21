@@ -17,6 +17,10 @@
     "test:svelte": "node --test tests/page-meta.test.ts tests/svelte/*.test.ts",
     "test:coverage": "node --test --experimental-test-coverage --test-coverage-include=\"src/**\" --test-coverage-include=\"server/public/**\" --test-coverage-include=\"server/db.ts\" --test-coverage-include=\"scripts/**\" --test-coverage-lines=100 --test-coverage-branches=100 --test-coverage-functions=100 tests/*.test.ts",
     "test:e2e": "pytest tests/e2e -v",
+    "bench": "node benchmarks/bench-frontend.ts",
+    "bench:quick": "node benchmarks/bench-frontend.ts --quick",
+    "bench:rust": "cargo bench --locked --manifest-path backend/Cargo.toml --bench core --bench catalog_and_member",
+    "bench:rust:quick": "cargo bench --locked --manifest-path backend/Cargo.toml --bench core --bench catalog_and_member -- --quick",
     "lint": "eslint . --max-warnings=0"
   },
   "dependencies": {

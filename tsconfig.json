@@ -7,5 +7,5 @@
     "skipLibCheck": true,
     "strict": true
   },
-  "include": ["src/**/*.svelte", "src/**/*.ts", "server/**/*.ts", "tests/**/*.ts", "vite.config.ts"]
+  "include": ["src/**/*.svelte", "src/**/*.ts", "server/**/*.ts", "tests/**/*.ts", "benchmarks/**/*.ts", "vite.config.ts"]
 }

@@ -19,7 +19,7 @@ export default defineConfig(
     rules: { 'svelte/no-navigation-without-resolve': ['error', { ignoreLinks: true }] },
   },
   {
-    files: ['**/*.mjs', 'eslint.config.js'],
+    files: ['**/*.mjs', 'benchmarks/**/*.ts', 'eslint.config.js'],
     languageOptions: { globals: globals.node },
   },
   {

@@ -73,7 +73,7 @@ jobs:
         run: cargo test --locked --manifest-path backend/Cargo.toml --doc
 
       - name: Smoke-test Criterion benchmarks
-        run: cargo test --locked --manifest-path backend/Cargo.toml --bench core
+        run: cargo test --locked --manifest-path backend/Cargo.toml --benches
 
       - name: Build Rust backend release binary
         run: cargo build --locked --manifest-path backend/Cargo.toml --release
@@ -115,6 +115,9 @@ jobs:
 
       - name: Run Svelte component tests
         run: npm run test:svelte
+
+      - name: Smoke-test frontend and Svelte SSR benchmarks
+        run: npm run bench:quick
 
       - name: Test Svelte SSR, controllers, database, scripts and admin UI with coverage
         run: npm run test:coverage

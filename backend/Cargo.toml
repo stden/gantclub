@@ -49,6 +49,10 @@ wiremock = "0.6"
 name = "core"
 harness = false
 
+[[bench]]
+name = "catalog_and_member"
+harness = false
+
 [lints.rust]
 unsafe_code = "forbid"
 
