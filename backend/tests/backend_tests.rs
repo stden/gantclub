@@ -606,3 +606,54 @@ async fn admin_articles_events_mcp_and_members_end_to_end() {
     pool.close().await;
     drop_schema(&base, &schema).await;
 }
+
+#[test]
+fn profile_from_and_parse_cookie_handle_fast_paths_and_boundaries() {
+    let base_profile = |phone: &str, telegram: &str| {
+        profile_from(
+            &json!({
+                "name": "Анна",
+                "phone": phone,
+                "telegram": telegram,
+                "email": "anna@example.org",
+                "occupation": "Инженер"
+            }),
+            Some("anna@example.org"),
+        )
+    };
+
+    let long_ok = format!("@a{}", "b".repeat(31));
+    let long_bad = format!("@a{}", "b".repeat(32));
+    for (phone, telegram) in [
+        ("+", "@valid"),
+        ("12345", "@valid"),
+        ("1234567890123456", "@valid"),
+        ("+372 5555a123", "@valid"),
+        ("+372 5555 1234", "@ab12"),
+        ("+372 5555 1234", "@1abcd"),
+        ("+372 5555 1234", "@abc_d!"),
+        ("+372 5555 1234", &long_bad),
+    ] {
+        assert!(
+            base_profile(phone, telegram).is_err(),
+            "accepted phone={phone:?} telegram={telegram:?}"
+        );
+    }
+
+    assert!(base_profile("+372 (555) 12-34", "@abcde").is_ok());
+    assert!(base_profile("5551234", &long_ok).is_ok());
+
+    assert_eq!(
+        parse_cookie(
+            "theme=light; gant_admin_session=plain_token_123",
+            "gant_admin_session"
+        )
+        .as_deref(),
+        Some("plain_token_123")
+    );
+    assert_eq!(
+        parse_cookie("a=hello+world", "a").as_deref(),
+        Some("hello world")
+    );
+    assert_eq!(parse_cookie("a=abc%2Edef", "a").as_deref(), Some("abc.def"));
+}

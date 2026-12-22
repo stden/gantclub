@@ -22,3 +22,34 @@ pub fn subscription_flags(period_end: i64, now: i64) -> (bool, bool)
     let remaining = i128::from(period_end) - i128::from(now);
     (remaining > 0, remaining <= 7 * 86_400)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{subscription_flags, ticket_in_stock};
+
+    #[test]
+    fn ticket_in_stock_handles_limits_boundaries_and_overflow() {
+        assert!(ticket_in_stock(None, 0, 0));
+        assert!(ticket_in_stock(None, i64::MAX, i64::MAX));
+        assert!(!ticket_in_stock(None, -1, 0));
+        assert!(!ticket_in_stock(None, 0, -1));
+
+        assert!(ticket_in_stock(Some(10), 4, 5));
+        assert!(!ticket_in_stock(Some(10), 5, 5));
+        assert!(!ticket_in_stock(Some(10), 6, 5));
+        assert!(!ticket_in_stock(Some(i64::MAX), i64::MAX, 1));
+        assert!(ticket_in_stock(Some(i64::MAX), i64::MAX - 1, 0));
+    }
+
+    #[test]
+    fn subscription_flags_cover_expiry_and_renewal_window_boundaries() {
+        let now = 1_700_000_000;
+        let week = 7 * 86_400;
+
+        assert_eq!(subscription_flags(now - 1, now), (false, true));
+        assert_eq!(subscription_flags(now, now), (false, true));
+        assert_eq!(subscription_flags(now + 1, now), (true, true));
+        assert_eq!(subscription_flags(now + week, now), (true, true));
+        assert_eq!(subscription_flags(now + week + 1, now), (true, false));
+    }
+}

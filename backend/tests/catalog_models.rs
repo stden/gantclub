@@ -394,3 +394,36 @@ fn remaining_model_fallbacks_status_labels_and_validation_edges() {
     // slugify covering Cyrillic ф, ы, э, ю, я
     assert_eq!(slugify_russian("ф ы э ю я ъ ь"), "f-y-e-yu-ya");
 }
+
+#[test]
+fn tallinn_iso_parser_and_long_cyrillic_slug_handle_boundaries() {
+    for (date, time) in [
+        ("2026-12-1", "18:30"),
+        ("2026-12-010", "18:30"),
+        ("2026-12-01", "9:00"),
+        ("2026-12-01", "18:30:0"),
+        ("2026-12-01", "18:30:000"),
+        ("2026/12/01", "18:30"),
+        ("2026-12-01", "18.30"),
+        ("2026-12-01", "18:30.00"),
+        ("202a-12-01", "18:30"),
+        ("2026-12-01", "18:3a"),
+        ("2026-02-29", "18:30"),
+        ("2026-03-29", "03:30"),
+    ] {
+        assert_eq!(to_tallinn_iso(date, time), None, "accepted {date} {time}");
+    }
+    assert_eq!(
+        to_tallinn_iso("2028-02-29", "18:30").as_deref(),
+        Some("2028-02-29T18:30:00+02:00")
+    );
+    assert_eq!(
+        to_tallinn_iso("2026-07-15", "18:30").as_deref(),
+        Some("2026-07-15T18:30:00+03:00")
+    );
+
+    let long_slug = slugify_russian(&"щ".repeat(20));
+    assert_eq!(long_slug.len(), 64);
+    assert!(!long_slug.ends_with('-'));
+    assert!(long_slug.chars().all(|c| c.is_ascii_lowercase()));
+}

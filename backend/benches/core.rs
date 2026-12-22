@@ -89,6 +89,13 @@ fn bench_announcement(c: &mut Criterion) {
     group.bench_function("clean_tracking_url", |b| {
         b.iter(|| black_box(clean_tracking_url(black_box(TRACKING_URL))));
     });
+    group.bench_function("clean_tracking_url_passthrough", |b| {
+        b.iter(|| {
+            black_box(clean_tracking_url(black_box(
+                "https://fienta.com/et/talk?ticket=42",
+            )))
+        });
+    });
     group.finish();
 }
 
@@ -118,8 +125,17 @@ fn bench_auth(c: &mut Criterion) {
             ))
         });
     });
+    let encoded_cookie = format!("theme=light; {SESSION_COOKIE}=abc%2Edef%2B123; other=1");
     group.bench_function("parse_cookie", |b| {
         b.iter(|| black_box(parse_cookie(black_box(&cookie), black_box(SESSION_COOKIE))));
+    });
+    group.bench_function("parse_cookie_encoded", |b| {
+        b.iter(|| {
+            black_box(parse_cookie(
+                black_box(&encoded_cookie),
+                black_box(SESSION_COOKIE),
+            ))
+        });
     });
     group.finish();
 }
@@ -127,9 +143,20 @@ fn bench_auth(c: &mut Criterion) {
 fn bench_models(c: &mut Criterion) {
     let event = sample_event();
     sanitize_event_record(event.clone()).expect("valid event fixture");
+    let mut escaped_event = event.clone();
+    escaped_event.title.ru = Some("Клуб, чай; кофе & сок".to_string());
+    escaped_event.description.ru = Some("A\\B\r\nC; D, E".to_string());
+
     let mut group = c.benchmark_group("models");
     group.bench_function("slugify_russian", |b| {
         b.iter(|| black_box(slugify_russian(black_box("Семейный бюджет и ChatGPT"))));
+    });
+    group.bench_function("slugify_russian_long", |b| {
+        b.iter(|| {
+            black_box(slugify_russian(black_box(
+                "Большая вечерняя дискуссия о будущем технологий, карьере, путешествиях и культуре в Таллинне",
+            )))
+        });
     });
     group.bench_function("sanitize_event", |b| {
         b.iter_batched(
@@ -140,6 +167,9 @@ fn bench_models(c: &mut Criterion) {
     });
     group.bench_function("build_event_ics", |b| {
         b.iter(|| black_box(build_event_ics(black_box(&event))));
+    });
+    group.bench_function("build_event_ics_escaped", |b| {
+        b.iter(|| black_box(build_event_ics(black_box(&escaped_event))));
     });
     group.bench_function("build_ticket_url", |b| {
         b.iter(|| {

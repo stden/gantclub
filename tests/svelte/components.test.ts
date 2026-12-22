@@ -213,3 +213,34 @@ test('About page renders club philosophy, dialogue principles, and 15 discussion
   assert.ok(body.includes('href="/news/discussion-ideas/"'));
   assert.ok(body.includes('href="https://t.me/GantClub"'));
 });
+
+test('inline SVG icons and AboutPage structured data render cleanly without dynamic Lucide wrappers', () => {
+  const beforeEvent = new Date('2027-01-10T10:00:00+02:00');
+  const overnightEvent: ClubEvent = {
+    ...sampleEvent,
+    startDate: '2027-02-12T22:30:00+02:00',
+    endDate: '2027-02-13T01:15:00+02:00',
+  };
+  const header = render(SiteHeader, { props: {} }).body;
+  const card = render(EventCard, { props: { event: overnightEvent, now: beforeEvent } }).body;
+  const about = render(AboutPage, { props: {} });
+
+  for (const html of [header, card, about.body]) {
+    assert.ok(html.includes('viewBox="0 0 24 24"'));
+    assert.ok(html.includes('aria-hidden="true"'));
+    assert.ok(!html.includes('lucide-icon'));
+  }
+
+  assert.ok(card.includes('<span class="event-card-day">12</span>'));
+  assert.ok(card.includes('<span>февраля</span>'));
+  assert.ok(card.includes('2027 года'));
+  assert.ok(card.includes('22:30 — 13 февраля, 01:15'));
+
+  const jsonLdMatch = about.head.match(/<script type="application\/ld\+json">(.*?)<\/script>/s);
+  assert.ok(jsonLdMatch);
+  const schemas = JSON.parse(jsonLdMatch[1]) as Array<{ '@type': string }>;
+  assert.deepEqual(
+    schemas.map((s) => s['@type']),
+    ['Organization', 'BreadcrumbList', 'FAQPage'],
+  );
+});

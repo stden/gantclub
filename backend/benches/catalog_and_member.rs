@@ -8,14 +8,15 @@ use criterion::{criterion_group, criterion_main, BatchSize, Criterion};
 use gantclub_backend::{
     auth::{check_rate_limit, new_login_limiter, verify_username},
     member::{
+        availability::{subscription_flags, ticket_in_stock},
         email::normalize_email,
         fienta::fienta_payment_url,
         store::{digest_hex, profile_from},
     },
     models::{
         build_google_calendar_url, event_display_status, format_event_date, format_event_time,
-        sanitize_article_record, to_tallinn_iso, validate_articles, validate_events, ArticleRecord,
-        EventRecord,
+        sanitize_article_record, to_tallinn_iso, validate_articles, validate_events, venue_key,
+        venue_label, ArticleRecord, EventRecord,
     },
 };
 use serde::Deserialize;
@@ -86,6 +87,20 @@ fn bench_catalog(c: &mut Criterion) {
             to_tallinn_iso(black_box("2026-12-20"), black_box("18:30")).expect("valid Tallinn ISO")
         });
     });
+    group.bench_function("to_tallinn_iso_summer_dst", |b| {
+        b.iter(|| {
+            to_tallinn_iso(black_box("2026-07-15"), black_box("18:30:45"))
+                .expect("valid summer Tallinn ISO")
+        });
+    });
+    group.bench_function("venue_key_and_label", |b| {
+        b.iter(|| {
+            for ev in &seed.events {
+                black_box(venue_key(black_box(ev.venue.as_ref())));
+                black_box(venue_label(black_box(ev)));
+            }
+        });
+    });
     group.bench_function("build_google_calendar_url", |b| {
         b.iter(|| build_google_calendar_url(black_box(&sample_event)));
     });
@@ -108,6 +123,16 @@ fn bench_member(c: &mut Criterion) {
     let mut group = c.benchmark_group("member");
     group.bench_function("normalize_email", |b| {
         b.iter(|| normalize_email(black_box("  Member.Name+club@Example.COM  ")));
+    });
+    group.bench_function("normalize_email_punycode", |b| {
+        b.iter(|| normalize_email(black_box("  Guest+Club@Sub.Example.XN--P1AI  ")));
+    });
+    group.bench_function("availability_checks", |b| {
+        b.iter(|| {
+            let in_stock = ticket_in_stock(black_box(Some(100)), black_box(42), black_box(3));
+            let flags = subscription_flags(black_box(1_700_500_000), black_box(1_700_000_000));
+            (in_stock, flags)
+        });
     });
     group.bench_function("profile_from", |b| {
         b.iter(|| {

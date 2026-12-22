@@ -572,4 +572,46 @@ mod tests {
             );
         }
     }
+
+    #[test]
+    fn parse_pos_id_and_amount_format_validation_cover_edge_cases() {
+        use super::{matches_amount_val, parse_pos_id};
+
+        for bad in [
+            None,
+            Some(""),
+            Some("0"),
+            Some("01"),
+            Some("-5"),
+            Some("12a"),
+        ] {
+            assert_eq!(parse_pos_id(bad.map(str::to_string)), None, "id {bad:?}");
+        }
+        assert_eq!(parse_pos_id(Some("1".into())), Some(1));
+        assert_eq!(parse_pos_id(Some("999999".into())), Some(999_999));
+
+        for valid in [
+            json!(25),
+            json!(25.0),
+            json!("25"),
+            json!("25.0"),
+            json!("25.00"),
+        ] {
+            assert!(matches_amount_val(&valid, 2500), "rejected {valid}");
+        }
+        assert!(matches_amount_val(&json!(25.5), 2550));
+        assert!(matches_amount_val(&json!("25.5"), 2550));
+
+        for invalid in [
+            json!(""),
+            json!(".50"),
+            json!("25."),
+            json!("25.000"),
+            json!("25.1a"),
+            json!(true),
+            Value::Null,
+        ] {
+            assert!(!matches_amount_val(&invalid, 2500), "accepted {invalid}");
+        }
+    }
 }

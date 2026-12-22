@@ -188,3 +188,23 @@ fn all_russian_months_and_unmatched_venue_and_shouty_symbols_are_handled() {
         "https://fienta.com/x"
     );
 }
+
+#[test]
+fn clean_tracking_url_passthrough_and_non_alpha_header_are_handled() {
+    for raw in [
+        "https://fienta.com/et/talk",
+        "https://fienta.com/et/talk?ticket=42",
+        "not-a-valid-url",
+    ] {
+        assert_eq!(clean_tracking_url(raw), raw);
+    }
+    assert_eq!(
+        clean_tracking_url(
+            "https://l.facebook.com/l.php?u=https%3A%2F%2Ffienta.com%2Fet%2Ftalk%3Fticket%3D42"
+        ),
+        "https://fienta.com/et/talk?ticket=42"
+    );
+
+    let draft = parse_announcement_text("12345 !!!\nКороткое описание встречи.", &[]);
+    assert_eq!(draft["title"]["ru"], "12345 !!!");
+}

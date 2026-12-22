@@ -322,4 +322,49 @@ mod tests {
             .await
             .is_err());
     }
+
+    #[test]
+    fn normalize_email_handles_local_domain_label_and_punycode_edges() {
+        let local_64 = "a".repeat(64);
+        let local_65 = "a".repeat(65);
+        let label_63 = "b".repeat(63);
+        let label_64 = "b".repeat(64);
+        let too_long = format!("{local_64}@{label_63}.{label_63}.{label_63}.example.org");
+
+        for invalid in [
+            "",
+            ".a@example.org",
+            "a.@example.org",
+            "a..b@example.org",
+            "a!b@example.org",
+            "a\rb@example.org",
+            "иван@example.org",
+            &format!("{local_65}@example.org"),
+            &too_long,
+            "a@.example.org",
+            "a@example..org",
+            "a@-example.org",
+            "a@example-.org",
+            &format!("a@{label_64}.org"),
+            "a@ex_ample.org",
+            "a@example.c",
+            "a@example.xn--",
+            "a@example.xn--a_b",
+        ] {
+            assert_eq!(normalize_email(invalid), None, "accepted {invalid:?}");
+        }
+
+        assert_eq!(
+            normalize_email("  A_b+c'd-e.f@Sub-1.Example.EE "),
+            Some("a_b+c'd-e.f@sub-1.example.ee".into())
+        );
+        assert_eq!(
+            normalize_email(&format!("a@{label_63}.org")),
+            Some(format!("a@{label_63}.org"))
+        );
+        assert_eq!(
+            normalize_email("User@Example.XN--P1AI"),
+            Some("user@example.xn--p1ai".into())
+        );
+    }
 }

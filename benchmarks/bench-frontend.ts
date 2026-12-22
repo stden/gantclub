@@ -11,14 +11,24 @@ import {
   validateArticles,
   type ArticleRecord,
 } from '../src/lib/articles.ts';
+import { buildEventIcs, buildGoogleCalendarUrl } from '../src/lib/calendar.ts';
 import {
+  buildClubVenues,
+  formatEventDate,
+  formatEventTime,
+  getEventDateParts,
   getEventStatus,
   normalizeEventRecords,
   sortEventsChronologically,
+  tallinnCalendarDay,
+  toTallinnIsoDateTime,
   validateEvents,
   type EventRecord,
 } from '../src/lib/events.ts';
 import {
+  absoluteUrl,
+  articleListSchema,
+  buildTicketUrl,
   eventSchema,
   homeAlternates,
   serializeJsonLd,
@@ -233,11 +243,17 @@ async function main(): Promise<void> {
     { default: EventCard },
     { default: SiteHeader },
     { default: AboutPage },
+    { default: SiteFooter },
+    { default: Breadcrumbs },
+    { default: Wordmark },
   ] = await Promise.all([
     import('../src/lib/components/PageMeta.svelte'),
     import('../src/lib/components/EventCard.svelte'),
     import('../src/lib/components/SiteHeader.svelte'),
     import('../src/routes/about/+page.svelte'),
+    import('../src/lib/components/SiteFooter.svelte'),
+    import('../src/lib/components/Breadcrumbs.svelte'),
+    import('../src/lib/components/Wordmark.svelte'),
   ]);
 
   const seedRaw = readFileSync(resolvePath(REPO_ROOT, 'db/seed.json'), 'utf8');
@@ -301,6 +317,105 @@ async function main(): Promise<void> {
       },
     },
     {
+      group: 'events',
+      name: 'toTallinnIsoDateTime',
+      samples: pureSamples,
+      opsPerSample: pureOps * 2,
+      warmupOps: quick ? 20 : 200,
+      fn: () => toTallinnIsoDateTime('2026-07-15', '18:30:45').length,
+    },
+    {
+      group: 'events',
+      name: 'tallinnCalendarDay',
+      samples: pureSamples,
+      opsPerSample: pureOps * 4,
+      warmupOps: quick ? 20 : 300,
+      fn: () => tallinnCalendarDay(now).length,
+    },
+    {
+      group: 'events',
+      name: 'formatEventDate_all',
+      samples: pureSamples,
+      opsPerSample: pureOps * 2,
+      warmupOps: quick ? 20 : 200,
+      fn: () => {
+        let count = 0;
+        for (const ev of events) {
+          count += formatEventDate(ev, true).length;
+        }
+        return count;
+      },
+    },
+    {
+      group: 'events',
+      name: 'formatEventTime_all',
+      samples: pureSamples,
+      opsPerSample: pureOps * 2,
+      warmupOps: quick ? 20 : 200,
+      fn: () => {
+        let count = 0;
+        for (const ev of events) {
+          count += formatEventTime(ev).length;
+        }
+        return count;
+      },
+    },
+    {
+      group: 'events',
+      name: 'getEventDateParts_all',
+      samples: pureSamples,
+      opsPerSample: pureOps * 2,
+      warmupOps: quick ? 20 : 200,
+      fn: () => {
+        let count = 0;
+        for (const ev of events) {
+          const parts = getEventDateParts(ev);
+          count += parts.day.length + parts.month.length + parts.year.length;
+        }
+        return count;
+      },
+    },
+    {
+      group: 'events',
+      name: 'buildClubVenues',
+      samples: pureSamples,
+      opsPerSample: pureOps,
+      warmupOps: quick ? 10 : 100,
+      fn: () => buildClubVenues(events, now).length,
+    },
+    {
+      group: 'calendar',
+      name: 'buildEventIcs',
+      samples: pureSamples,
+      opsPerSample: pureOps * 2,
+      warmupOps: quick ? 20 : 200,
+      fn: () => buildEventIcs(sampleEvent).length,
+    },
+    {
+      group: 'calendar',
+      name: 'buildGoogleCalendarUrl',
+      samples: pureSamples,
+      opsPerSample: pureOps * 2,
+      warmupOps: quick ? 20 : 200,
+      fn: () => buildGoogleCalendarUrl(sampleEvent).length,
+    },
+    {
+      group: 'site',
+      name: 'absoluteUrl',
+      samples: pureSamples,
+      opsPerSample: pureOps * 4,
+      warmupOps: quick ? 20 : 300,
+      fn: () => absoluteUrl('/events/love-market/').length,
+    },
+    {
+      group: 'site',
+      name: 'buildTicketUrl',
+      samples: pureSamples,
+      opsPerSample: pureOps * 2,
+      warmupOps: quick ? 20 : 200,
+      fn: () => buildTicketUrl('https://fienta.com/et/talk?ticket=42', sampleEvent.slug).length,
+    },
+    {
       group: 'articles',
       name: 'normalizeArticleRecords',
       samples: pureSamples,
@@ -360,6 +475,14 @@ async function main(): Promise<void> {
       fn: () => serializeJsonLd(sampleSchema).length,
     },
     {
+      group: 'json-ld',
+      name: 'articleListSchema',
+      samples: pureSamples,
+      opsPerSample: pureOps * 2,
+      warmupOps: quick ? 20 : 200,
+      fn: () => articleListSchema(articles).itemListElement.length,
+    },
+    {
       group: 'svelte-ssr',
       name: 'PageMeta',
       samples: ssrSamples,
@@ -407,13 +530,51 @@ async function main(): Promise<void> {
       warmupOps: quick ? 4 : 25,
       fn: () => render(AboutPage).body.length,
     },
+    {
+      group: 'svelte-ssr',
+      name: 'SiteFooter',
+      samples: ssrSamples,
+      opsPerSample: ssrOps,
+      warmupOps: quick ? 4 : 30,
+      fn: () => render(SiteFooter).body.length,
+    },
+    {
+      group: 'svelte-ssr',
+      name: 'Breadcrumbs',
+      samples: ssrSamples,
+      opsPerSample: ssrOps,
+      warmupOps: quick ? 4 : 30,
+      fn: () =>
+        render(Breadcrumbs, {
+          props: {
+            items: [
+              { name: 'Главная', path: '/' },
+              { name: 'Афиша', path: '/events/' },
+              { name: sampleEvent.title, path: `/events/${sampleEvent.slug}/` },
+            ],
+          },
+        }).body.length,
+    },
+    {
+      group: 'svelte-ssr',
+      name: 'Wordmark',
+      samples: ssrSamples,
+      opsPerSample: ssrOps,
+      warmupOps: quick ? 4 : 30,
+      fn: () => render(Wordmark).body.length,
+    },
   ];
 
   // Smoke-verify outputs before timing.
   assert.ok(buildSitemapXml(events, now, articles).includes('<urlset'));
   assert.ok(buildRssXml(events, now, articles).includes('<rss'));
   assert.ok(buildLlmsFullTxt(events, now, articles).includes('# GANT Club'));
+  assert.ok(buildEventIcs(sampleEvent).includes('BEGIN:VCALENDAR'));
+  assert.ok(buildGoogleCalendarUrl(sampleEvent).includes('calendar.google.com'));
   assert.ok(render(AboutPage).body.includes('GANT'));
+  assert.ok(render(SiteFooter).body.includes('/sitemap/'));
+  assert.ok(render(Breadcrumbs, { props: { items: [{ name: 'Главная', path: '/' }] } }).body.includes('breadcrumbs'));
+  assert.ok(render(Wordmark).body.includes('Discussion Club'));
 
   let totalSink = 0;
   const results: BenchmarkResult[] = [];

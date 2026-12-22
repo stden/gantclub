@@ -15,6 +15,7 @@ import {
   getVenueLabel,
   localizeText,
   partitionSchedule,
+  tallinnCalendarDay,
   toTallinnIsoDateTime,
   validateEvents,
   type ClubEvent,
@@ -249,4 +250,69 @@ test('toTallinnIsoDateTime formats seconds, validates input patterns, and getClu
   assert.ok(gcalUrl.startsWith('https://calendar.google.com/calendar/render?'));
   assert.ok(gcalUrl.includes('dates=20261216T170000Z%2F20261216T190000Z'));
   assert.throws(() => toTallinnIsoDateTime('2026-03-29', '03:30'), /Invalid or nonexistent/);
+});
+
+test('Tallinn DST transitions, leap years, calendar days, and Russian date labels cover all boundaries', () => {
+  for (const valid of [
+    '2026-03-29T02:59:59+02:00',
+    '2026-03-29T04:00:00+03:00',
+    '2026-10-25T02:59:59+03:00',
+    '2026-10-25T03:30:00+03:00',
+    '2026-10-25T03:30:00+02:00',
+    '2026-10-25T04:00:00+02:00',
+    '2028-02-29T18:00:00+02:00',
+  ]) {
+    assert.doesNotThrow(() => validateEvents([{ ...summerEvent, startDate: valid, endDate: undefined }]), valid);
+  }
+
+  for (const invalid of [
+    '2026-03-29T03:00:00+02:00',
+    '2026-03-29T03:59:59+03:00',
+    '2026-10-25T04:00:00+03:00',
+    '2027-02-29T18:00:00+02:00',
+    '2026-07-10T24:00:00+03:00',
+    '2026-07-10T18:60:00+03:00',
+    '2026-07-10T18:30:60+03:00',
+    '2026-13-01T18:30:00+02:00',
+  ]) {
+    assert.throws(() => validateEvents([{ ...summerEvent, startDate: invalid, endDate: undefined }]), /startDate/, invalid);
+  }
+
+  assert.equal(tallinnCalendarDay(new Date('2026-12-31T22:30:00Z')), '2027-01-01');
+  assert.equal(tallinnCalendarDay(new Date('2026-07-14T20:59:59Z')), '2026-07-14');
+  assert.equal(tallinnCalendarDay(new Date('2026-07-14T21:00:00Z')), '2026-07-15');
+
+  const months = [
+    ['01', 'января', '+02:00'],
+    ['02', 'февраля', '+02:00'],
+    ['03', 'марта', '+02:00'],
+    ['04', 'апреля', '+03:00'],
+    ['05', 'мая', '+03:00'],
+    ['06', 'июня', '+03:00'],
+    ['07', 'июля', '+03:00'],
+    ['08', 'августа', '+03:00'],
+    ['09', 'сентября', '+03:00'],
+    ['10', 'октября', '+03:00'],
+    ['11', 'ноября', '+02:00'],
+    ['12', 'декабря', '+02:00'],
+  ] as const;
+  for (const [mm, label, offset] of months) {
+    const ev: ClubEvent = { ...summerEvent, startDate: `2026-${mm}-05T18:00:00${offset}`, endDate: undefined };
+    assert.equal(formatEventDate(ev), `5 ${label} 2026 г.`);
+    assert.deepEqual(getEventDateParts(ev), { day: '5', month: label, year: '2026' });
+  }
+
+  const weekdays = [
+    ['2026-12-06', 'воскресенье'],
+    ['2026-12-07', 'понедельник'],
+    ['2026-12-08', 'вторник'],
+    ['2026-12-09', 'среда'],
+    ['2026-12-10', 'четверг'],
+    ['2026-12-11', 'пятница'],
+    ['2026-12-12', 'суббота'],
+  ] as const;
+  for (const [day, label] of weekdays) {
+    const ev: ClubEvent = { ...summerEvent, startDate: `${day}T18:00:00+02:00`, endDate: undefined };
+    assert.ok(formatEventDate(ev, true).startsWith(`${label}, `));
+  }
 });

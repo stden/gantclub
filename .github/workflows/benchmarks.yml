@@ -36,7 +36,7 @@ jobs:
             echo ""
             echo '```text'
             cargo bench --locked --manifest-path backend/Cargo.toml \
-              --bench core --bench catalog_and_member -- --quick --noplot
+              --bench core --bench catalog_and_member -- --quick --noplot --discard-baseline
             echo '```'
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
