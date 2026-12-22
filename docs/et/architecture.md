@@ -8,6 +8,13 @@ SvelteKit (`@sveltejs/adapter-static`) töötab ainult **ehitamise ajal**, gener
 
 ## Arhitektuuridiagramm
 
+![GANT Clubi 100% Rusti serveri arhitektuur](../architecture.svg)
+
+[Ava interaktiivne skeem (EN / ET / RU)](../architecture.html)
+
+<details>
+<summary>Mermaid diagrammi lähtekood</summary>
+
 ```mermaid
 flowchart TB
     Browser["Brauser (külastajad, liikmed, administraatorid)"]
@@ -52,6 +59,8 @@ flowchart TB
     SvelteKit -.->|"loeb kataloogi ehitamise ajal"| PG
     SvelteKit -.->|"kirjutab eelrenderdatud HTML-i ja varad"| Static
 ```
+
+</details>
 
 ## Rusti backendi moodulid
 

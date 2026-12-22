@@ -8,6 +8,13 @@ SvelteKit (`@sveltejs/adapter-static`) используется строго **�
 
 ## Диаграмма архитектуры
 
+![Архитектура GANT Club — 100% сервер на Rust](../architecture.svg)
+
+[Открыть интерактивную схему (EN / ET / RU)](../architecture.html)
+
+<details>
+<summary>Исходник диаграммы Mermaid</summary>
+
 ```mermaid
 flowchart TB
     Browser["Браузер (посетители, участники, админы)"]
@@ -52,6 +59,8 @@ flowchart TB
     SvelteKit -.->|"чтение каталога при сборке"| PG
     SvelteKit -.->|"генерация HTML и ресурсов"| Static
 ```
+
+</details>
 
 ## Модули Rust backend
 

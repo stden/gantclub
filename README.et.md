@@ -6,52 +6,11 @@ Tallinnas tegutseva GantClub.ee aruteluklubi veebileht. SvelteKit genereerib ehi
 
 ## Arhitektuur
 
-Kogu serveripoolne käitusloogika töötab ühes **Rusti** binaarfailis (`gantclub-backend`, hallatav systemdi kaudu, kuulab aadressil `127.0.0.1:3842`, `#![forbid(unsafe_code)]`). SvelteKit töötab ainult ehitamise ajal, luues staatilised failid, mida serveerib Caddy — tootmises puudub Node.js käituskeskkond. Vaata [täielikku arhitektuurijuhendit](docs/et/architecture.md).
+Kogu serveripoolne käitusloogika töötab ühes **Rusti** binaarfailis (`gantclub-backend`, hallatav systemdi kaudu, kuulab aadressil `127.0.0.1:3842`, `#![forbid(unsafe_code)]`). SvelteKit töötab ainult ehitamise ajal, luues staatilised failid, mida serveerib Caddy — tootmises puudub Node.js käituskeskkond.
 
-```mermaid
-flowchart TB
-    Browser["Brauser (külastajad, liikmed, administraatorid)"]
-    MCPClient["Tehisintellekti agendid ja MCP kliendid"]
+![GANT Clubi 100% Rusti serveri arhitektuur](docs/architecture.svg)
 
-    Caddy["Caddy servaproksi (TLS, HTTP/2-3, zstd/gzip)"]
-    Static["Staatiline HTML kataloogis build/ (file_server, ilma Node.js-ita)"]
-
-    subgraph RustServer["Rusti server: gantclub-backend (Axum + Tokio + dara, 127.0.0.1:3842)"]
-        Admin["Halduspaneel ja API (/admin/, /api/admin/*)"]
-        Members["Liikmed, OAuth ja maksed (/api/member/*)"]
-        MCP["MCP API (/api/mcp, /.well-known/mcp.json)"]
-        Core["Jagatud Rusti tuum (dara-* teegid, sqlx, rustls)"]
-    end
-
-    PG["PostgreSQL (üritused, artiklid, liikmed, sessioonid, OTP)"]
-    OAuth["OAuth / OIDC (Google Gmail PKCE S256, Facebook, Telegram)"]
-    SMTP["SMTP server (lettre TLS/STARTTLS)"]
-    Fienta["Fienta (API ja maksevärav)"]
-
-    subgraph BuildTime["Ainult ehitamise ajal (CI või administraatori uuesti ehitus)"]
-        SvelteKit["SvelteKit SSG (@sveltejs/adapter-static)"]
-    end
-
-    Browser --> Caddy
-    MCPClient --> Caddy
-
-    Caddy -->|"/*, /events/, /news/, /account/, vood"| Static
-    Caddy -->|"/admin/*, /api/admin/*"| Admin
-    Caddy -->|"/api/member/*"| Members
-    Caddy -->|"/api/mcp, /.well-known/mcp.json"| MCP
-
-    Admin --> Core
-    Members --> Core
-    MCP --> Core
-
-    Core --> PG
-    Members --> OAuth
-    Members --> SMTP
-    Members --> Fienta
-
-    SvelteKit -.->|"loeb kataloogi ehitamise ajal"| PG
-    SvelteKit -.->|"kirjutab eelrenderdatud HTML-i ja varad"| Static
-```
+[Interaktiivne skeem (EN / ET / RU)](docs/architecture.html) · [Täielik arhitektuurijuhend](docs/et/architecture.md)
 
 ## Arendus
 

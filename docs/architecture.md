@@ -8,6 +8,13 @@ SvelteKit (`@sveltejs/adapter-static`) is used strictly at **build time** to pre
 
 ## Architecture Diagram
 
+![GANT Club 100% Rust Server Architecture](architecture.svg)
+
+[Open interactive diagram (EN / ET / RU)](architecture.html)
+
+<details>
+<summary>Mermaid diagram source</summary>
+
 ```mermaid
 flowchart TB
     Browser["Browser (Visitors, Members, Admins)"]
@@ -52,6 +59,8 @@ flowchart TB
     SvelteKit -.->|"read catalog at build time"| PG
     SvelteKit -.->|"emit prerendered HTML/assets"| Static
 ```
+
+</details>
 
 ## Rust Backend Modules
 
