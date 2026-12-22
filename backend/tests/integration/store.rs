@@ -662,3 +662,93 @@ async fn silent_failed_build_reports_exit_code_and_can_be_retried() {
         Some("retry succeeded")
     );
 }
+
+#[tokio::test]
+async fn pruning_retains_local_article_images_but_not_unrelated_remote_names() {
+    let pool = test_pool().await;
+    let root = tempfile::tempdir().unwrap();
+    let uploads = root.path().join("uploads");
+    let store = ContentStore::new(pool.clone(), root.path().into(), uploads.clone())
+        .with_build_runner(|_| async { Ok("test build".into()) });
+    let image = |url: &str| {
+        serde_json::from_value(json!({
+            "url": url, "width": 800, "height": 600, "alt": "Фото"
+        }))
+        .unwrap()
+    };
+    let mut local = article_fixture("local-image");
+    local.image = Some(image("/images/events/article.webp"));
+    let mut remote = article_fixture("remote-image");
+    remote.image = Some(image("https://example.invalid/remote-article.webp"));
+    let mut event = event_fixture("remote-event");
+    event.image = Some(image("https://example.invalid/remote-event.webp"));
+
+    let (original, _) = store
+        .mutate_articles(None, |_| Ok(vec![local, remote]))
+        .await
+        .unwrap();
+    store
+        .mutate_events(None, |_| Ok((vec![event], None)))
+        .await
+        .unwrap();
+
+    fs::create_dir(&uploads).unwrap();
+    for name in ["article.webp", "remote-article.webp", "remote-event.webp"] {
+        let file = fs::File::create(uploads.join(name)).unwrap();
+        file.set_modified(SystemTime::UNIX_EPOCH).unwrap();
+    }
+    // Historical malformed snapshots are skipped; they must not prevent
+    // valid article references being retained during normal cleanup.
+    for (table, name) in [
+        ("event_backups", "events-2020-01-01T00-00-00-000Z.json"),
+        ("article_backups", "articles-2020-01-01T00-00-00-000Z.json"),
+    ] {
+        let statement = format!(
+            "INSERT INTO {table} (filename, created_at, payload, size_bytes)
+             VALUES ($1, now(), $2, 1)"
+        );
+        sqlx::query(&statement)
+            .bind(name)
+            .bind(json!({"broken": true}))
+            .execute(&pool)
+            .await
+            .unwrap();
+    }
+
+    // An event edit must honor the currently referenced article image.
+    tokio::time::sleep(std::time::Duration::from_millis(2)).await;
+    store
+        .mutate_events(None, |current| Ok((current.events.clone(), None)))
+        .await
+        .unwrap();
+    assert!(uploads.join("article.webp").exists());
+    assert!(!uploads.join("remote-article.webp").exists());
+    assert!(!uploads.join("remote-event.webp").exists());
+
+    // Removing the article now preserves the image via its historical backup.
+    tokio::time::sleep(std::time::Duration::from_millis(2)).await;
+    let (empty, _) = store
+        .mutate_articles(Some(&original.version), |_| Ok(vec![]))
+        .await
+        .unwrap();
+    assert!(empty.articles.is_empty());
+    assert!(uploads.join("article.webp").exists());
+}
+
+#[tokio::test]
+async fn missing_build_root_is_reported_as_spawn_failure() {
+    let root = tempfile::tempdir().unwrap();
+    let absent = root.path().join("missing-root");
+    let store = ContentStore::new(test_pool().await, absent.clone(), absent.join("uploads"));
+    let _ = store.trigger_rebuild();
+    for _ in 0..50 {
+        if store.publish_state().status == "error" {
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+    }
+    let state = store.publish_state();
+    assert_eq!(state.status, "error");
+    assert!(state.error.unwrap().contains("Failed to spawn build script"));
+    assert!(!absent.exists());
+}
