@@ -945,6 +945,7 @@ mod tests {
             "identify"
         );
     }
+
     fn fixture_node(script: &str) -> tokio::process::Command {
         let mut command = tokio::process::Command::new("node");
         command.args(["-e", script]).kill_on_drop(true);
@@ -978,7 +979,10 @@ mod tests {
                 .await
                 .unwrap_err();
             assert_eq!(err.status_code(), 400);
-            assert_eq!(err.to_string(), "Failed to measure converted WebP dimensions");
+            assert_eq!(
+                err.to_string(),
+                "Failed to measure converted WebP dimensions"
+            );
         }
         let dimensions = run_image_conversion(
             fixture_node(""),
@@ -1003,5 +1007,4 @@ mod tests {
             .unwrap_err();
         assert_eq!(err.to_string(), "Image identify timed out");
     }
-
 }
