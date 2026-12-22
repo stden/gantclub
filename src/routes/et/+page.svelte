@@ -1,4 +1,6 @@
 <script lang="ts">
+  import '../homepage.css';
+  import LandingHero from '../../lib/components/LandingHero.svelte';
   import { ArrowRight, ArrowUpRight, MapPin } from '@lucide/svelte';
   import Breadcrumbs from '../../lib/components/Breadcrumbs.svelte';
   import PageMeta from '../../lib/components/PageMeta.svelte';
@@ -6,6 +8,7 @@
     eventPath,
     formatTicketPrice,
     getClubVenues,
+    getFeaturedEvent,
     getSchedule,
     getTicketOffer,
     getVenueLabel,
@@ -26,6 +29,7 @@
   let { data }: { data: { events: ClubEvent[] } } = $props();
   const now = getSiteClock();
   let schedule = $derived(getSchedule(now(), data.events));
+  let featured = $derived(getFeaturedEvent(schedule.upcoming));
   let venues = $derived(getClubVenues(data.events, now()));
 
   const dateEt = new Intl.DateTimeFormat('et-EE', {
@@ -56,10 +60,12 @@
   structuredData={[organizationSchema, breadcrumbsSchema(breadcrumbs), faqPageSchema(etClubFaq)]}
 />
 
+<LandingHero locale="et" {featured} now={now()} />
+
 <div class="shell content-page" lang="et">
   <div class="page-intro">
     <Breadcrumbs items={breadcrumbs} />
-    <h1>GANT Discussion Club Tallinnas</h1>
+    <h2>GANT Discussion Club Tallinnas</h2>
     <p>
       GANT Club on Stanislav Kruzi asutatud venekeelne arutelu- ja kultuuriklubi Tallinnas.
       Kammerlikud õhtused kohtumised kultuurist, suhetest, kolimisest, finantsturvalisusest ning tehisintellektist tööturul.

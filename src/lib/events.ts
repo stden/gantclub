@@ -215,6 +215,11 @@ export function getSchedule(now: Date, records: readonly ClubEvent[]): { upcomin
   return partitionSchedule(sortEventsChronologically(records), now);
 }
 
+// Cancelled or postponed listings stay in the schedule but should never headline the homepage.
+export function getFeaturedEvent(upcoming: readonly ClubEvent[]) {
+  return upcoming.find(event => event.status === 'scheduled' || event.status === 'rescheduled');
+}
+
 function salesMayBeOpen(event: ClubEvent, now: Date) {
   return (event.status === 'scheduled' || event.status === 'rescheduled') && now.getTime() < Date.parse(event.startDate);
 }

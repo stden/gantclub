@@ -55,6 +55,7 @@ const [
   { default: UpcomingEmpty },
   { default: SiteFooter },
   { default: EventCard },
+  { default: MeetingTicket },
   { default: SiteHeader },
   { default: AboutPage },
 ] = await Promise.all([
@@ -64,6 +65,7 @@ const [
   import('../../src/lib/components/UpcomingEmpty.svelte'),
   import('../../src/lib/components/SiteFooter.svelte'),
   import('../../src/lib/components/EventCard.svelte'),
+  import('../../src/lib/components/MeetingTicket.svelte'),
   import('../../src/lib/components/SiteHeader.svelte'),
   import('../../src/routes/about/+page.svelte'),
 ]).finally(() => hooks.deregister());
@@ -251,4 +253,31 @@ test('inline SVG icons and AboutPage structured data render cleanly without dyna
     schemas.map((s) => s['@type']),
     ['Organization', 'BreadcrumbList', 'FAQPage'],
   );
+});
+
+test('MeetingTicket uses the event date, place, price and booking state in each language', () => {
+  const now = new Date('2027-02-11T12:00:00Z');
+  const ticket = (event: ClubEvent, locale: 'ru' | 'en' | 'et' = 'ru', time = now) =>
+    render(MeetingTicket, { props: { event, now: time, locale } }).body;
+  const paid = ticket({ ...sampleEvent, ticketNote: undefined });
+  assert.ok(paid.includes('12 февраля · 18:30'));
+  assert.ok(paid.includes('Кафе-галерея, Telliskivi 60'));
+  assert.ok(paid.includes('Купить билет за 15\u00a0€'));
+  assert.ok(paid.includes('href="/events/test-evening/"'));
+  assert.ok(paid.includes('https://fienta.com/ru/test-evening?utm_source=gantclub.ee'));
+  assert.ok(ticket(sampleEvent, 'en').includes('Tickets from'));
+  assert.ok(ticket(sampleEvent, 'et').includes('Piletid alates'));
+
+  const offer = sampleEvent.offers![0];
+  const free = ticket({ ...sampleEvent, offers: [{ ...offer, price: 0 }] });
+  assert.ok(free.includes('Бесплатный билет'));
+  const sold = ticket({ ...sampleEvent, offers: [{ ...offer, availability: 'sold-out' }] });
+  assert.ok(sold.includes('Билетов нет'));
+  assert.doesNotMatch(sold, /fienta\.com/);
+  const register = ticket({ ...sampleEvent, offers: [], venue: undefined, registrationUrl: 'https://t.me/GantClub' });
+  assert.ok(register.includes('href="https://t.me/GantClub"'));
+  assert.ok(register.includes('Записаться'));
+  const started = ticket(sampleEvent, 'ru', new Date(sampleEvent.startDate));
+  assert.ok(started.includes('Встреча уже идёт'));
+  assert.doesNotMatch(started, /fienta\.com/);
 });

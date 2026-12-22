@@ -9,6 +9,7 @@ import {
   getClubVenues,
   getEventDateParts,
   getEventStatus,
+  getFeaturedEvent,
   getSchedule,
   getTicketOffer,
   getVenueKey,
@@ -74,6 +75,9 @@ test('unavailable, cancelled and postponed events do not show purchase links', (
 
   assert.equal(getEventStatus(soldOut, beforeMeeting), 'sold-out');
   assert.equal(getEventStatus(awaiting, beforeMeeting), 'upcoming');
+  assert.equal(getFeaturedEvent([cancelled, postponed]), undefined);
+  assert.equal(getFeaturedEvent([postponed, cancelled, rescheduled, perfume]), rescheduled);
+  assert.equal(getFeaturedEvent([perfume, rescheduled]), perfume);
   assert.equal(getEventStatus(cancelled, atEnd), 'cancelled');
   assert.equal(getEventStatus(postponed, atEnd), 'postponed');
   assert.equal(getEventStatus(rescheduled, beforeMeeting), 'registration-open');

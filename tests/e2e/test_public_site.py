@@ -340,11 +340,13 @@ def test_language_switcher_exposes_et_ru_en(playwright_browser, base_url):
     ctx, page, console_errors, page_errors, failed_requests = _new_page_with_listeners(playwright_browser)
     try:
         page.goto(f"{base_url}/", wait_until="networkidle")
+        page.locator("header .language-menu summary").click()
         labels = page.locator("header .lang-switcher a").all_inner_texts()
         assert [lbl.strip() for lbl in labels] == ["ET", "RU", "EN"]
         page.locator('header .lang-switcher a[lang="et"]').click()
         page.wait_for_url(f"{base_url}/et/")
         assert page.locator('header .lang-switcher a[lang="et"]').get_attribute("aria-current") == "true"
+        page.locator("header .language-menu summary").click()
         page.locator('header .lang-switcher a[lang="en"]').click()
         page.wait_for_url(f"{base_url}/en/")
         assert page.locator('header .lang-switcher a[lang="en"]').get_attribute("aria-current") == "true"

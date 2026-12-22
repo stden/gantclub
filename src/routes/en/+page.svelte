@@ -1,4 +1,6 @@
 <script lang="ts">
+  import '../homepage.css';
+  import LandingHero from '../../lib/components/LandingHero.svelte';
   import { ArrowRight, ArrowUpRight, MapPin } from '@lucide/svelte';
   import Breadcrumbs from '../../lib/components/Breadcrumbs.svelte';
   import PageMeta from '../../lib/components/PageMeta.svelte';
@@ -6,6 +8,7 @@
     eventPath,
     formatTicketPrice,
     getClubVenues,
+    getFeaturedEvent,
     getSchedule,
     getTicketOffer,
     getVenueLabel,
@@ -26,6 +29,7 @@
   let { data }: { data: { events: ClubEvent[] } } = $props();
   const now = getSiteClock();
   let schedule = $derived(getSchedule(now(), data.events));
+  let featured = $derived(getFeaturedEvent(schedule.upcoming));
   let venues = $derived(getClubVenues(data.events, now()));
 
   const dateEn = new Intl.DateTimeFormat('en-GB', {
@@ -56,10 +60,12 @@
   structuredData={[organizationSchema, breadcrumbsSchema(breadcrumbs), faqPageSchema(enClubFaq)]}
 />
 
+<LandingHero locale="en" {featured} now={now()} />
+
 <div class="shell content-page" lang="en">
   <div class="page-intro">
     <Breadcrumbs items={breadcrumbs} />
-    <h1>GANT Discussion Club in Tallinn</h1>
+    <h2>GANT Discussion Club in Tallinn</h2>
     <p>
       GANT Club is a Russian-speaking evening discussion and cultural club in Tallinn, Estonia, founded by Stanislav Kruz.
       Intimate conversations about culture, relationships, relocation, financial safety, and AI in modern careers.
