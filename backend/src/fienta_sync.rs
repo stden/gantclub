@@ -50,9 +50,14 @@ static PRICE_NUM_RE: LazyLock<Regex> =
 static BLOCK_SELECTOR: LazyLock<Selector> =
     LazyLock::new(|| Selector::parse("p, li, h1, h2, h3, h4, h5, h6").expect("static selector"));
 static LEGAL_ENTITY_RE: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(
-        r"(?i)\b(?:registrikood|reg\.?\s*(?:nr|kood|code))[:.\s-]*[A-Z0-9-]{4,16}|\b(?:OÜ|MTÜ|FIE|SIA|UAB|LLC|GmbH)\b",
-    )
+    Regex::new(concat!(
+        r"(?i:\b(?:registrikood|reg\.?\s*(?:nr|kood|code)|kmkr(?:\s*nr)?)[:.\s-]*[A-Z0-9-]{4,16}\b)",
+        r"|(?i:\bIBAN[:.\s-]*[A-Z]{2}\d{10,30}\b)",
+        r"|\bEE\d{18}\b",
+        r"|(?i:\b(?:osaühing|mittetulundusühing|aktsiaselts|sihtasutus|täisühing|usaldusühing)\b)",
+        r"|(?i:\b(?:OÜ|MTÜ|FIE|SIA|UAB|LLC|GmbH|ООО|ОАО|ЗАО|ПАО|АНО|ТОО|ОЮ|МТЮ)\b)",
+        r"|\b(?:AS|SA|TÜ|UÜ|Oy|OY|AB|AG|BV|Ltd\.?|LTD\.?|Inc\.?|INC\.?|Corp\.?|CORP\.?|НКО|ИП)\b",
+    ))
     .expect("static legal entity regex")
 });
 static SPACE_BEFORE_PUNCT_RE: LazyLock<Regex> =
@@ -61,13 +66,16 @@ static SPACE_BEFORE_PUNCT_RE: LazyLock<Regex> =
 static DUP_PUNCT_RE: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"([,;:])\s*([,.;:!?])").expect("static dup punct regex"));
 
-/// Remove legal entity suffixes (`OÜ`, `MTÜ`, `FIE`, etc.) and registration-code phrases.
+/// Remove Estonian, EU, and Russian legal entity suffixes, registration codes, and IBANs.
 #[must_use]
 pub fn strip_legal_entities(raw: &str) -> String {
     let cleaned = LEGAL_ENTITY_RE.replace_all(raw, "");
     let collapsed = cleaned.split_whitespace().collect::<Vec<_>>().join(" ");
     let no_space = SPACE_BEFORE_PUNCT_RE.replace_all(&collapsed, "$1");
-    DUP_PUNCT_RE.replace_all(&no_space, "$2").trim().to_string()
+    DUP_PUNCT_RE
+        .replace_all(&no_space, "$2")
+        .trim_matches(|c: char| c.is_whitespace() || matches!(c, ',' | ';' | ':'))
+        .to_string()
 }
 
 fn is_sales_ended(item: &MergedFientaEvent) -> bool {
@@ -684,19 +692,35 @@ fn merge_existing_event(ev: &mut EventRecord, item: &MergedFientaEvent) -> bool 
         changed = true;
     }
 
-    if ev.title.en.is_none() && item.title.en.is_some() {
-        ev.title.en = item.title.en.clone();
-        changed = true;
+    if ev.title.en.is_none() {
+        if let Some(en_title) = item
+            .title
+            .en
+            .as_deref()
+            .map(strip_legal_entities)
+            .filter(|s| !s.is_empty())
+        {
+            ev.title.en = Some(en_title);
+            changed = true;
+        }
     }
-    if ev.title.et.is_none() && item.title.et.is_some() {
-        ev.title.et = item.title.et.clone();
-        changed = true;
+    if ev.title.et.is_none() {
+        if let Some(et_title) = item
+            .title
+            .et
+            .as_deref()
+            .map(strip_legal_entities)
+            .filter(|s| !s.is_empty())
+        {
+            ev.title.et = Some(et_title);
+            changed = true;
+        }
     }
 
     if ev.description.en.is_none() {
         if let Some(html) = item.description_html.en.as_deref() {
             let paras = html_to_paragraphs(html);
-            let fallback = item.title.localize("en");
+            let fallback = strip_legal_entities(&item.title.localize("en"));
             let summary = summarize_paragraphs(&paras, &fallback);
             if !summary.is_empty() {
                 ev.description.en = Some(summary);
@@ -707,7 +731,7 @@ fn merge_existing_event(ev: &mut EventRecord, item: &MergedFientaEvent) -> bool 
     if ev.description.et.is_none() {
         if let Some(html) = item.description_html.et.as_deref() {
             let paras = html_to_paragraphs(html);
-            let fallback = item.title.localize("et");
+            let fallback = strip_legal_entities(&item.title.localize("et"));
             let summary = summarize_paragraphs(&paras, &fallback);
             if !summary.is_empty() {
                 ev.description.et = Some(summary);
@@ -1021,7 +1045,10 @@ pub fn map_fienta_venue(
     ) {
         return (None, Some("Онлайн".to_string()));
     }
-    let name = venue_name.map(str::trim).filter(|s| !s.is_empty());
+    let clean_name = venue_name
+        .map(strip_legal_entities)
+        .filter(|s| !s.is_empty());
+    let name = clean_name.as_deref();
     let addr = address.map(str::trim).filter(|s| !s.is_empty());
     if name.is_none() && addr.is_none() {
         return (None, None);
@@ -1661,7 +1688,7 @@ mod tests {
         assert_eq!(fetched.len(), 1);
         assert_eq!(fetched[0].id, 1001);
 
-        // strip_legal_entities removes company forms and registration numbers cleanly
+        // strip_legal_entities removes company forms, tax IDs, and IBANs cleanly
         assert_eq!(
             strip_legal_entities("Владелец VTM Konsult OÜ, registrikood 12345678."),
             "Владелец VTM Konsult."
@@ -1670,6 +1697,21 @@ mod tests {
             strip_legal_entities("Член правления MB ABI OÜ"),
             "Член правления MB ABI"
         );
+        assert_eq!(
+            strip_legal_entities("Swedbank AS (2007)"),
+            "Swedbank (2007)"
+        );
+        assert_eq!(
+            strip_legal_entities(
+                "GANT MTÜ, osaühing Test, KMKR EE102030405, IBAN EE123456789012345678"
+            ),
+            "GANT, Test"
+        );
+        assert_eq!(
+            strip_legal_entities("English as a language"),
+            "English as a language"
+        );
+        assert_eq!(strip_legal_entities("Sa saadad CV"), "Sa saadad CV");
 
         let pool = sqlx::postgres::PgPoolOptions::new()
             .connect_lazy("postgres://localhost/unused")
