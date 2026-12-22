@@ -749,6 +749,9 @@ async fn missing_build_root_is_reported_as_spawn_failure() {
     }
     let state = store.publish_state();
     assert_eq!(state.status, "error");
-    assert!(state.error.unwrap().contains("Failed to spawn build script"));
+    assert!(state
+        .error
+        .unwrap()
+        .contains("Failed to spawn build script"));
     assert!(!absent.exists());
 }
