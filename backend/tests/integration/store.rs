@@ -609,3 +609,56 @@ async fn oversized_upload_and_unwritable_upload_directory_create_no_content() {
     assert_eq!(err.status_code(), 500);
     assert_eq!(fs::read(&uploads).unwrap(), b"keep original");
 }
+
+#[tokio::test]
+async fn malformed_image_encoding_is_rejected_before_creating_upload_directory() {
+    let root = tempfile::tempdir().unwrap();
+    let uploads = root.path().join("uploads");
+    let store = ContentStore::new(test_pool().await, root.path().into(), uploads.clone());
+    let err = store
+        .save_uploaded_image("data:image/png;base64,A", None)
+        .await
+        .unwrap_err();
+    assert_eq!(err.status_code(), 400);
+    assert!(err.to_string().contains("Invalid base64 image payload"));
+    assert!(!uploads.exists());
+}
+
+#[tokio::test]
+async fn silent_failed_build_reports_exit_code_and_can_be_retried() {
+    let root = tempfile::tempdir().unwrap();
+    let scripts = root.path().join("scripts");
+    fs::create_dir(&scripts).unwrap();
+    let script = scripts.join("atomic-build.mjs");
+    fs::write(&script, "process.exit(3);\n").unwrap();
+    let store = ContentStore::new(
+        test_pool().await,
+        root.path().into(),
+        root.path().join("uploads"),
+    );
+    let _ = store.trigger_rebuild();
+    for _ in 0..50 {
+        if store.publish_state().status == "error" {
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+    }
+    assert_eq!(store.publish_state().status, "error");
+    assert_eq!(
+        store.publish_state().error.as_deref(),
+        Some("Build failed with exit code Some(3)")
+    );
+    fs::write(script, "console.log('retry succeeded');\n").unwrap();
+    let _ = store.trigger_rebuild();
+    for _ in 0..50 {
+        if store.publish_state().status == "success" {
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+    }
+    assert_eq!(store.publish_state().status, "success");
+    assert_eq!(
+        store.publish_state().last_log.as_deref(),
+        Some("retry succeeded")
+    );
+}
