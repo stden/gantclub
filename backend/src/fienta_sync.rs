@@ -1308,5 +1308,314 @@ mod tests {
             "png"
         );
         assert_eq!(detect_image_ext(None, "https://fienta.com/x.webp"), "webp");
+        assert_eq!(
+            detect_image_ext(Some("image/avif"), "https://fienta.com/x"),
+            "avif"
+        );
+        assert_eq!(
+            detect_image_ext(Some("image/jpeg"), "https://fienta.com/x"),
+            "jpeg"
+        );
+        assert_eq!(detect_image_ext(None, "https://fienta.com/x.png"), "png");
+        assert_eq!(detect_image_ext(None, "https://fienta.com/x"), "jpeg");
+        assert!(!is_allowed_image_url("not-a-url", "https://fienta.com"));
+        assert!(is_allowed_image_url(
+            "http://127.0.0.1:9999/img.png",
+            "http://127.0.0.1:9999"
+        ));
+
+        let (v, fmt) = map_fienta_venue(Some("offline"), None, None, None, &known);
+        assert!(v.is_none() && fmt.is_none());
+        let (v, _) = map_fienta_venue(
+            Some("offline"),
+            Some("New Venue"),
+            Some("Main st 1"),
+            Some("10111"),
+            &known,
+        );
+        let v = v.expect("venue");
+        assert_eq!(v.name.as_deref(), Some("New Venue"));
+        assert_eq!(v.postal_code.as_deref(), Some("10111"));
+    }
+
+    #[tokio::test]
+    async fn error_display_service_flags_and_spawn_background_paths() {
+        assert!(FientaSyncError::Disabled
+            .to_string()
+            .contains("FIENTA_ORGANIZER_ID"));
+        assert!(FientaSyncError::Fetch("boom".into())
+            .to_string()
+            .contains("boom"));
+        assert!(FientaSyncError::Store("db".into())
+            .to_string()
+            .contains("db"));
+
+        let pool = sqlx::postgres::PgPoolOptions::new()
+            .connect_lazy("postgres://localhost/unused")
+            .unwrap();
+        let dir = tempfile::tempdir().unwrap();
+        let store = ContentStore::new(pool, dir.path().to_path_buf(), dir.path().join("up"));
+
+        let disabled =
+            FientaSyncService::from_env(&MemberEnv::from_map(HashMap::new()), store.clone());
+        assert!(!disabled.is_enabled());
+        assert!(!disabled.status().enabled);
+        disabled.spawn_background();
+
+        let mut vars = HashMap::new();
+        vars.insert("FIENTA_ORGANIZER_ID".into(), "25435".into());
+        vars.insert("FIENTA_SYNC_INTERVAL_SECS".into(), "0".into());
+        let manual = FientaSyncService::from_env(&MemberEnv::from_map(vars.clone()), store.clone());
+        assert!(manual.is_enabled());
+        manual.spawn_background();
+
+        vars.insert("FIENTA_SYNC_INTERVAL_SECS".into(), "60".into());
+        let periodic = FientaSyncService::from_env(&MemberEnv::from_map(vars), store);
+        periodic.spawn_background();
+    }
+
+    #[test]
+    fn localized_merge_skip_rules_matching_and_status_branches() {
+        let raw_bad_date = RawFientaEvent {
+            id: 1,
+            title: "Bad".into(),
+            starts_at: Some("not-a-date".into()),
+            starts_at_utc: None,
+            ends_at: None,
+            ends_at_utc: None,
+            event_status: None,
+            sale_status: None,
+            attendance_mode: None,
+            venue: None,
+            address: None,
+            address_postal_code: None,
+            description: None,
+            url: "https://fienta.com/ru/bad".into(),
+            buy_tickets_url: None,
+            image_url: None,
+            series_id: None,
+            categories: vec![],
+            price_from_string: None,
+        };
+        let raw_empty_url = RawFientaEvent {
+            id: 2,
+            starts_at: Some("2027-01-10 12:00:00".into()),
+            url: "".into(),
+            ..raw_bad_date.clone()
+        };
+        let raw_end_before_start = RawFientaEvent {
+            id: 3,
+            title: "Short".into(),
+            starts_at: Some("2027-01-10 12:00:00".into()),
+            ends_at: Some("2027-01-10 11:00:00".into()),
+            url: "https://fienta.com/ru/short".into(),
+            event_status: Some("cancelled".into()),
+            sale_status: Some("soldout".into()),
+            ..raw_bad_date.clone()
+        };
+        let merged = merge_localized_events(
+            vec![raw_bad_date, raw_empty_url, raw_end_before_start],
+            vec![],
+            vec![],
+        );
+        assert_eq!(merged.len(), 1);
+        assert!(merged[0].end_iso.is_none());
+        let built = build_new_event(&merged[0], "short", &[], None);
+        assert_eq!(built.status, "cancelled");
+        assert_eq!(
+            built.offers.as_ref().unwrap()[0].availability.as_deref(),
+            Some("sold-out")
+        );
+
+        let mut postponed_item = merged[0].clone();
+        postponed_item.event_status = "postponed".into();
+        postponed_item.sale_status = "mystery".into();
+        let postponed_ev = build_new_event(&postponed_item, "postponed", &[], None);
+        assert_eq!(postponed_ev.status, "postponed");
+        assert!(postponed_ev.offers.as_ref().unwrap()[0]
+            .availability
+            .is_none());
+
+        // Skip by exclude_id, series_id, keyword, duration > 14 days
+        let mut ex = HashSet::new();
+        ex.insert(10);
+        let mut item = merged[0].clone();
+        item.id = 10;
+        assert!(should_skip_fienta_event(&item, &ex));
+
+        item.id = 11;
+        item.series_id = Some("vecher-kluba-gant".into());
+        assert!(should_skip_fienta_event(&item, &ex));
+
+        item.series_id = None;
+        item.title.ru = Some("Поддержка / пожертвование".into());
+        assert!(should_skip_fienta_event(&item, &ex));
+
+        item.title.ru = Some("Long pass".into());
+        item.start_iso = "2027-01-01T12:00:00+02:00".into();
+        item.end_iso = Some("2027-02-01T12:00:00+02:00".into());
+        assert!(should_skip_fienta_event(&item, &ex));
+
+        // Match by fienta id, source_url, offer url, series_id, and None
+        let mut ev = built.clone();
+        ev.id = "fienta-777".into();
+        ev.slug = "custom-slug".into();
+        ev.source_url = Some("https://fienta.com/et/src-match".into());
+        ev.offers = Some(vec![TicketOffer {
+            price: 10.0,
+            currency: "EUR".into(),
+            url: "https://fienta.com/en/offer-match".into(),
+            availability: Some("available".into()),
+        }]);
+        let events = vec![ev];
+        let mut probe = merged[0].clone();
+        probe.id = 777;
+        assert_eq!(find_matching_event_index(&events, &probe), Some(0));
+        probe.id = 888;
+        probe.url = "https://fienta.com/ru/src-match".into();
+        assert_eq!(find_matching_event_index(&events, &probe), Some(0));
+        probe.url = "https://fienta.com/ru/offer-match".into();
+        assert_eq!(find_matching_event_index(&events, &probe), Some(0));
+        probe.url = "https://fienta.com/ru/other".into();
+        probe.url_ru = None;
+        probe.series_id = Some("custom-slug".into());
+        assert_eq!(find_matching_event_index(&events, &probe), Some(0));
+        probe.series_id = Some("no-match".into());
+        assert_eq!(find_matching_event_index(&events, &probe), None);
+
+        // merge_existing_event: fill source_url, en/et descriptions, cancelled/postponed both with and without start change
+        let mut target = built;
+        target.source_url = None;
+        target.description.en = None;
+        target.description.et = None;
+        target.status = "scheduled".into();
+        let mut upd = merged[0].clone();
+        upd.description_html = LocalizedText {
+            ru: None,
+            en: Some("<p>Long enough English description paragraph.</p>".into()),
+            et: Some("<p>Piisavalt pikk eestikeelne kirjeldus.</p>".into()),
+        };
+        upd.event_status = "postponed".into();
+        assert!(merge_existing_event(&mut target, &upd));
+        assert!(target.source_url.is_some());
+        assert!(target.description.en.is_some());
+        assert!(target.description.et.is_some());
+        assert_eq!(target.status, "postponed");
+
+        upd.start_iso = "2027-02-10T12:00:00+02:00".into();
+        upd.event_status = "cancelled".into();
+        assert!(merge_existing_event(&mut target, &upd));
+        assert_eq!(target.status, "cancelled");
+
+        // html_to_paragraphs deduplication & cap, summarize_paragraphs truncation with/without spaces
+        let many: String = (0..15)
+            .map(|i| format!("<p>Paragraph number {i} content</p>"))
+            .collect();
+        let paras = html_to_paragraphs(&format!("{many}<p>Paragraph number 0 content</p>"));
+        assert_eq!(paras.len(), MAX_PARAGRAPHS);
+
+        let long_spaced = vec!["word ".repeat(100)];
+        let sum_spaced = summarize_paragraphs(&long_spaced, "fb");
+        assert!(sum_spaced.ends_with('…'));
+        assert!(sum_spaced.chars().count() <= MAX_SUMMARY_CHARS);
+
+        let long_unspaced = vec!["x".repeat(400)];
+        let sum_unspaced = summarize_paragraphs(&long_unspaced, "fb");
+        assert!(sum_unspaced.ends_with('…'));
+
+        assert_eq!(map_fienta_category(&["psychology".into()]), "Психология");
+        let mut used = HashSet::new();
+        used.insert("dup".into());
+        used.insert("dup-5".into());
+        assert_eq!(build_safe_slug(Some("dup"), 5, &used), "event-5");
+    }
+
+    #[tokio::test]
+    async fn fetch_locale_and_download_cover_handle_errors_and_auth() {
+        use wiremock::{
+            matchers::{header, method, path},
+            Mock, MockServer, ResponseTemplate,
+        };
+        let mock = MockServer::start().await;
+        Mock::given(method("GET"))
+            .and(path("/api/v1/public/events"))
+            .and(header("authorization", "Bearer secret-key"))
+            .respond_with(ResponseTemplate::new(200).set_body_string("{not-json"))
+            .mount(&mock)
+            .await;
+        Mock::given(method("GET"))
+            .and(path("/missing.png"))
+            .respond_with(ResponseTemplate::new(404))
+            .mount(&mock)
+            .await;
+        Mock::given(method("GET"))
+            .and(path("/empty.png"))
+            .respond_with(ResponseTemplate::new(200).set_body_bytes(Vec::<u8>::new()))
+            .mount(&mock)
+            .await;
+        Mock::given(method("GET"))
+            .and(path("/corrupt.png"))
+            .respond_with(
+                ResponseTemplate::new(200).set_body_raw(b"not-a-real-png".to_vec(), "image/png"),
+            )
+            .mount(&mock)
+            .await;
+
+        let http = reqwest::Client::new();
+        let cfg = FientaSyncConfig {
+            organizer_id: 25435,
+            interval_secs: 0,
+            exclude_ids: HashSet::new(),
+            api_origin: mock.uri(),
+            api_key: Some("secret-key".into()),
+        };
+        assert!(fetch_locale_events(&http, &cfg, "ru").await.is_err());
+
+        let pool = sqlx::postgres::PgPoolOptions::new()
+            .connect_lazy("postgres://localhost/unused")
+            .unwrap();
+        let dir = tempfile::tempdir().unwrap();
+        let store = ContentStore::new(pool, dir.path().to_path_buf(), dir.path().join("up"));
+
+        assert!(download_cover_image(
+            &http,
+            &store,
+            "https://evil.example/a.png",
+            "s",
+            &mock.uri(),
+            "alt"
+        )
+        .await
+        .is_none());
+        assert!(download_cover_image(
+            &http,
+            &store,
+            &format!("{}/missing.png", mock.uri()),
+            "s",
+            &mock.uri(),
+            "alt"
+        )
+        .await
+        .is_none());
+        assert!(download_cover_image(
+            &http,
+            &store,
+            &format!("{}/empty.png", mock.uri()),
+            "s",
+            &mock.uri(),
+            "alt"
+        )
+        .await
+        .is_none());
+        assert!(download_cover_image(
+            &http,
+            &store,
+            &format!("{}/corrupt.png", mock.uri()),
+            "s",
+            &mock.uri(),
+            "alt"
+        )
+        .await
+        .is_none());
     }
 }

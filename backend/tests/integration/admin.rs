@@ -390,8 +390,22 @@ async fn admin_fienta_sync_disabled_and_enabled_wiremock_flow() {
         (build_app(config, &env, store, pool, root, 0, None), dir)
     }
 
-    // 1. Disabled returns enabled=false on GET and 400 on POST.
+    // 1. Unauthorized checks return 401; disabled returns enabled=false on GET and 400 on POST.
     let (disabled_app, _d1) = app_with_env(Default::default()).await;
+    send(
+        &disabled_app,
+        Request::get("/api/admin/fienta-sync"),
+        Value::Null,
+        401,
+    )
+    .await;
+    send(
+        &disabled_app,
+        Request::post("/api/admin/fienta-sync"),
+        Value::Null,
+        401,
+    )
+    .await;
     let st = as_editor(
         &disabled_app,
         Request::get("/api/admin/fienta-sync"),
@@ -529,6 +543,63 @@ async fn admin_fienta_sync_disabled_and_enabled_wiremock_flow() {
     assert_eq!(second["report"]["changed"], false);
     assert_eq!(second["report"]["added"], 0);
     assert_eq!(second["report"]["updated"], 0);
+
+    // Update existing event when ET/EN locales fail (graceful fallback to RU).
+    let update_mock = MockServer::start().await;
+    let updated_ru = json!({
+        "events": [{
+            "id": 223952,
+            "title": "БЕСКОНЕЧНОЕ САМОРАЗВИТИЕ",
+            "starts_at_utc": "2027-01-12T10:00:00Z",
+            "ends_at_utc": "2027-01-12T11:30:00Z",
+            "event_status": "scheduled",
+            "sale_status": "onSale",
+            "url": "https://fienta.com/ru/loputu-eneseareng",
+            "series_id": "loputu-eneseareng",
+            "price_from_string": "20 EUR"
+        }]
+    });
+    Mock::given(method("GET"))
+        .and(path("/api/v1/public/events"))
+        .and(query_param("organizer", "25435"))
+        .and(query_param("locale", "ru"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(&updated_ru))
+        .mount(&update_mock)
+        .await;
+    Mock::given(method("GET"))
+        .and(path("/api/v1/public/events"))
+        .and(query_param("organizer", "25435"))
+        .and(query_param("locale", "et"))
+        .respond_with(ResponseTemplate::new(500))
+        .mount(&update_mock)
+        .await;
+    Mock::given(method("GET"))
+        .and(path("/api/v1/public/events"))
+        .and(query_param("organizer", "25435"))
+        .and(query_param("locale", "en"))
+        .respond_with(ResponseTemplate::new(500))
+        .mount(&update_mock)
+        .await;
+    let mut upd_env = std::collections::HashMap::new();
+    upd_env.insert("FIENTA_ORGANIZER_ID".into(), "25435".into());
+    upd_env.insert("FIENTA_SYNC_ORIGIN".into(), update_mock.uri());
+    let (upd_app, _d_upd) = app_with_env(upd_env).await;
+    let upd_res = as_editor(
+        &upd_app,
+        Request::post("/api/admin/fienta-sync"),
+        Value::Null,
+        200,
+    )
+    .await;
+    assert_eq!(upd_res["report"]["added"], 1);
+    let second_upd = as_editor(
+        &upd_app,
+        Request::post("/api/admin/fienta-sync"),
+        Value::Null,
+        200,
+    )
+    .await;
+    assert_eq!(second_upd["report"]["changed"], false);
 
     // Error propagation -> 502 Bad Gateway.
     let failing = MockServer::start().await;
