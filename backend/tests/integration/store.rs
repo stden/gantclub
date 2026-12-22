@@ -173,3 +173,299 @@ async fn image_upload_validation_and_build_runner_queueing_are_covered() {
     assert_eq!(snap.venues.len(), 1);
     assert_eq!(snap.venues[0].postal_code.as_deref(), Some("11316"));
 }
+
+fn event_fixture(id: &str) -> gantclub_backend::models::EventRecord {
+    serde_json::from_value(json!({
+        "id": id, "slug": id, "startDate": "2027-03-01T18:00:00+02:00",
+        "category": "Дискуссия", "title": {"ru": "Встреча"},
+        "description": {"ru": "Описание"}
+    }))
+    .unwrap()
+}
+
+fn article_fixture(id: &str) -> gantclub_backend::models::ArticleRecord {
+    serde_json::from_value(json!({
+        "id": id, "slug": id, "publishedAt": "2027-03-01T10:00:00Z",
+        "kind": "news", "status": "draft", "title": {"ru": "Новости"},
+        "summary": {"ru": "Кратко"}, "body": {"ru": "Текст"}
+    }))
+    .unwrap()
+}
+
+#[tokio::test]
+async fn stale_and_invalid_content_mutations_leave_catalogs_and_backups_unchanged() {
+    use gantclub_backend::store::StoreError;
+
+    let pool = test_pool().await;
+    let root = tempfile::tempdir().unwrap();
+    let store = ContentStore::new(pool.clone(), root.path().into(), root.path().join("uploads"))
+        .with_build_runner(|_| async { Ok("test build".into()) });
+    let event = event_fixture("original-event");
+    let article = article_fixture("original-article");
+    let events = store
+        .mutate_events(None, |_| Ok((vec![event.clone()], None)))
+        .await
+        .unwrap();
+    let (articles, published_changed) = store
+        .mutate_articles(None, |_| Ok(vec![article.clone()]))
+        .await
+        .unwrap();
+    assert!(!published_changed);
+
+    // Rejected mutations must not call their closures, overwrite data, or create backups.
+    let err = store
+        .mutate_events(Some("stale-version"), |_| panic!("unexpected event mutation"))
+        .await
+        .unwrap_err();
+    assert_eq!(err.status_code(), 409);
+    let err = store
+        .mutate_articles(Some("stale-version"), |_| panic!("unexpected article mutation"))
+        .await
+        .unwrap_err();
+    assert_eq!(err.status_code(), 409);
+    let err = store
+        .mutate_events(Some(&events.version), |_| {
+            Err(StoreError::bad_request("editor rejected event"))
+        })
+        .await
+        .unwrap_err();
+    assert_eq!(err.status_code(), 400);
+    let err = store
+        .mutate_articles(Some(&articles.version), |_| {
+            Err(StoreError::bad_request("editor rejected article"))
+        })
+        .await
+        .unwrap_err();
+    assert_eq!(err.status_code(), 400);
+
+    let mut invalid_event = event.clone();
+    invalid_event.id.clear();
+    let err = store
+        .mutate_events(Some(&events.version), |_| Ok((vec![invalid_event], None)))
+        .await
+        .unwrap_err();
+    assert_eq!(err.status_code(), 400);
+    let err = store
+        .mutate_events(Some(&events.version), |_| {
+            Ok((vec![event.clone(), event.clone()], None))
+        })
+        .await
+        .unwrap_err();
+    assert_eq!(err.status_code(), 400);
+    let mut invalid_article = article.clone();
+    invalid_article.slug.clear();
+    let err = store
+        .mutate_articles(Some(&articles.version), |_| Ok(vec![invalid_article]))
+        .await
+        .unwrap_err();
+    assert_eq!(err.status_code(), 400);
+    let err = store
+        .mutate_articles(Some(&articles.version), |_| {
+            Ok(vec![article.clone(), article.clone()])
+        })
+        .await
+        .unwrap_err();
+    assert_eq!(err.status_code(), 400);
+
+    let actual_events = store.read_events().await.unwrap();
+    let actual_articles = store.read_articles().await.unwrap();
+    assert_eq!(actual_events.version, events.version);
+    assert_eq!(actual_events.events, vec![event]);
+    assert_eq!(actual_articles.version, articles.version);
+    assert_eq!(actual_articles.articles, vec![article]);
+    assert_eq!(store.list_backups().await.unwrap().len(), 1);
+    let article_backups: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM article_backups")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(article_backups, 1);
+}
+
+#[tokio::test]
+async fn invalid_backup_contents_do_not_replace_the_current_catalog() {
+    let pool = test_pool().await;
+    let root = tempfile::tempdir().unwrap();
+    let store = ContentStore::new(pool.clone(), root.path().into(), root.path().join("uploads"))
+        .with_build_runner(|_| async { Ok("test build".into()) });
+    let event = event_fixture("original-event");
+    let article = article_fixture("original-article");
+    let original_events = store
+        .mutate_events(None, |_| Ok((vec![event.clone()], None)))
+        .await
+        .unwrap();
+    let (original_articles, _) = store
+        .mutate_articles(None, |_| Ok(vec![article.clone()]))
+        .await
+        .unwrap();
+
+    let duplicate_events = json!({"venues": [], "events": [event.clone(), event]});
+    let duplicate_articles = json!({"articles": [article.clone(), article]});
+    for (name, payload) in [
+        ("events-2020-01-01T00-00-00-000Z.json", json!({"broken": true})),
+        ("events-2020-01-01T00-00-01-000Z.json", duplicate_events),
+    ] {
+        sqlx::query(
+            "INSERT INTO event_backups (filename, created_at, payload, size_bytes)
+             VALUES ($1, now(), $2, 1)",
+        )
+        .bind(name)
+        .bind(payload)
+        .execute(&pool)
+        .await
+        .unwrap();
+    }
+    for (name, payload) in [
+        (
+            "articles-2020-01-01T00-00-00-000Z.json",
+            json!({"broken": true}),
+        ),
+        ("articles-2020-01-01T00-00-01-000Z.json", duplicate_articles),
+    ] {
+        sqlx::query(
+            "INSERT INTO article_backups (filename, created_at, payload, size_bytes)
+             VALUES ($1, now(), $2, 1)",
+        )
+        .bind(name)
+        .bind(payload)
+        .execute(&pool)
+        .await
+        .unwrap();
+    }
+
+    assert_eq!(
+        store
+            .restore_backup("events-2020-01-01T00-00-00-000Z.json")
+            .await
+            .unwrap_err()
+            .status_code(),
+        500
+    );
+    assert_eq!(
+        store
+            .restore_backup("events-2020-01-01T00-00-01-000Z.json")
+            .await
+            .unwrap_err()
+            .status_code(),
+        400
+    );
+    assert_eq!(
+        store
+            .restore_article_backup("articles-2020-01-01T00-00-00-000Z.json")
+            .await
+            .unwrap_err()
+            .status_code(),
+        500
+    );
+    assert_eq!(
+        store
+            .restore_article_backup("articles-2020-01-01T00-00-01-000Z.json")
+            .await
+            .unwrap_err()
+            .status_code(),
+        400
+    );
+    assert_eq!(
+        store.read_events().await.unwrap().version,
+        original_events.version
+    );
+    assert_eq!(
+        store.read_articles().await.unwrap().version,
+        original_articles.version
+    );
+}
+
+#[tokio::test]
+async fn failed_event_transaction_preserves_both_events_and_venues() {
+    use gantclub_backend::models::EventVenue;
+    use gantclub_backend::store::StoreError;
+
+    let pool = test_pool().await;
+    let root = tempfile::tempdir().unwrap();
+    let store = ContentStore::new(pool.clone(), root.path().into(), root.path().join("uploads"))
+        .with_build_runner(|_| async { Ok("test build".into()) });
+    let venue: EventVenue = serde_json::from_value(json!({"name": "Original Hall"})).unwrap();
+    let original = store
+        .mutate_events(None, |_| {
+            Ok((vec![event_fixture("original")], Some(vec![venue])))
+        })
+        .await
+        .unwrap();
+
+    // Inject a write failure on the isolated temporary table, after the store deletes
+    // old rows and inserts replacement venues. The database transaction must roll back.
+    sqlx::query("ALTER TABLE events ADD CONSTRAINT fixture_reject_event CHECK (id <> 'rejected')")
+        .execute(&pool)
+        .await
+        .unwrap();
+    tokio::time::sleep(std::time::Duration::from_millis(2)).await;
+    let replacement: EventVenue =
+        serde_json::from_value(json!({"name": "Replacement Hall"})).unwrap();
+    let err = store
+        .mutate_events(Some(&original.version), |_| {
+            Ok((vec![event_fixture("rejected")], Some(vec![replacement])))
+        })
+        .await
+        .unwrap_err();
+    match err {
+        StoreError::Db(sqlx::Error::Database(ref database)) => {
+            assert_eq!(database.constraint(), Some("fixture_reject_event"));
+        }
+        other => panic!("expected fixture constraint violation, got {other:?}"),
+    }
+    let snapshot = store.read_events().await.unwrap();
+    assert_eq!(snapshot.version, original.version);
+    assert_eq!(snapshot.events, original.events);
+    assert_eq!(snapshot.venues, original.venues);
+}
+
+#[tokio::test]
+async fn pruning_preserves_event_backup_images_recent_uploads_and_non_webp_files() {
+    let pool = test_pool().await;
+    let root = tempfile::tempdir().unwrap();
+    let uploads = root.path().join("uploads");
+    fs::create_dir(&uploads).unwrap();
+    for filename in ["event.webp", "obsolete.webp", "notes.txt"] {
+        let file = fs::File::create(uploads.join(filename)).unwrap();
+        file.set_modified(SystemTime::UNIX_EPOCH).unwrap();
+    }
+    fs::File::create(uploads.join("recent.webp")).unwrap();
+
+    let store = ContentStore::new(pool.clone(), root.path().into(), uploads.clone())
+        .with_build_runner(|_| async { Ok("test build".into()) });
+    let mut event = event_fixture("image-event");
+    event.image = Some(
+        serde_json::from_value(json!({
+            "url": "/images/events/event.webp", "width": 800, "height": 600, "alt": "Фото"
+        }))
+        .unwrap(),
+    );
+    let original = store
+        .mutate_events(None, |_| Ok((vec![event], None)))
+        .await
+        .unwrap();
+
+    assert!(!uploads.join("obsolete.webp").exists());
+    for name in ["event.webp", "recent.webp", "notes.txt"] {
+        assert!(uploads.join(name).exists(), "unexpectedly removed {name}");
+    }
+
+    // Removing the event leaves its image referenced by a backup.
+    tokio::time::sleep(std::time::Duration::from_millis(2)).await;
+    let empty = store
+        .mutate_events(Some(&original.version), |_| Ok((vec![], None)))
+        .await
+        .unwrap();
+    assert!(empty.events.is_empty());
+    assert!(uploads.join("event.webp").exists());
+    let filename: String = sqlx::query_scalar(
+        "SELECT filename FROM event_backups WHERE jsonb_array_length(payload->'events') = 1",
+    )
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    tokio::time::sleep(std::time::Duration::from_millis(2)).await;
+    let restored = store.restore_backup(&filename).await.unwrap();
+    assert_eq!(restored.events, original.events);
+    assert_eq!(restored.version, original.version);
+    assert!(uploads.join("event.webp").exists());
+}
