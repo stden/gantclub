@@ -169,14 +169,14 @@
     </div>
 
     <div class="member-billing" aria-live="polite">
-      <p class="member-price"><strong>{clubPlan.amount / 100} €</strong> на полгода</p>
+      <p class="member-price"><strong>{clubPlan.amount / 100} €</strong> за год</p>
       {#if sub?.status === 'active'}
         <p>Карта действует до {formatDate(sub.periodEnd)}.</p>
         {#if !sub.canRenew}<p>Продлить можно за 7 дней до окончания срока.</p>{/if}
       {:else if sub?.status === 'expired'}
         <p>Срок действия карты истёк {formatDate(sub.periodEnd)}.</p>
       {/if}
-      <p>Членские взносы за 6 месяцев. Приоритетная посадка на встречах клуба. Без автоматических списаний.</p>
+      <p>Клубная карта на 12 месяцев: посещение всех мероприятий GANT Club, включая вечеринки. Приоритетная посадка на встречах клуба. Без автоматических списаний.</p>
       {#if account?.billingError}
         <p class="billing-note">Не удалось проверить данные Fienta. Попробуйте позже.</p>
       {:else if account?.billingEnabled}

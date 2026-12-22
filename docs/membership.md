@@ -45,22 +45,23 @@ A verified Gmail signs in immediately. For a new Telegram, Facebook, or third-pa
 
 ## Payments via Fienta
 
-Half-year (6-month) membership costs **20 €** (including priority seating at club meetings). Members renew the card manually every six months; this integration has no automatic charges.
+The new annual membership costs **45 €** for 12 calendar months and includes all GANT Club events, including parties, with priority seating at club meetings. Renewal is manual; there are no automatic charges. Existing verified 20 € orders retain their original six-month periods.
 
 ### Enabling Payments
 
-1. Check the [GANT Club card on Fienta](https://fienta.com/ru/vecher-kluba-gant-179523). To enable the 20 € checkout on the site, set the card price to 20 € in Fienta or publish a separate half-year card at that price. Ensure its description lists the correct membership terms.
-2. If you switch to another ticket or event, update `.env.members` with the published page URL (without query parameters), numeric event ID, and ticket type ID. The ticket type ID can be taken from a [sharing link](https://fienta.com/help/organisers/sharing-event-page) via the `ticket` parameter. Values for the existing card are already filled in.
+1. In the [existing Fienta card event](https://fienta.com/ru/vecher-kluba-gant-179523), publish a distinct ticket type priced at 45 € with the stated 12-month, all-events (including parties) terms. The existing card page described one month as of 22 December 2026; correct the published description before enabling the annual offer. Do not repurpose the old ticket ID or silently reinterpret earlier purchases at 45 €; reconcile those separately against the original terms.
+2. Keep the existing event and `FIENTA_TICKET_TYPE_ID` for historical order verification. Set `FIENTA_ANNUAL_TICKET_TYPE_ID` to the new distinct ticket ID only after checking the published terms. The ticket type ID can be taken from a [sharing link](https://fienta.com/help/organisers/sharing-event-page) via the `ticket` parameter. Leaving the annual ID blank or equal to the old ID disables site checkout without disabling legacy order verification.
 
 ```dotenv
 FIENTA_EVENT_URL=https://fienta.com/ru/vecher-kluba-gant-179523
 FIENTA_EVENT_ID=179523
 FIENTA_TICKET_TYPE_ID=592550
+FIENTA_ANNUAL_TICKET_TYPE_ID=
 FIENTA_API_KEY=
 ```
 
-3. For automatic payment verification, create an [organizer API key](https://fienta.com/help/api) in Fienta under Settings → Integration with read access to the event, ticket types, and orders. Put it into `FIENTA_API_KEY` on the server and restart the service. Do not paste secrets into chat. If you only changed the price of the same ticket on Fienta, refreshing the account page after a minute is enough.
-4. Open the account page in an unauthenticated browser. When the price matches, «Оплатить на Fienta» appears. Verify that checkout selects one club card for 20 €. Payment completes on Fienta. Test status verification with a paid order using a verified member email.
+3. For automatic payment verification, create an [organizer API key](https://fienta.com/help/api) in Fienta under Settings → Integration with read access to the event, ticket types, and orders. Put it into `FIENTA_API_KEY` on the server and restart the service. Do not paste secrets into chat. Do not enable the new ID until a club administrator has verified the Fienta offer and the process for member admission to all events.
+4. Open the account page in an unauthenticated browser. When the price matches, «Оплатить на Fienta» appears. Verify that checkout selects one annual club card for 45 € with the agreed terms. Payment completes on Fienta. Test status verification with a paid order using a verified member email.
 
 ### How Purchases Are Recorded
 
@@ -70,12 +71,12 @@ Without an organizer API key, the site reads price and availability from the pub
 
 With an organizer API key, the site fetches card and order data via the Fienta API and matches orders by buyer email. Status appears in the dashboard after the member verifies their email. Only [completed orders](https://fienta.com/help/organisers/order-statuses) for a single card at full price without refund are counted. Donations and tickets for other events do not count.
 
-One purchase adds six calendar months in Tallinn time. Remaining days are preserved on renewal. In a verified account with order sync enabled, the renewal button appears seven days before expiration. After purchasing, return to the dashboard and click «Проверить оплату». The server caches order checks in memory for up to 30 seconds. Manual rechecks hit the API at most once every five seconds.
+A verified new annual ticket adds 12 calendar months in Tallinn time; verified legacy 20 € purchases add their original six months. Remaining days are preserved on renewal. In a verified account with order sync enabled, the renewal button appears seven days before expiration. After purchasing, return to the dashboard and click «Проверить оплату». The server caches order checks in memory for up to 30 seconds. Manual rechecks hit the API at most once every five seconds.
 
 ## Storage and Verification
 
-Members, applications, sessions, and login codes are stored in PostgreSQL (`DATABASE_URL`). The service runs as a dedicated system user. Use `pg_dump` for backups. Before switching events or ticket types, review active cards first: automatic verification only covers the configured event and ticket.
+Members, applications, sessions, and login codes are stored in PostgreSQL (`DATABASE_URL`). The service runs as a dedicated system user. Use `pg_dump` for backups. Before switching events or ticket types, review active cards first: automatic verification covers the configured event and the legacy and annual ticket IDs within that event.
 
 For local development, use a separate copy of the project with `MEMBER_ORIGIN=http://localhost:5173`. Run the Rust server with `cargo run --manifest-path backend/Cargo.toml` (or `npm run admin`) on port 3842 and `npm run dev` in another terminal. Vite proxies `/api/member/*` requests to the local backend. On the production host, port 3842 is occupied by the live service. Caddy proxies the same prefix to the local backend while preserving the `Origin` header. A separate admin session is required for `/api/admin/members`.
 
-`npm run check`, `npm run test:coverage`, and `cargo test --manifest-path backend/Cargo.toml` verify types, frontend unit tests, and the Rust server. `tests/e2e/test_member_form.py` mocks requests in the browser; `tests/e2e/test_member_admin.py` launches an isolated temporary editor. For manual checks on the production domain, use your own accounts and keep the half-year membership price in mind.
+`npm run check`, `npm run test:coverage`, and `cargo test --manifest-path backend/Cargo.toml` verify types, frontend unit tests, and the Rust server. `tests/e2e/test_member_form.py` mocks requests in the browser; `tests/e2e/test_member_admin.py` launches an isolated temporary editor. For manual checks on the production domain, use your own accounts and keep the annual membership price in mind.

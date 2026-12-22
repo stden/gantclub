@@ -45,22 +45,23 @@ Kinnitatud Gmail lubab kohe sisse logida. Uue Telegrami, Facebooki või kolmanda
 
 ## Tasumine Fienta kaudu
 
-Poole aasta (6 kuu) liikmelisus maksab **20 €** (koos eelisistekohtadega klubi kohtumistel). Liige pikendab kaarti iga poole aasta järel ise; automaatseid mahaarvamisi selles integratsioonis ei ole.
+Uus aastane liikmelisus maksab **45 €** 12 kalendrikuu eest ja hõlmab kõiki GANT Clubi üritusi, sealhulgas pidusid, koos eelisistekohtadega klubi kohtumistel. Pikendamine on käsitsi; automaatseid makseid ei ole. Varem kinnitatud 20 € tellimused säilitavad kuuekuulise kehtivusaja.
 
 ### Maksete lubamine
 
-1. Kontrolli [GANT Clubi kaarti Fientas](https://fienta.com/ru/vecher-kluba-gant-179523). Et leht avaks 20 € makse, määra Fientas kaardi hinnaks 20 € või avalda eraldi sama hinnaga poole aasta kaart. Veendu, et selle kirjeldus sisaldab õigeid tingimusi.
-2. Teise pileti või ürituse valimisel uuenda failis `.env.members` avaldatud lehe URL (ilma päringuparameetriteta), numbriline ürituse ID ja piletitüübi ID. Piletitüübi ID saab [ostulingilt](https://fienta.com/help/organisers/sharing-event-page) parameetriga `ticket`. Olemasoleva kaardi väärtused on juba täidetud.
+1. Avalda [olemasoleval Fienta üritusel](https://fienta.com/ru/vecher-kluba-gant-179523) eraldi 45 € piletitüüp, mis kehtib 12 kuud kõigil klubi üritustel, sealhulgas pidudel. 22. detsembril 2026 oli kirjelduses üks kuu; paranda tingimused enne aastakaardi lubamist. Ära kasuta vana pileti ID-d uuesti ega muuda varasemaid 45 € oste automaatselt — kontrolli neid algsete tingimuste alusel eraldi.
+2. Säilita olemasolev ürituse ID ja `FIENTA_TICKET_TYPE_ID` vanade tellimuste kontrolliks. Lisa eraldi aastakaardi ID muutujasse `FIENTA_ANNUAL_TICKET_TYPE_ID` alles pärast avaldatud tingimuste kontrolli. ID saab [ostulingilt](https://fienta.com/help/organisers/sharing-event-page) parameetriga `ticket`. Tühi või vana ID-ga kattuv väärtus keelab uue makse, kuid ei takista vanade tellimuste kontrolli.
 
 ```dotenv
 FIENTA_EVENT_URL=https://fienta.com/ru/vecher-kluba-gant-179523
 FIENTA_EVENT_ID=179523
 FIENTA_TICKET_TYPE_ID=592550
+FIENTA_ANNUAL_TICKET_TYPE_ID=
 FIENTA_API_KEY=
 ```
 
-3. Automaatseks maksete kontrolliks loo Fientas jaotises Settings → Integration [korraldaja API võti](https://fienta.com/help/api) lugemisõigusega üritusele, piletitüüpidele ja tellimustele. Lisa võti serveris muutujasse `FIENTA_API_KEY` ja taaskäivita teenus. Ära saada saladusi vestlusesse. Kui muutsid Fientas ainult sama pileti hinda, piisab minuti pärast konto lehe värskendamisest.
-4. Ava konto leht ilma sisselogimiseta. Hinna sobivusel ilmub «Оплатить на Fienta». Veendu, et ostukorvis valitakse üks klubikaart hinnaga 20 €. Makse sooritatakse Fientas. Staatuse kontrollimiseks kasuta tasutud tellimust kinnitatud liikme e-postiga.
+3. Automaatseks maksete kontrolliks loo Fientas jaotises Settings → Integration [korraldaja API võti](https://fienta.com/help/api) lugemisõigusega üritusele, piletitüüpidele ja tellimustele. Lisa võti serveris muutujasse `FIENTA_API_KEY` ja taaskäivita teenus. Ära saada saladusi vestlusesse. Luba uus ID alles pärast avaldatud tingimuste ja kõigile üritustele liikmete sissepääsu korra kontrolli.
+4. Ava konto leht ilma sisselogimiseta. Hinna sobivusel ilmub «Оплатить на Fienta». Veendu, et ostukorvis valitakse üks aastakaart hinnaga 45 € kokkulepitud tingimustel. Makse sooritatakse Fientas. Staatuse kontrollimiseks kasuta tasutud tellimust kinnitatud liikme e-postiga.
 
 ### Kuidas oste arvestatakse
 
@@ -70,12 +71,12 @@ Ilma korraldaja API võtmeta loeb leht hinna ja saadavuse avalikult lehelt ning 
 
 Korraldaja API võtmega küsib leht kaardi- ja tellimusandmeid Fienta API kaudu ning sobitab tellimused ostja e-posti järgi. Staatus ilmub kontole pärast e-posti kinnitamist. Arvesse lähevad ainult [lõpule viidud tellimused](https://fienta.com/help/organisers/order-statuses) ühele täishinnaga kaardile ilma tagastuseta. Annetusi ja teiste ürituste pileteid ei arvestata.
 
-Üks ost lisab kuus kalendrikuud Tallinna aja järgi. Pikendamisel säilivad järelejäänud päevad. Kinnitatud ja sünkroniseeritud kontol ilmub pikendamisnupp seitse päeva enne kaardi lõppemist. Pärast ostu naase kontole ja klõpsa «Проверить оплату». Server hoiab tellimuste kontrolli tulemust mälus kuni 30 sekundit. Käsitsi korduskontroll teeb päringu kõige sagedamini kord viie sekundi jooksul.
+Uue aastapileti kinnitatud ost lisab 12 kalendrikuud Tallinna aja järgi; vanad kinnitatud 20 € ostud lisavad algsed kuus kuud. Pikendamisel säilivad järelejäänud päevad. Kinnitatud ja sünkroniseeritud kontol ilmub pikendamisnupp seitse päeva enne kaardi lõppemist. Pärast ostu naase kontole ja klõpsa «Проверить оплату». Server hoiab tellimuste kontrolli tulemust mälus kuni 30 sekundit. Käsitsi korduskontroll teeb päringu kõige sagedamini kord viie sekundi jooksul.
 
 ## Salvestamine ja kontroll
 
-Liikmete, avalduste, sessioonide ja sisselogimiskoodide andmeid hoitakse PostgreSQL-is (`DATABASE_URL`). Teenus töötab eraldi süsteemikasutaja all. Varundamiseks kasuta `pg_dump`. Enne ürituse või piletitüübi vahetamist kontrolli kehtivaid kaarte: automaatne kontroll hõlmab ainult seadistatud üritust ja piletit.
+Liikmete, avalduste, sessioonide ja sisselogimiskoodide andmeid hoitakse PostgreSQL-is (`DATABASE_URL`). Teenus töötab eraldi süsteemikasutaja all. Varundamiseks kasuta `pg_dump`. Enne ürituse või piletitüübi vahetamist kontrolli kehtivaid kaarte: automaatne kontroll hõlmab seadistatud üritust ning selle vanade ja aastapiletite ID-sid.
 
 Kohalikuks arenduseks kasuta eraldi projektikoopiat ja määra `MEMBER_ORIGIN=http://localhost:5173`. Käivita Rusti server käsuga `cargo run --manifest-path backend/Cargo.toml` (või `npm run admin`) pordil 3842 ja teises terminalis `npm run dev`. Vite suunab `/api/member/*` päringud kohalikule serverile. Tootmismasinas on see port töötava teenuse kasutuses. Caddy suunab sama eesliite kohalikule backendile, säilitades `Origin` päise. `/api/admin/members` jaoks on vaja eraldi administraatorisessiooni.
 
-Käsud `npm run check`, `npm run test:coverage` ja `cargo test --manifest-path backend/Cargo.toml` kontrollivad tüüpe, frontendi ja Rusti serveri teste. Failis `tests/e2e/test_member_form.py` on päringud brauseris asendatud, failis `tests/e2e/test_member_admin.py` kasutatakse eraldi ajutist redaktorit. Tootmisdomeenil käsitsi kontrollides kasuta enda kontosid, arvestades poole aasta liikmemaksu.
+Käsud `npm run check`, `npm run test:coverage` ja `cargo test --manifest-path backend/Cargo.toml` kontrollivad tüüpe, frontendi ja Rusti serveri teste. Failis `tests/e2e/test_member_form.py` on päringud brauseris asendatud, failis `tests/e2e/test_member_admin.py` kasutatakse eraldi ajutist redaktorit. Tootmisdomeenil käsitsi kontrollides kasuta enda kontosid, arvestades aasta liikmemaksu.

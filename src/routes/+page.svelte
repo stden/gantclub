@@ -7,6 +7,7 @@
   import { getClubVenues, getSchedule, telegramUrl, type ClubEvent } from '../lib/events';
   import { getSiteClock } from '../lib/site-clock';
   import { eventListSchema, homeAlternates, organizationSchema, sitePages, websiteSchema } from '../lib/site';
+  import { clubPlan } from '../lib/membership';
   import './homepage.css';
 
   let { data }: { data: { events: ClubEvent[] } } = $props();
@@ -51,6 +52,7 @@
       <p class="hero-description">
         Камерные вечерние встречи о культуре, отношениях, технологиях и личном опыте — для тех, кто ценит живой диалог, атмосферу и интересных собеседников.
       </p>
+      <p class="hero-description"><strong>{clubPlan.amount / 100} € за год</strong> — все мероприятия клуба, включая вечеринки.</p>
       <div class="hero-actions">
         <a class="button button-gold" href="#events">
           Ближайшие мероприятия <ArrowDown size={18} aria-hidden="true" />

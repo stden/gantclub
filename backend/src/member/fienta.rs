@@ -18,7 +18,10 @@ use crate::{
     member::{availability::ticket_in_stock, email::normalize_email},
 };
 
-pub const CLUB_PLAN_AMOUNT_CENTS: i64 = 2_000;
+pub const CLUB_PLAN_AMOUNT_CENTS: i64 = 4_500;
+pub const CLUB_PLAN_MONTHS: u32 = 12;
+const LEGACY_PLAN_AMOUNT_CENTS: i64 = 2_000;
+const LEGACY_PLAN_MONTHS: u32 = 6;
 pub const CLUB_PLAN_CURRENCY: &str = "EUR";
 const FIENTA_ORIGIN: &str = "https://fienta.com";
 
@@ -32,6 +35,7 @@ pub struct FientaOrder {
     pub id: i64,
     pub email: String,
     pub paid_at: i64,
+    pub months: u32,
 }
 
 #[derive(Clone)]
@@ -41,12 +45,14 @@ pub enum FientaClient {
         api_key: String,
         event_id: i64,
         ticket_id: i64,
+        annual_ticket_id: Option<i64>,
         api_origin: String,
     },
     Public {
         http: reqwest::Client,
         event_url: String,
         ticket_id: i64,
+        annual_ticket_id: Option<i64>,
     },
 }
 
@@ -234,6 +240,9 @@ impl FientaClient {
             .build_client()
             .ok()?;
         let ticket_id = parse_pos_id(env.get("FIENTA_TICKET_TYPE_ID"))?;
+        // Never reinterpret the existing ticket as annual, even if its price changes.
+        let annual_ticket_id = parse_pos_id(env.get("FIENTA_ANNUAL_TICKET_TYPE_ID"))
+            .filter(|id| *id != ticket_id);
         if let Some(api_key) = env.get("FIENTA_API_KEY") {
             let event_id = parse_pos_id(env.get("FIENTA_EVENT_ID"))?;
             return Some(Self::Api {
@@ -241,6 +250,7 @@ impl FientaClient {
                 api_key,
                 event_id,
                 ticket_id,
+                annual_ticket_id,
                 api_origin: FIENTA_ORIGIN.to_string(),
             });
         }
@@ -252,6 +262,7 @@ impl FientaClient {
             http,
             event_url,
             ticket_id,
+            annual_ticket_id,
         })
     }
 
@@ -265,8 +276,12 @@ impl FientaClient {
             Self::Public {
                 http,
                 event_url,
-                ticket_id,
+                annual_ticket_id,
+                ..
             } => {
+                let Some(ticket_id) = annual_ticket_id else {
+                    return Ok(false);
+                };
                 let res = http
                     .get(event_url)
                     .send()
@@ -286,15 +301,19 @@ impl FientaClient {
         match self {
             Self::Public {
                 event_url,
-                ticket_id,
+                annual_ticket_id,
                 ..
             } => {
+                let ticket_id = annual_ticket_id
+                    .ok_or_else(|| "Annual ticket is not configured".to_string())?;
                 if !self.plan_available().await? {
                     return Err("Fienta ticket unavailable or price mismatch".to_string());
                 }
-                Ok(fienta_payment_url(event_url, *ticket_id, email))
+                Ok(fienta_payment_url(event_url, ticket_id, email))
             }
-            Self::Api { ticket_id, .. } => {
+            Self::Api { annual_ticket_id, .. } => {
+                let ticket_id = annual_ticket_id
+                    .ok_or_else(|| "Annual ticket is not configured".to_string())?;
                 let buyer = if email.is_empty() {
                     String::new()
                 } else {
@@ -307,7 +326,7 @@ impl FientaClient {
                     .ok_or_else(|| "Fienta ticket is not on sale".to_string())?;
                 Ok(fienta_payment_url(
                     &format!("{}{}", url.origin().ascii_serialization(), url.path()),
-                    *ticket_id,
+                    ticket_id,
                     &buyer,
                 ))
             }
@@ -341,10 +360,13 @@ impl FientaClient {
     async fn api_sale_url(&self) -> Result<Option<Url>, String> {
         let Self::Api {
             event_id,
-            ticket_id,
+            annual_ticket_id,
             ..
         } = self
         else {
+            return Ok(None);
+        };
+        let Some(ticket_id) = annual_ticket_id else {
             return Ok(None);
         };
         let ev_res: ApiResponse<EventDetails> =
@@ -414,6 +436,7 @@ impl FientaClient {
         let Self::Api {
             event_id,
             ticket_id,
+            annual_ticket_id,
             ..
         } = self
         else {
@@ -447,7 +470,11 @@ impl FientaClient {
                 return Err("Invalid Fienta page count".to_string());
             }
             for order in body.orders {
-                if let Some(parsed) = parse_paid_order(&order, *event_id, *ticket_id, now) {
+                let legacy = parse_paid_order(&order, *event_id, *ticket_id, now, false);
+                let annual = || {
+                    annual_ticket_id.and_then(|id| parse_paid_order(&order, *event_id, id, now, true))
+                };
+                if let Some(parsed) = legacy.or_else(annual) {
                     out.push(parsed);
                 }
             }
@@ -463,7 +490,13 @@ fn parse_paid_order(
     event_id: i64,
     ticket_id: i64,
     now_ms: i64,
+    annual: bool,
 ) -> Option<FientaOrder> {
+    let (price, months) = if annual {
+        (CLUB_PLAN_AMOUNT_CENTS, CLUB_PLAN_MONTHS)
+    } else {
+        (LEGACY_PLAN_AMOUNT_CENTS, LEGACY_PLAN_MONTHS)
+    };
     let id = order.get("id")?.as_i64()?;
     if id <= 0
         || order.get("status")?.as_str()? != "COMPLETED"
@@ -472,8 +505,8 @@ fn parse_paid_order(
         || order.get("payment_source").and_then(|v| v.as_str()) == Some("complimentary")
         || order.get("currency")?.as_str()? != CLUB_PLAN_CURRENCY
         || order.get("payment")?.get("currency")?.as_str()? != CLUB_PLAN_CURRENCY
-        || order.get("payment")?.get("total")?.as_i64()? != CLUB_PLAN_AMOUNT_CENTS
-        || !matches_amount_val(order.get("amount")?, CLUB_PLAN_AMOUNT_CENTS)
+        || order.get("payment")?.get("total")?.as_i64()? != price
+        || !matches_amount_val(order.get("amount")?, price)
         || !matches_amount_val(order.get("refunded_amount")?, 0)
     {
         return None;
@@ -483,7 +516,7 @@ fn parse_paid_order(
         return None;
     }
     let ticket = &tickets[0];
-    if ticket.get("price")?.as_i64()? != CLUB_PLAN_AMOUNT_CENTS {
+    if ticket.get("price")?.as_i64()? != price {
         return None;
     }
     let rows = ticket.get("rows")?.as_array()?;
@@ -505,6 +538,7 @@ fn parse_paid_order(
         id,
         email: buyer_email,
         paid_at: ms / 1000,
+        months,
     })
 }
 
@@ -529,11 +563,31 @@ mod tests {
     #[test]
     fn paid_order_normalizes_email_and_checks_the_payment_instant() {
         let order = paid_order();
-        assert!(parse_paid_order(&order, 37, 56, PAID_AT_MS - 1).is_none());
-        let paid = parse_paid_order(&order, 37, 56, PAID_AT_MS).unwrap();
+        assert!(parse_paid_order(&order, 37, 56, PAID_AT_MS - 1, false).is_none());
+        let paid = parse_paid_order(&order, 37, 56, PAID_AT_MS, false).unwrap();
         assert_eq!(paid.id, 111);
         assert_eq!(paid.email, "guest+club@example.org");
         assert_eq!(paid.paid_at, PAID_AT_MS / 1000);
+        assert_eq!(paid.months, 6);
+    }
+
+    #[test]
+    fn annual_orders_require_the_distinct_ticket_and_exact_price() {
+        let mut order = paid_order();
+        order["amount"] = json!("45.00");
+        order["payment"]["total"] = json!(4500);
+        order["tickets"][0]["price"] = json!(4500);
+        assert!(parse_paid_order(&order, 37, 56, PAID_AT_MS, false).is_none());
+        assert!(parse_paid_order(&order, 37, 57, PAID_AT_MS, true).is_none());
+        order["tickets"][0]["rows"][0]["ticket_type"]["id"] = json!(57);
+        assert_eq!(
+            parse_paid_order(&order, 37, 57, PAID_AT_MS, true)
+                .unwrap()
+                .months,
+            12
+        );
+        assert!(parse_paid_order(&order, 37, 56, PAID_AT_MS, false).is_none());
+        assert!(parse_paid_order(&paid_order(), 37, 57, PAID_AT_MS, true).is_none());
     }
 
     #[test]
@@ -567,7 +621,7 @@ mod tests {
             let mut order = valid.clone();
             *order.pointer_mut(path).unwrap() = replacement;
             assert!(
-                parse_paid_order(&order, 37, 56, PAID_AT_MS).is_none(),
+                parse_paid_order(&order, 37, 56, PAID_AT_MS, false).is_none(),
                 "{path}"
             );
         }

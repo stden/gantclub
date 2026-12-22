@@ -16,8 +16,6 @@ use crate::member::{
     store::MemberError,
 };
 
-pub const CLUB_PLAN_MONTHS: u32 = 6;
-
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SubscriptionStatus {
@@ -55,7 +53,7 @@ fn compute_periods(mut orders: Vec<FientaOrder>) -> HashMap<String, i64> {
         let start = (*ends.get(&order.email).unwrap_or(&0)).max(order.paid_at);
         if let Some(utc) = DateTime::<Utc>::from_timestamp(start, 0) {
             let tallinn = utc.with_timezone(&Tallinn);
-            if let Some(next) = tallinn.checked_add_months(Months::new(CLUB_PLAN_MONTHS)) {
+            if let Some(next) = tallinn.checked_add_months(Months::new(order.months)) {
                 ends.insert(order.email, next.timestamp());
             }
         }
@@ -239,11 +237,36 @@ mod tests {
     }
 
     #[test]
+    fn annual_renewal_preserves_legacy_expiry_and_extends_one_year() {
+        let old = FientaOrder {
+            id: 1,
+            email: "legacy@example.org".into(),
+            paid_at: timestamp("2026-01-31T10:00:00+02:00"),
+            months: 6,
+        };
+        let annual = FientaOrder {
+            id: 2,
+            email: old.email.clone(),
+            paid_at: timestamp("2026-07-26T10:00:00+03:00"),
+            months: 12,
+        };
+        assert_eq!(
+            compute_periods(vec![old.clone()])["legacy@example.org"],
+            timestamp("2026-07-31T10:00:00+03:00")
+        );
+        assert_eq!(
+            compute_periods(vec![annual, old])["legacy@example.org"],
+            timestamp("2027-07-31T10:00:00+03:00")
+        );
+    }
+
+    #[test]
     fn early_renewals_stack_in_payment_order_and_late_renewals_restart_the_period() {
         let order = |id, email: &str, time| FientaOrder {
             id,
             email: email.into(),
             paid_at: timestamp(time),
+            months: 6,
         };
         let ends = compute_periods(vec![
             order(3, "early@example.org", "2025-02-25T10:00:00+02:00"),

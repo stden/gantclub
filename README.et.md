@@ -83,4 +83,4 @@ Otspunkt `/api/mcp` rakendab Streamable HTTP protokolli (JSON-RPC 2.0):
 
 ## Klubi liikmed
 
-[Ankeet ja liikmekonto](https://gantclub.ee/account/) töötavad teenuse `gantclub-admin` API kaudu. Avaldused on nähtavad redaktori jaotises «Анкеты». [Sisselogimise, e-posti ja Fienta seadistamine](docs/et/membership.md) kirjeldab üleminekut isiklikelt avalduskoodidelt kinnitatud kontodele ja liikmekaardi tasumisele (liikmemaks 20 € pooleks aastaks, eelisistekohad). Pikendamine on käsitsi. [Samm-sammuline juhend Google'i (Gmaili) sisselogimise ühendamiseks](docs/et/google-login.md).
+[Ankeet ja liikmekonto](https://gantclub.ee/account/) töötavad teenuse `gantclub-admin` API kaudu. Avaldused on nähtavad redaktori jaotises «Анкеты». [Sisselogimise, e-posti ja Fienta seadistamine](docs/et/membership.md) kirjeldab üleminekut isiklikelt avalduskoodidelt kinnitatud kontodele ja liikmekaardi tasumisele (45 € 12 kuuks, kõik klubi üritused, sealhulgas peod). Pikendamine on käsitsi. [Samm-sammuline juhend Google'i (Gmaili) sisselogimise ühendamiseks](docs/et/google-login.md).

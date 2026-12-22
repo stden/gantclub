@@ -7,9 +7,9 @@ use wiremock::{
     Mock, MockServer, ResponseTemplate,
 };
 
-const TICKET: &str = r#"<div class="ticket" data-id="56" data-price="20.00"
+const TICKET: &str = r#"<div class="ticket" data-id="57" data-price="45.00"
     data-currency="€" data-price-qty="1" data-not-on-sale="0" data-requires-approval="0">
-    <select name="qty[56]"><option value="1">1</option></select>
+    <select name="qty[57]"><option value="1">1</option></select>
 </div>"#;
 
 fn public_client(server: &MockServer) -> FientaClient {
@@ -17,6 +17,7 @@ fn public_client(server: &MockServer) -> FientaClient {
         http: reqwest::Client::builder().no_proxy().build().unwrap(),
         event_url: format!("{}/club", server.uri()),
         ticket_id: 56,
+        annual_ticket_id: Some(57),
     }
 }
 
@@ -57,6 +58,19 @@ fn configured_checkout_requires_an_exact_event_url_and_positive_ids() {
 }
 
 #[tokio::test]
+async fn existing_ticket_is_not_implicitly_annual() {
+    for env in [
+        "FIENTA_EVENT_URL=https://fienta.com/ru/club\nFIENTA_TICKET_TYPE_ID=56",
+        "FIENTA_EVENT_URL=https://fienta.com/ru/club\nFIENTA_TICKET_TYPE_ID=56\nFIENTA_ANNUAL_TICKET_TYPE_ID=56",
+        "FIENTA_EVENT_URL=https://fienta.com/ru/club\nFIENTA_TICKET_TYPE_ID=56\nFIENTA_ANNUAL_TICKET_TYPE_ID=invalid",
+    ] {
+        let client = FientaClient::from_env(&MemberEnv::from_map(parse_env_content(env))).unwrap();
+        assert!(!client.plan_available().await.unwrap());
+        assert!(client.checkout_url("").await.is_err());
+    }
+}
+
+#[tokio::test]
 async fn public_status_is_shared_but_each_checkout_rechecks_the_ticket_without_sending_email() {
     let server = MockServer::start().await;
     ticket_page(TICKET).expect(3).mount(&server).await;
@@ -70,13 +84,13 @@ async fn public_status_is_shared_but_each_checkout_rechecks_the_ticket_without_s
     assert_eq!(
         access.checkout(buyer, true).await.unwrap(),
         format!(
-            "{}/club?ticket=56&step=payment&email=member%2Btest%40example.org",
+            "{}/club?ticket=57&step=payment&email=member%2Btest%40example.org",
             server.uri()
         )
     );
     assert_eq!(
         access.checkout("", false).await.unwrap(),
-        format!("{}/club?ticket=56&step=contacts", server.uri())
+        format!("{}/club?ticket=57&step=contacts", server.uri())
     );
     for request in server.received_requests().await.unwrap() {
         assert!(request.url.query().is_none());
@@ -90,8 +104,8 @@ async fn ambiguous_mispriced_or_restricted_tickets_are_unavailable() {
     let client = public_client(&server);
     for html in [
         TICKET.repeat(2),
-        TICKET.replace("56", "561"),
-        TICKET.replace("20.00", "20.01"),
+        TICKET.replace("57", "571"),
+        TICKET.replace("45.00", "45.01"),
         TICKET.replace('€', "$"),
         TICKET.replace("price-qty=\"1\"", "price-qty=\"2\""),
         TICKET.replace("not-on-sale=\"0\"", "not-on-sale=\"1\""),
@@ -137,7 +151,7 @@ async fn errors_are_retried_and_a_cached_plan_cannot_authorize_a_changed_price()
         let _available = ticket_page(TICKET).mount_as_scoped(&server).await;
         assert!(access.plan_available().await.unwrap());
     }
-    ticket_page(&TICKET.replace("20.00", "45.00"))
+    ticket_page(&TICKET.replace("45.00", "20.00"))
         .mount(&server)
         .await;
     assert_eq!(
@@ -156,6 +170,7 @@ async fn organizer_api_fetches_tickets_orders_and_enforces_renewal_window() {
         api_key: "test-api-key".into(),
         event_id,
         ticket_id,
+        annual_ticket_id: Some(57),
         api_origin: server.uri(),
     };
     let client = api_client(37, 56);
@@ -191,7 +206,7 @@ async fn organizer_api_fetches_tickets_orders_and_enforces_renewal_window() {
             .respond_with(ResponseTemplate::new(200).set_body_json(json!({
                 "success": {"code": 200},
                 "data": [{
-                    "id": 56, "event_id": 37, "currency": "EUR", "price": "20.00",
+                    "id": 57, "event_id": 37, "currency": "EUR", "price": "45.00",
                     "is_donation": 0, "ticket_limit": 100, "tickets_sold": 1, "tickets_pending": 0,
                     "is_hidden": false, "visible_code": null,
                     "visible_start_utc": null, "visible_end_utc": null
@@ -225,6 +240,13 @@ async fn organizer_api_fetches_tickets_orders_and_enforces_renewal_window() {
                         "payment": {"currency": "EUR", "total": 2000}, "refunded_amount": 0,
                         "tickets": [{"price": 2000, "rows": [{"ticket_type": {"id": 56, "qty": 1}}]}],
                         "buyer": {"email": "soon@example.org"}, "completed_at": expiring_iso
+                    },
+                    {
+                        "id": 4, "status": "COMPLETED", "event_id": 37, "event": {"id": 37},
+                        "payment_source": "fienta", "currency": "EUR", "amount": "45.00",
+                        "payment": {"currency": "EUR", "total": 4500}, "refunded_amount": 0,
+                        "tickets": [{"price": 4500, "rows": [{"ticket_type": {"id": 57, "qty": 1}}]}],
+                        "buyer": {"email": "annual@example.org"}, "completed_at": recent_iso
                     }
                 ]
             })))
@@ -251,8 +273,12 @@ async fn organizer_api_fetches_tickets_orders_and_enforces_renewal_window() {
             "expired"
         );
         assert!(access.subscription("soon@example.org").unwrap().can_renew);
+        assert!(
+            access.subscription("annual@example.org").unwrap().period_end
+                > active.subscription.as_ref().unwrap().period_end
+        );
         let url = access.checkout("expired@example.org", true).await.unwrap();
-        assert!(url.contains("ticket=56") && url.contains("email=expired%40example.org"));
+        assert!(url.contains("ticket=57") && url.contains("email=expired%40example.org"));
         assert!(client.checkout_url("bad-email").await.is_err());
         assert!(client
             .checkout_url("")
@@ -373,7 +399,7 @@ async fn organizer_api_fetches_tickets_orders_and_enforces_renewal_window() {
             .mount_as_scoped(&server)
             .await;
         let base_ticket = json!({
-            "id": 56, "event_id": 37, "currency": "EUR", "price": "20.00",
+            "id": 57, "event_id": 37, "currency": "EUR", "price": "45.00",
             "is_donation": 0, "ticket_limit": 10, "tickets_sold": 0, "tickets_pending": 0,
             "is_hidden": false, "visible_code": null,
             "visible_start_utc": null, "visible_end_utc": null

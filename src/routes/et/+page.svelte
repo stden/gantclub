@@ -2,6 +2,7 @@
   import { ArrowRight, ArrowUpRight, MapPin } from '@lucide/svelte';
   import Breadcrumbs from '../../lib/components/Breadcrumbs.svelte';
   import PageMeta from '../../lib/components/PageMeta.svelte';
+  import { clubPlan } from '../../lib/membership';
   import {
     eventPath,
     formatTicketPrice,
@@ -64,6 +65,7 @@
       GANT Club on Stanislav Kruzi asutatud venekeelne arutelu- ja kultuuriklubi Tallinnas.
       Kammerlikud õhtused kohtumised kultuurist, suhetest, kolimisest, finantsturvalisusest ning tehisintellektist tööturul.
     </p>
+    <p><a class="text-link" href="/account/">Aastane liikmekaart — {clubPlan.amount / 100} € kõigi klubi ürituste, sealhulgas pidude eest.</a></p>
     <div class="page-links">
       <a class="button button-primary" href={sitePages.events}>Kogu kava (RU) <ArrowRight size={17} aria-hidden="true" /></a>
       <a class="text-link" href={telegramUrl} target="_blank" rel="noopener noreferrer">

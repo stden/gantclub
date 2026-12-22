@@ -66,7 +66,7 @@ def test_public_application_and_personal_code(member_page, base_url):
     page, _, posts = member_page
     page.goto(f"{base_url}/account/")
     expect(page.locator("h1")).to_have_text("Заявка на участие в GANT Club")
-    expect(page.locator(".member-price")).to_contain_text("20 € на полгода")
+    expect(page.locator(".member-price")).to_contain_text("45 € за год")
     expect(page.locator(".member-billing")).to_contain_text("Приоритетная посадка")
     send = page.get_by_role("button", name="Отправить", exact=True)
     expect(send).to_be_enabled()

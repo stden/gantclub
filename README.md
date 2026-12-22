@@ -83,4 +83,4 @@ The `/api/mcp` endpoint implements Streamable HTTP (JSON-RPC 2.0):
 
 ## Club Members
 
-The [application form and member dashboard](https://gantclub.ee/account/) run through the `gantclub-admin` service API. Applications appear in the «Анкеты» section of the editor. [Sign-in, email, and Fienta setup](docs/membership.md) documents the transition from personal application codes to verified accounts and membership card payments (20 € for 6 months, priority seating). Renewal is manual. [Step-by-step Google (Gmail) login setup guide](docs/google-login.md).
+The [application form and member dashboard](https://gantclub.ee/account/) run through the `gantclub-admin` service API. Applications appear in the «Анкеты» section of the editor. [Sign-in, email, and Fienta setup](docs/membership.md) documents the transition from personal application codes to verified accounts and membership card payments (45 € for 12 months, all club events including parties). Renewal is manual. [Step-by-step Google (Gmail) login setup guide](docs/google-login.md).

@@ -2,6 +2,7 @@
   import { ArrowRight, ArrowUpRight, MapPin } from '@lucide/svelte';
   import Breadcrumbs from '../../lib/components/Breadcrumbs.svelte';
   import PageMeta from '../../lib/components/PageMeta.svelte';
+  import { clubPlan } from '../../lib/membership';
   import {
     eventPath,
     formatTicketPrice,
@@ -64,6 +65,7 @@
       GANT Club is a Russian-speaking evening discussion and cultural club in Tallinn, Estonia, founded by Stanislav Kruz.
       Intimate conversations about culture, relationships, relocation, financial safety, and AI in modern careers.
     </p>
+    <p><a class="text-link" href="/account/">Annual membership — {clubPlan.amount / 100} € for all club events, including parties.</a></p>
     <div class="page-links">
       <a class="button button-primary" href={sitePages.events}>Full Schedule (RU) <ArrowRight size={17} aria-hidden="true" /></a>
       <a class="text-link" href={telegramUrl} target="_blank" rel="noopener noreferrer">

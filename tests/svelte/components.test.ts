@@ -213,7 +213,7 @@ test('About page renders club philosophy, dialogue principles, and 15 discussion
   assert.ok(body.includes('Культура, вкус и личные истории'));
   assert.ok(body.includes('href="/news/discussion-ideas/"'));
   assert.ok(body.includes('href="https://t.me/GantClub"'));
-  assert.ok(body.includes('20 € за полгода'));
+  assert.ok(body.includes('45 € за 12 месяцев'));
   assert.ok(body.includes('приоритетная посадка'));
   assert.ok(body.includes('Станислав Круз — CEO и главный организатор'));
   assert.ok(body.includes('Разработка и техническая поддержка'));
