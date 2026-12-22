@@ -275,8 +275,15 @@ export function formatTicketPrice(offer: TicketOffer) {
   return priceFormatter.format(offer.price);
 }
 
-export function getVenueLabel(event: ClubEvent) {
-  return [event.venue?.name, event.venue?.streetAddress, 'Таллинн'].filter(Boolean).join(', ');
+export function getVenueLabel(event: ClubEvent, locale: Locale = 'ru') {
+  const city = { ru: 'Таллинн', en: 'Tallinn', et: 'Tallinn' }[locale];
+  return [event.venue?.name, event.venue?.streetAddress, city].filter(Boolean).join(', ');
+}
+
+export function buildGoogleMapsUrl(venue?: EventVenue): string | undefined {
+  if (!venue?.streetAddress?.trim()) return undefined;
+  const query = [venue.name, venue.streetAddress, 'Tallinn', 'Estonia'].filter(Boolean).join(', ');
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
 }
 
 export function getVenueKey(venue?: EventVenue): string | undefined {

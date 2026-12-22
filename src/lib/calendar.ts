@@ -1,4 +1,4 @@
-import { eventPath, getVenueLabel, type ClubEvent } from './events.ts';
+import { eventPath, eventTimezone, getEventStatus, getVenueLabel, type ClubEvent, type Locale } from './events.ts';
 
 const SITE_ORIGIN = 'https://gantclub.ee';
 const DEFAULT_DURATION_MS = 2 * 60 * 60 * 1000;
@@ -65,7 +65,7 @@ export function buildEventIcsDataUri(event: ClubEvent): string {
   return `data:text/calendar;charset=utf-8,${encodeURIComponent(buildEventIcs(event))}`;
 }
 
-export function buildGoogleCalendarUrl(event: ClubEvent): string {
+export function buildGoogleCalendarUrl(event: ClubEvent, locale: Locale = 'ru'): string {
   const { startUtc, endUtc } = resolveCalendarRange(event);
   const url = `${SITE_ORIGIN}${eventPath(event.slug)}`;
   const params = new URLSearchParams({
@@ -73,7 +73,15 @@ export function buildGoogleCalendarUrl(event: ClubEvent): string {
     text: event.title,
     dates: `${startUtc}/${endUtc}`,
     details: `${event.description}\n\n${url}`,
-    location: getVenueLabel(event),
+    location: getVenueLabel(event, locale),
+    ctz: eventTimezone,
   });
   return `https://calendar.google.com/calendar/render?${params.toString()}`;
+}
+
+/** Do not offer a calendar entry for dates which are no longer active. */
+export function getEventCalendarUrl(event: ClubEvent, now: Date, locale: Locale = 'ru'): string | undefined {
+  const status = getEventStatus(event, now);
+  if (status === 'completed' || status === 'cancelled' || status === 'postponed') return undefined;
+  return buildGoogleCalendarUrl(event, locale);
 }

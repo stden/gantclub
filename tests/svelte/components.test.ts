@@ -252,3 +252,23 @@ test('inline SVG icons and AboutPage structured data render cleanly without dyna
     ['Organization', 'BreadcrumbList', 'FAQPage'],
   );
 });
+
+test('event card exposes native links and leaves unavailable metadata as plain text', () => {
+  const now = new Date('2027-01-10T10:00:00+02:00');
+  const body = render(EventCard, { props: { event: sampleEvent, now } }).body;
+  assert.match(body, /<a[^>]+data-event-meta="calendar"[^>]+href="https:\/\/calendar\.google\.com\/calendar\/render\?/);
+  assert.match(body, /<a[^>]+data-event-meta="map"[^>]+href="https:\/\/www\.google\.com\/maps\/search\/\?/);
+  assert.ok(body.includes('aria-label="18:30–20:30: Добавить в Google Календарь"'));
+  assert.ok(body.includes('aria-label="Кафе-галерея, Telliskivi 60, Таллинн: Открыть в Google Maps"'));
+
+  const compact = render(EventCard, { props: { event: sampleEvent, now, variant: 'compact' } }).body;
+  assert.ok(compact.includes('data-event-meta="calendar"'));
+  assert.ok(compact.includes('data-event-meta="map"'));
+
+  const unavailable = render(EventCard, {
+    props: { event: { ...sampleEvent, status: 'postponed', venue: undefined }, now },
+  }).body;
+  assert.doesNotMatch(unavailable, /data-event-meta="(?:calendar|map)"/);
+  assert.ok(unavailable.includes('18:30–20:30'));
+  assert.ok(unavailable.includes('Таллинн'));
+});

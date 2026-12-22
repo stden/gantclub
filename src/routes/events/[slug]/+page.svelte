@@ -2,9 +2,10 @@
   import { ArrowRight, ArrowUpRight, CalendarPlus, MapPin } from '@lucide/svelte';
   import Breadcrumbs from '../../../lib/components/Breadcrumbs.svelte';
   import EventCard from '../../../lib/components/EventCard.svelte';
+  import EventMetaLink from '../../../lib/components/EventMetaLink.svelte';
   import PageMeta from '../../../lib/components/PageMeta.svelte';
-  import { buildEventIcsDataUri, buildGoogleCalendarUrl } from '../../../lib/calendar';
-  import { eventPath, formatEventDate, formatEventTime, formatTicketPrice, getEventStatus, getSchedule, getTicketOffer, getVenueKey, getVenueLabel, telegramUrl, type ClubEvent } from '../../../lib/events';
+  import { buildEventIcsDataUri, getEventCalendarUrl } from '../../../lib/calendar';
+  import { buildGoogleMapsUrl, eventPath, formatEventDate, formatEventTime, formatTicketPrice, getEventStatus, getSchedule, getTicketOffer, getVenueKey, getVenueLabel, telegramUrl, type ClubEvent } from '../../../lib/events';
   import { languageNames, statusLabels } from '../../../lib/event-labels';
   import { breadcrumbsSchema, buildEventPageTitle, buildTicketUrl, eventSchema, sitePages } from '../../../lib/site';
   import { getSiteClock } from '../../../lib/site-clock';
@@ -20,12 +21,8 @@
   let venueKey = $derived(getVenueKey(event.venue));
   let clubMapHref = $derived(venueKey ? `/#venue-${encodeURIComponent(venueKey)}` : '/#venues');
   let icsHref = $derived(buildEventIcsDataUri(event));
-  let googleCalHref = $derived(buildGoogleCalendarUrl(event));
-  let mapQueryUrl = $derived(
-    event.venue?.streetAddress
-      ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${event.venue.name ? `${event.venue.name}, ` : ''}${event.venue.streetAddress}, Tallinn, Estonia`)}`
-      : undefined,
-  );
+  let googleCalHref = $derived(getEventCalendarUrl(event, now()));
+  let mapQueryUrl = $derived(buildGoogleMapsUrl(event.venue));
   let breadcrumbs = $derived([
     { name: 'Главная', path: sitePages.home },
     { name: 'Афиша', path: sitePages.events },
@@ -119,12 +116,12 @@
       <dl class="detail-list">
         <div>
           <dt>{status === 'postponed' ? 'Изначальная дата' : 'Дата и время'}</dt>
-          <dd><time datetime={event.startDate}>{formatEventDate(event, true)}</time> · {formatEventTime(event)}</dd>
+          <dd><time datetime={event.startDate}><EventMetaLink href={googleCalHref} text={`${formatEventDate(event, true)} · ${formatEventTime(event)}`} kind="calendar" /></time></dd>
         </div>
         <div>
           <dt>Место</dt>
           <dd>
-            {getVenueLabel(event)}{#if !event.venue?.streetAddress && (offer || event.registrationUrl)}&#32;· адрес уточняйте у организатора{/if}
+            <EventMetaLink href={mapQueryUrl} text={getVenueLabel(event)} kind="map" />{#if !event.venue?.streetAddress && (offer || event.registrationUrl)}&#32;· адрес уточняйте у организатора{/if}
             {#if event.venue?.streetAddress}
               <div class="venue-inline-links">
                 <a class="text-link" href={clubMapHref}>
@@ -186,7 +183,7 @@
           {/if}
         </div>
       {/if}
-      {#if !archived && status !== 'cancelled'}
+      {#if googleCalHref}
         <div class="event-calendar-links">
           <a class="text-link" href={icsHref} download={`${event.slug}.ics`}>
             <CalendarPlus size={16} aria-hidden="true" /> Добавить в календарь (.ics)

@@ -226,7 +226,7 @@
   font-weight: 500;
 }
 
-.hero-ticket__meta span {
+.hero-ticket__meta > :is(span, .event-meta-link) {
   display: inline-flex;
   align-items: center;
   gap: 7px;

@@ -457,7 +457,20 @@ section[id], footer[id] { scroll-margin-block-start: 18px; }
 .faq-item summary:hover { color: var(--blue); }
 .faq-item p { padding-block: 0 14px; color: var(--muted); font-size: 14px; line-height: 1.62; max-inline-size: 68ch; }
 .event-card-meta { display: flex; flex-wrap: wrap; gap: 6px 14px; color: var(--muted); font-size: 13px; }
-.event-card-meta span { display: inline-flex; align-items: start; gap: 5px; }
+.event-card-meta > :is(span, .event-meta-link) { display: inline-flex; align-items: start; gap: 5px; }
+.event-meta-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-block-size: 24px;
+  max-inline-size: 100%;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  overflow-wrap: anywhere;
+}
+.event-meta-link:hover { text-decoration-thickness: 2px; }
+.event-meta-link:focus-visible { outline-color: currentColor; }
 .event-card-meta svg { flex: 0 0 16px; }
 .featured .event-kicker, .featured .event-card-description, .featured .event-card-context, .featured .event-card-meta { color: #f0f3ff; }
 .event-card-action { grid-column: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }

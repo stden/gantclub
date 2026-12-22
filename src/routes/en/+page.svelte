@@ -2,7 +2,10 @@
   import { ArrowRight, ArrowUpRight, MapPin } from '@lucide/svelte';
   import Breadcrumbs from '../../lib/components/Breadcrumbs.svelte';
   import PageMeta from '../../lib/components/PageMeta.svelte';
+  import EventMetaLink from '../../lib/components/EventMetaLink.svelte';
+  import { getEventCalendarUrl } from '../../lib/calendar';
   import {
+    buildGoogleMapsUrl,
     eventPath,
     formatTicketPrice,
     getClubVenues,
@@ -101,11 +104,11 @@
           {@const offer = getTicketOffer(event, now())}
           <div>
             <dt>
-              {dateEn.format(Date.parse(event.startDate))} · {timeEn.format(Date.parse(event.startDate))}
+              <EventMetaLink href={getEventCalendarUrl(event, now(), 'en')} text={`${dateEn.format(Date.parse(event.startDate))} · ${timeEn.format(Date.parse(event.startDate))}`} kind="calendar" locale="en" />
             </dt>
             <dd>
               <strong><a class="text-link" href={eventPath(event.slug)} lang="ru">{event.title}</a></strong>
-              <div>{getVenueLabel(event)}</div>
+              <div><EventMetaLink href={buildGoogleMapsUrl(event.venue)} text={getVenueLabel(event, 'en')} kind="map" locale="en" /></div>
               <div class="page-links">
                 {#if offer}
                   <a

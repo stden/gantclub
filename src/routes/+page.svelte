@@ -1,10 +1,13 @@
 <script lang="ts">
   import { ArrowDown, ArrowRight, ArrowUpRight, Calendar, MapPin } from '@lucide/svelte';
   import EventCard from '../lib/components/EventCard.svelte';
+  import EventMetaLink from '../lib/components/EventMetaLink.svelte';
+  import { getEventCalendarUrl } from '../lib/calendar';
   import PageMeta from '../lib/components/PageMeta.svelte';
   import UpcomingEmpty from '../lib/components/UpcomingEmpty.svelte';
   import VenuesMap from '../lib/components/VenuesMap.svelte';
   import {
+    buildGoogleMapsUrl,
     eventPath,
     formatTicketPrice,
     getClubVenues,
@@ -108,8 +111,12 @@
           <p class="hero-ticket__kicker">Ближайшая встреча</p>
           <h2 class="hero-ticket__title"><a href={eventPath(featured.slug)}>{featured.title}</a></h2>
           <div class="hero-ticket__meta">
-            <span><Calendar size={16} aria-hidden="true" /> {featuredDate.day} {featuredDate.month} · {featured.startDate.slice(11, 16)}</span>
-            <span><MapPin size={16} aria-hidden="true" /> {featuredVenue}</span>
+            <EventMetaLink href={getEventCalendarUrl(featured, now())} text={`${featuredDate.day} ${featuredDate.month} · ${featured.startDate.slice(11, 16)}`} kind="calendar">
+              <Calendar size={16} aria-hidden="true" />
+            </EventMetaLink>
+            <EventMetaLink href={buildGoogleMapsUrl(featured.venue)} text={featuredVenue} kind="map">
+              <MapPin size={16} aria-hidden="true" />
+            </EventMetaLink>
           </div>
         </div>
         <div class="hero-ticket__cta">

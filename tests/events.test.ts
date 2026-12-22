@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { loadSiteCatalog } from '../server/db.ts';
 import {
+  buildGoogleMapsUrl,
   eventPath,
   formatEventDate,
   formatEventTime,
@@ -20,7 +21,7 @@ import {
   validateEvents,
   type ClubEvent,
 } from '../src/lib/events.ts';
-import { buildEventIcs, buildEventIcsDataUri, buildGoogleCalendarUrl } from '../src/lib/calendar.ts';
+import { buildEventIcs, buildEventIcsDataUri, buildGoogleCalendarUrl, getEventCalendarUrl } from '../src/lib/calendar.ts';
 import { languageNames, statusLabels } from '../src/lib/event-labels.ts';
 import { getSiteClock, setSiteClock } from '../src/lib/site-clock.ts';
 import { resolveTestDatabaseUrl } from './pg-test-helper.ts';
@@ -315,4 +316,40 @@ test('Tallinn DST transitions, leap years, calendar days, and Russian date label
     const ev: ClubEvent = { ...summerEvent, startDate: `${day}T18:00:00+02:00`, endDate: undefined };
     assert.ok(formatEventDate(ev, true).startsWith(`${label}, `));
   }
+});
+
+test('event metadata opens the exact map and a Tallinn calendar template for overnight events', () => {
+  const party = events.find((event) => event.slug === 'christmas-party')!;
+  const before = new Date('2026-12-22T12:00:00Z');
+  const calendar = new URL(getEventCalendarUrl(party, before)!);
+  assert.equal(calendar.origin, 'https://calendar.google.com');
+  assert.equal(calendar.searchParams.get('action'), 'TEMPLATE');
+  assert.equal(calendar.searchParams.get('text'), party.title);
+  assert.equal(calendar.searchParams.get('dates'), '20261223T170000Z/20261224T000000Z');
+  assert.equal(calendar.searchParams.get('ctz'), 'Europe/Tallinn');
+  assert.equal(calendar.searchParams.get('location'), 'IMO Lounge, Lootsi 6, Таллинн');
+  assert.ok(calendar.searchParams.get('details')?.endsWith('https://gantclub.ee/events/christmas-party/'));
+
+  for (const locale of ['en', 'et'] as const) {
+    assert.equal(getVenueLabel(party, locale), 'IMO Lounge, Lootsi 6, Tallinn');
+    assert.equal(new URL(getEventCalendarUrl(party, before, locale)!).searchParams.get('location'), 'IMO Lounge, Lootsi 6, Tallinn');
+  }
+
+  const map = new URL(buildGoogleMapsUrl(party.venue)!);
+  assert.equal(map.origin, 'https://www.google.com');
+  assert.equal(map.pathname, '/maps/search/');
+  assert.equal(map.searchParams.get('api'), '1');
+  assert.equal(map.searchParams.get('query'), 'IMO Lounge, Lootsi 6, Tallinn, Estonia');
+  assert.equal(new URL(buildGoogleMapsUrl({ streetAddress: 'Tondi 27' })!).searchParams.get('query'), 'Tondi 27, Tallinn, Estonia');
+  assert.equal(buildGoogleMapsUrl(undefined), undefined);
+  assert.equal(buildGoogleMapsUrl({ name: 'Unknown location' }), undefined);
+  assert.equal(buildGoogleMapsUrl({ streetAddress: '   ' }), undefined);
+
+  for (const status of ['cancelled', 'postponed', 'completed'] as const) {
+    assert.equal(getEventCalendarUrl({ ...party, status }, before), undefined);
+  }
+  assert.equal(getEventCalendarUrl(party, new Date('2026-12-24T00:00:00Z')), undefined);
+  assert.ok(getEventCalendarUrl(party, new Date('2026-12-23T23:59:59Z')));
+  assert.equal(new URL(buildGoogleCalendarUrl(summerEvent)).searchParams.get('dates'), '20260714T203000Z/20260714T211500Z');
+  assert.equal(new URL(buildGoogleCalendarUrl({ ...summerEvent, endDate: undefined })).searchParams.get('dates'), '20260714T203000Z/20260714T223000Z');
 });

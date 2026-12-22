@@ -1,5 +1,7 @@
 <script lang="ts">
-  import { eventPath, formatEventTime, formatTicketPrice, getEventDateParts, getTicketOffer, getVenueLabel, getEventStatus, type ClubEvent } from '../events';
+  import EventMetaLink from './EventMetaLink.svelte';
+  import { getEventCalendarUrl } from '../calendar';
+  import { buildGoogleMapsUrl, eventPath, formatEventTime, formatTicketPrice, getEventDateParts, getTicketOffer, getVenueLabel, getEventStatus, type ClubEvent } from '../events';
   import { languageNames, statusLabels } from '../event-labels';
   import { buildTicketUrl } from '../site';
 
@@ -12,6 +14,8 @@
   let date = $derived(getEventDateParts(event));
   let offer = $derived(getTicketOffer(event, now));
   let status = $derived(getEventStatus(event, now));
+  let calendarHref = $derived(getEventCalendarUrl(event, now));
+  let mapsHref = $derived(buildGoogleMapsUrl(event.venue));
 </script>
 
 {#snippet arrowUpRight()}
@@ -29,7 +33,7 @@
     <span class="event-card-day">{date.day}</span> <span>{date.month}</span>
     <span class="sr-only"> {date.year} года</span>
     {#if variant === 'compact' && status !== 'completed'}
-      <span class="event-card-time">{formatEventTime(event)}</span>
+      <span class="event-card-time"><EventMetaLink href={calendarHref} text={formatEventTime(event)} kind="calendar" /></span>
     {/if}
   </time>
   <div class="event-card-content">
@@ -41,8 +45,12 @@
     {#if variant !== 'compact'}
       <p class="event-card-description">{event.description}</p>
       <div class="event-card-meta">
-        <span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="M12 6v6h4" /></svg> {formatEventTime(event)}</span>
-        <span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" /><circle cx="12" cy="10" r="3" /></svg> {getVenueLabel(event)}</span>
+        <EventMetaLink href={calendarHref} text={formatEventTime(event)} kind="calendar">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="M12 6v6h4" /></svg>
+        </EventMetaLink>
+        <EventMetaLink href={mapsHref} text={getVenueLabel(event)} kind="map">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" /><circle cx="12" cy="10" r="3" /></svg>
+        </EventMetaLink>
       </div>
       {#if event.speakers?.length || event.languages?.length}
         <p class="event-card-context">
@@ -53,12 +61,10 @@
       {/if}
     {:else if event.venue?.streetAddress || event.speakers?.length}
       <p class="event-card-compact-meta">
-        {[
-          event.venue?.streetAddress ? getVenueLabel(event) : undefined,
-          event.speakers?.length ? event.speakers.map((speaker) => speaker.name).join(', ') : undefined,
-        ]
-          .filter(Boolean)
-          .join(' · ')}
+        {#if event.venue?.streetAddress}
+          <EventMetaLink href={mapsHref} text={getVenueLabel(event)} kind="map" />{event.speakers?.length ? ' · ' : ''}
+        {/if}
+        {event.speakers?.map((speaker) => speaker.name).join(', ')}
       </p>
     {/if}
   </div>
