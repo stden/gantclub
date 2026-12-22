@@ -379,6 +379,7 @@
           <button type="button" class="flow-btn" data-flow="member" aria-pressed="false"></button>
           <button type="button" class="flow-btn" data-flow="admin" aria-pressed="false"></button>
           <button type="button" class="flow-btn" data-flow="mcp" aria-pressed="false"></button>
+          <button type="button" class="flow-btn" data-flow="fienta" aria-pressed="false"></button>
           <button type="button" class="flow-btn" data-flow="build" aria-pressed="false"></button>
         </div>
         <span class="hint" id="hint-text">Click any node or press Esc to reset</span>
@@ -411,14 +412,15 @@
           <path class="edge" data-flows="member" d="M 342 227 L 388 251" marker-end="url(#arr)" />
           <path class="edge" data-flows="mcp" d="M 342 248 L 388 305" marker-end="url(#arr)" />
 
-          <path class="edge" data-flows="admin" d="M 666 197 C 696 197, 698 152, 728 152" marker-end="url(#arr)" />
+          <path class="edge" data-flows="admin,fienta" d="M 666 197 C 696 197, 698 152, 728 152" marker-end="url(#arr)" />
           <path class="edge" data-flows="member" d="M 666 242 C 698 242, 698 168, 728 168" marker-end="url(#arr)" />
           <path class="edge" data-flows="member" d="M 666 252 L 728 247" marker-end="url(#arr)" />
           <path class="edge" data-flows="member" d="M 666 264 C 696 264, 698 329, 728 329" marker-end="url(#arr)" />
+          <path class="edge edge-build" data-flows="fienta" d="M 728 314 C 700 314, 704 206, 666 206" marker-end="url(#arr)" />
           <path class="edge" data-flows="mcp" d="M 666 305 L 694 305 Q 702 305 702 295 L 702 190 Q 702 182 710 182 L 728 182" marker-end="url(#arr)" />
 
-          <path class="edge edge-build" data-flows="build" d="M 832 132 L 832 86" marker-end="url(#arr)" />
-          <path class="edge edge-build" data-flows="build" d="M 664 55 L 608 55" marker-end="url(#arr)" />
+          <path class="edge edge-build" data-flows="build,fienta" d="M 832 132 L 832 86" marker-end="url(#arr)" />
+          <path class="edge edge-build" data-flows="build,fienta" d="M 664 55 L 608 55" marker-end="url(#arr)" />
 
           <!-- Edge Labels -->
           <text id="lbl-static" x="326" y="46" text-anchor="middle" font-size="11.5" fill="var(--muted)">/* · feeds</text>
@@ -447,20 +449,20 @@
           </g>
 
           <!-- Top Static & Build-Time Nodes -->
-          <g class="node" tabindex="0" role="button" data-node="static" data-flows="static,build">
+          <g class="node" tabindex="0" role="button" data-node="static" data-flows="static,build,fienta">
             <rect x="378" y="24" width="230" height="62" rx="10" class="box" />
             <text id="t-static" x="493" y="51" text-anchor="middle" font-size="13.5" font-weight="700" fill="var(--fg)"></text>
             <text id="s-static" x="493" y="70" text-anchor="middle" font-size="11.5" fill="var(--muted)"></text>
           </g>
 
-          <g class="node" tabindex="0" role="button" data-node="ssg" data-flows="build">
+          <g class="node" tabindex="0" role="button" data-node="ssg" data-flows="build,fienta">
             <rect x="664" y="24" width="272" height="62" rx="10" class="box box-dashed" />
             <text id="t-ssg" x="800" y="51" text-anchor="middle" font-size="13.5" font-weight="700" fill="var(--fg)"></text>
             <text id="s-ssg" x="800" y="70" text-anchor="middle" font-size="11.5" fill="var(--muted)"></text>
           </g>
 
           <!-- Rust Server Internal Modules -->
-          <g class="node" tabindex="0" role="button" data-node="admin" data-flows="admin">
+          <g class="node" tabindex="0" role="button" data-node="admin" data-flows="admin,fienta">
             <rect x="388" y="174" width="278" height="46" rx="8" class="box" />
             <text id="t-admin" x="402" y="202" font-size="13" font-weight="700" fill="var(--fg)"></text>
             <text x="652" y="202" text-anchor="end" font-size="11" fill="var(--muted)" class="mono">/admin/ · /api/admin/*</text>
@@ -478,13 +480,13 @@
             <text x="652" y="310" text-anchor="end" font-size="11" fill="var(--muted)" class="mono">/api/mcp · .well-known</text>
           </g>
 
-          <g class="node" tabindex="0" role="button" data-node="core" data-flows="admin,member,mcp">
+          <g class="node" tabindex="0" role="button" data-node="core" data-flows="admin,member,mcp,fienta">
             <rect x="388" y="336" width="278" height="26" rx="6" class="box" />
-            <text x="527" y="353" text-anchor="middle" font-size="11.5" fill="var(--muted)" class="mono">Axum · Tokio · dara-* · sqlx · rustls</text>
+            <text x="527" y="353" text-anchor="middle" font-size="11.5" fill="var(--muted)" class="mono">Axum · Tokio · dara-* · fienta_sync · sqlx</text>
           </g>
 
           <!-- Data & External Services -->
-          <g class="node" tabindex="0" role="button" data-node="pg" data-flows="admin,member,mcp,build">
+          <g class="node" tabindex="0" role="button" data-node="pg" data-flows="admin,member,mcp,build,fienta">
             <rect x="728" y="132" width="208" height="66" rx="10" class="box" />
             <text id="t-pg" x="832" y="161" text-anchor="middle" font-size="13.5" font-weight="700" fill="var(--fg)"></text>
             <text id="s-pg" x="832" y="181" text-anchor="middle" font-size="11.5" fill="var(--muted)"></text>
@@ -496,7 +498,7 @@
             <text id="s-oauth" x="832" y="263" text-anchor="middle" font-size="11.5" fill="var(--muted)"></text>
           </g>
 
-          <g class="node" tabindex="0" role="button" data-node="smtp" data-flows="member">
+          <g class="node" tabindex="0" role="button" data-node="smtp" data-flows="member,fienta">
             <rect x="728" y="296" width="208" height="66" rx="10" class="box" />
             <text id="t-smtp" x="832" y="325" text-anchor="middle" font-size="13.5" font-weight="700" fill="var(--fg)"></text>
             <text id="s-smtp" x="832" y="345" text-anchor="middle" font-size="11.5" fill="var(--muted)"></text>
@@ -547,6 +549,7 @@
           member: "Gmail / Members",
           admin: "Admin",
           mcp: "MCP",
+          fienta: "Fienta Sync (15m)",
           build: "Build (SSG)"
         },
         nodes: {
@@ -560,7 +563,7 @@
           mcp: { t: "MCP API" },
           pg: { t: "PostgreSQL", s: "events · articles · OTP" },
           oauth: { t: "OAuth / OIDC", s: "Google PKCE · FB · TG" },
-          smtp: { t: "SMTP & Fienta", s: "lettre · order sync API" }
+          smtp: { t: "SMTP & Fienta", s: "lettre · Fienta sync (15m)" }
         },
         flowInfo: {
           all: {
@@ -587,6 +590,11 @@
             title: "Model Context Protocol (MCP) Server",
             desc: "Streamable HTTP JSON-RPC 2.0 endpoint for AI agents and editors. Read tools and resources are public; write tools and draft articles require Bearer MCP_ADMIN_TOKEN.",
             chips: ["backend/src/mcp.rs", "dara-mcp-server", "/api/mcp", "/.well-known/mcp.json"]
+          },
+          fienta: {
+            title: "Automatic Fienta Event Sync (15 min)",
+            desc: "fienta_sync.rs polls Fienta Public Events API (RU/ET/EN) every 15 minutes (or manually via /api/admin/fienta-sync), skips VIP cards/donations, downloads WebP covers, writes to PostgreSQL, and triggers atomic SSG rebuild on changes.",
+            chips: ["backend/src/fienta_sync.rs", "FIENTA_ORGANIZER_ID=25435", "/api/admin/fienta-sync", "atomic-build.mjs"]
           },
           build: {
             title: "Build-Time Static Generation (SSG)",
@@ -652,8 +660,8 @@
           },
           smtp: {
             title: "SMTP & Fienta Integrations",
-            desc: "Sends 6-digit login/verification codes via lettre (TLS/STARTTLS) and verifies 20 € half-year club card orders via Fienta API / public page.",
-            chips: ["lettre", "TLS / STARTTLS", "reqwest", "scraper", "FIENTA_API_KEY"]
+            desc: "Sends 6-digit login/verification codes via lettre (TLS/STARTTLS), syncs public events every 15m via fienta_sync.rs, and verifies 20 € half-year club card orders.",
+            chips: ["lettre", "fienta_sync.rs", "FIENTA_ORGANIZER_ID", "reqwest", "scraper"]
           }
         }
       },
@@ -680,6 +688,7 @@
           member: "Gmail / Liikmed",
           admin: "Haldus",
           mcp: "MCP",
+          fienta: "Fienta sünk (15m)",
           build: "Ehitus (SSG)"
         },
         nodes: {
@@ -693,7 +702,7 @@
           mcp: { t: "MCP API" },
           pg: { t: "PostgreSQL", s: "üritused · artiklid · OTP" },
           oauth: { t: "OAuth / OIDC", s: "Google PKCE · FB · TG" },
-          smtp: { t: "SMTP ja Fienta", s: "lettre · tellimuste API" }
+          smtp: { t: "SMTP ja Fienta", s: "lettre · Fienta sünk (15m)" }
         },
         flowInfo: {
           all: {
@@ -720,6 +729,11 @@
             title: "MCP server (Model Context Protocol)",
             desc: "Streamable HTTP JSON-RPC 2.0 otspunkt AI-agentidele ja redaktoritele. Lugemistööriistad on avalikud; kirjutamine ja mustandid nõuavad Bearer MCP_ADMIN_TOKEN võtit.",
             chips: ["backend/src/mcp.rs", "dara-mcp-server", "/api/mcp", "/.well-known/mcp.json"]
+          },
+          fienta: {
+            title: "Automaatne Fienta sünkroniseerimine (15 min)",
+            desc: "fienta_sync.rs pärib Fienta avalikku API-d (RU/ET/EN) iga 15 minuti järel (või käsitsi /api/admin/fienta-sync), jätab VIP-kaardi ja annetused vahele, salvestab WebP-kaaned PostgreSQL-i ning käivitab uuesti ehitamise.",
+            chips: ["backend/src/fienta_sync.rs", "FIENTA_ORGANIZER_ID=25435", "/api/admin/fienta-sync", "atomic-build.mjs"]
           },
           build: {
             title: "Ehitusaegne staatiline genereerimine",
@@ -785,8 +799,8 @@
           },
           smtp: {
             title: "SMTP ja Fienta integratsioonid",
-            desc: "Saadab 6-kohalisi kinnituskoode lettre abil (TLS/STARTTLS) ja kontrollib 20 € poole aasta liikmekaardi tellimusi Fientas.",
-            chips: ["lettre", "TLS / STARTTLS", "reqwest", "scraper", "FIENTA_API_KEY"]
+            desc: "Saadab 6-kohalisi kinnituskoode lettre abil (TLS/STARTTLS), sünkroniseerib üritusi iga 15 min järel (fienta_sync.rs) ja kontrollib 20 € poole aasta liikmekaardi tellimusi.",
+            chips: ["lettre", "fienta_sync.rs", "FIENTA_ORGANIZER_ID", "reqwest", "scraper"]
           }
         }
       },
@@ -813,6 +827,7 @@
           member: "Gmail / Участники",
           admin: "Админка",
           mcp: "MCP",
+          fienta: "Синхр. Fienta (15м)",
           build: "Сборка (SSG)"
         },
         nodes: {
@@ -826,7 +841,7 @@
           mcp: { t: "MCP API" },
           pg: { t: "PostgreSQL", s: "события · статьи · OTP" },
           oauth: { t: "OAuth / OIDC", s: "Google PKCE · FB · TG" },
-          smtp: { t: "SMTP и Fienta", s: "lettre · API заказов" }
+          smtp: { t: "SMTP и Fienta", s: "lettre · синхр. Fienta (15м)" }
         },
         flowInfo: {
           all: {
@@ -853,6 +868,11 @@
             title: "MCP-сервер (Model Context Protocol)",
             desc: "Streamable HTTP JSON-RPC 2.0 для ИИ-агентов и редакторов. Чтение и ресурсы публичны; запись и черновики статей требуют Bearer MCP_ADMIN_TOKEN.",
             chips: ["backend/src/mcp.rs", "dara-mcp-server", "/api/mcp", "/.well-known/mcp.json"]
+          },
+          fienta: {
+            title: "Автосинхронизация событий с Fienta (15 мин)",
+            desc: "fienta_sync.rs опрашивает Fienta Public Events API (RU/ET/EN) каждые 15 минут (или вручную через /api/admin/fienta-sync), пропускает VIP-карту и donate, скачивает WebP-обложки, пишет в PostgreSQL и запускает атомарную пересборку.",
+            chips: ["backend/src/fienta_sync.rs", "FIENTA_ORGANIZER_ID=25435", "/api/admin/fienta-sync", "atomic-build.mjs"]
           },
           build: {
             title: "Статическая генерация при сборке (SSG)",
@@ -918,8 +938,8 @@
           },
           smtp: {
             title: "Интеграции SMTP и Fienta",
-            desc: "Отправка 6-значных кодов через lettre (TLS/STARTTLS) и сверка оплаты клубной карты 20 € через API Fienta / публичную страницу.",
-            chips: ["lettre", "TLS / STARTTLS", "reqwest", "scraper", "FIENTA_API_KEY"]
+            desc: "Отправка 6-значных кодов через lettre (TLS/STARTTLS), автосинхронизация событий каждые 15 мин (fienta_sync.rs) и сверка оплаты клубной карты 20 €.",
+            chips: ["lettre", "fienta_sync.rs", "FIENTA_ORGANIZER_ID", "reqwest", "scraper"]
           }
         }
       }

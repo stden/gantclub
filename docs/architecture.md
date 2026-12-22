@@ -25,6 +25,7 @@ flowchart TB
 
     subgraph RustServer["Rust Server: gantclub-backend (Axum + Tokio + dara, 127.0.0.1:3842)"]
         Admin["Admin UI and API (/admin/, /api/admin/*)"]
+        FientaSync["Fienta Auto-Sync (15m, /api/admin/fienta-sync)"]
         Members["Members, OAuth and Billing (/api/member/*)"]
         MCP["MCP API (/api/mcp, /.well-known/mcp.json)"]
         Core["Shared Rust Core (dara-* crates, sqlx, rustls)"]
@@ -48,10 +49,12 @@ flowchart TB
     Caddy -->|"/api/mcp, /.well-known/mcp.json"| MCP
 
     Admin --> Core
+    FientaSync --> Core
     Members --> Core
     MCP --> Core
 
     Core --> PG
+    Fienta -.->|"Public Events API (RU/ET/EN)"| FientaSync
     Members --> OAuth
     Members --> SMTP
     Members --> Fienta
@@ -70,6 +73,7 @@ flowchart TB
 | **Admin UI & API** | `backend/src/admin_http.rs`, `backend/src/auth.rs`, `backend/src/announcement.rs` | Serves `/admin/` and `/api/admin/*`, scrypt password authentication, rate-limited login, announcement parsing, event image uploads, member list review | `axum`, `scrypt`, `subtle`, `hmac`, `dara-rate-limit`, `dara-sanitize` |
 | **Members, OAuth & Billing** | `backend/src/member/http.rs`, `oauth.rs`, `email.rs`, `fienta.rs`, `availability.rs`, `store.rs`, `access.rs` | Handles `/api/member/*`, OIDC + PKCE (`S256`) with JWKS verification, 6-digit SMTP OTP codes, Fienta card price/order verification, membership validity and renewal rules | `reqwest`, `jsonwebtoken`, `lettre`, `scraper`, `sha2`, `chrono-tz`, `dara-http-client` |
 | **MCP API** | `backend/src/mcp.rs` | Streamable HTTP JSON-RPC 2.0 endpoint at `/api/mcp` and discovery at `/.well-known/mcp.json`; public read tools, resources, and Bearer-protected write tools | `dara-mcp-server`, `serde_json` |
+| **Fienta Event Auto-Sync** | `backend/src/fienta_sync.rs` | Polls Fienta Public Events API (`RU`/`ET`/`EN`) every 15 min (and via `/api/admin/fienta-sync`), filters out VIP cards/donations, downloads WebP covers, writes to PostgreSQL, and triggers atomic SSG rebuild on change | `reqwest`, `scraper`, `chrono-tz`, `tokio`, `dara-http-client` |
 | **Content & Database Layer** | `backend/src/store.rs`, `backend/src/db.rs`, `backend/src/models.rs` | Typed catalog models, validation invariants, PostgreSQL persistence for events, articles, members, applications, sessions, and OTP codes | `sqlx` (`postgres`, `tls-rustls`), `serde`, `chrono`, `uuid` |
 | **Shared Libraries** | External [`dara`](https://github.com/stden/dara) workspace | Reusable config, service middleware, MCP server runtime, rate limiting, HTTP client, and sanitization helpers | `dara-config`, `dara-service`, `dara-mcp-server`, `dara-rate-limit`, `dara-http-client`, `dara-sanitize` |
 

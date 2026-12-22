@@ -81,6 +81,7 @@
   <path d="M 666 242 C 698 242, 698 168, 728 168" class="edge" marker-end="url(#arrow)" />
   <path d="M 666 252 L 728 247" class="edge" marker-end="url(#arrow)" />
   <path d="M 666 264 C 696 264, 698 329, 728 329" class="edge" marker-end="url(#arrow)" />
+  <path d="M 728 314 C 700 314, 704 206, 666 206" class="edge-build" marker-end="url(#arrow-build)" />
   <path d="M 666 305 L 694 305 Q 702 305 702 295 L 702 190 Q 702 182 710 182 L 728 182" class="edge" marker-end="url(#arrow)" />
 
   <path d="M 832 132 L 832 86" class="edge-build" marker-end="url(#arrow-build)" />
@@ -137,7 +138,7 @@
   <text x="652" y="310" text-anchor="end" class="t-mono">/api/mcp · .well-known</text>
 
   <rect x="388" y="336" width="278" height="26" rx="6" class="rust-core" />
-  <text x="527" y="353" text-anchor="middle" class="t-mono">Axum · Tokio · dara-* · sqlx · rustls</text>
+  <text x="527" y="353" text-anchor="middle" class="t-mono">Axum · Tokio · dara-* · fienta_sync · sqlx</text>
 
   <!-- Data & External -->
   <rect x="728" y="132" width="208" height="66" rx="10" class="panel" />
@@ -150,5 +151,5 @@
 
   <rect x="728" y="296" width="208" height="66" rx="10" class="panel" />
   <text x="832" y="325" text-anchor="middle" class="t-title">SMTP &amp; Fienta</text>
-  <text x="832" y="345" text-anchor="middle" class="t-muted">lettre · order sync API</text>
+  <text x="832" y="345" text-anchor="middle" class="t-muted">lettre · Fienta sync (15m)</text>
 </svg>

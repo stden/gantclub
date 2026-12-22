@@ -25,6 +25,7 @@ flowchart TB
 
     subgraph RustServer["Rusti server: gantclub-backend (Axum + Tokio + dara, 127.0.0.1:3842)"]
         Admin["Halduspaneel ja API (/admin/, /api/admin/*)"]
+        FientaSync["Fienta sünkroniseerimine (15m, /api/admin/fienta-sync)"]
         Members["Liikmed, OAuth ja maksed (/api/member/*)"]
         MCP["MCP API (/api/mcp, /.well-known/mcp.json)"]
         Core["Jagatud Rusti tuum (dara-* teegid, sqlx, rustls)"]
@@ -48,10 +49,12 @@ flowchart TB
     Caddy -->|"/api/mcp, /.well-known/mcp.json"| MCP
 
     Admin --> Core
+    FientaSync --> Core
     Members --> Core
     MCP --> Core
 
     Core --> PG
+    Fienta -.->|"avalik ürituste API (RU/ET/EN)"| FientaSync
     Members --> OAuth
     Members --> SMTP
     Members --> Fienta
@@ -70,6 +73,7 @@ flowchart TB
 | **Halduspaneel ja API** | `backend/src/admin_http.rs`, `backend/src/auth.rs`, `backend/src/announcement.rs` | Serveerib `/admin/` ja `/api/admin/*`, scrypt parooliautentimine, päringupiiranguga sisselogimine, teadaannete parsimine, ürituste piltide üleslaadimine, ankeetide ülevaade | `axum`, `scrypt`, `subtle`, `hmac`, `dara-rate-limit`, `dara-sanitize` |
 | **Liikmed, OAuth ja maksed** | `backend/src/member/http.rs`, `oauth.rs`, `email.rs`, `fienta.rs`, `availability.rs`, `store.rs`, `access.rs` | Käsitleb `/api/member/*`, OIDC + PKCE (`S256`) koos JWKS-kontrolliga, 6-kohalisi SMTP OTP koode, Fienta hinna/tellimuste kontrolli, liikmekaardi kehtivust ja pikendamisreegleid | `reqwest`, `jsonwebtoken`, `lettre`, `scraper`, `sha2`, `chrono-tz`, `dara-http-client` |
 | **MCP API** | `backend/src/mcp.rs` | Streamable HTTP JSON-RPC 2.0 otspunkt `/api/mcp` ja avastusdokument `/.well-known/mcp.json`; avalikud lugemistööriistad, ressursid ja Bearer-kaitsega kirjutamistööriistad | `dara-mcp-server`, `serde_json` |
+| **Fienta ürituste automaatne sünk** | `backend/src/fienta_sync.rs` | Pärib Fienta avalikku API-d (`RU`/`ET`/`EN`) iga 15 min järel (ja `/api/admin/fienta-sync` kaudu), jätab VIP-kaardi/annetused vahele, laadib WebP-kaaned, salvestab PostgreSQL-i ja käivitab muudatuste korral uuesti ehitamise | `reqwest`, `scraper`, `chrono-tz`, `tokio`, `dara-http-client` |
 | **Sisu ja andmebaasikiht** | `backend/src/store.rs`, `backend/src/db.rs`, `backend/src/models.rs` | Tüübitud kataloogimudelid, valideerimisreeglid, PostgreSQL-i püsiv salvestus ürituste, artiklite, liikmete, ankeetide, sessioonide ja OTP koodide jaoks | `sqlx` (`postgres`, `tls-rustls`), `serde`, `chrono`, `uuid` |
 | **Jagatud teegid** | Väline [`dara`](https://github.com/stden/dara) tööruum | Taaskasutatav konfiguratsioon, teenuse vahevara, MCP serveri käituskiht, päringupiirangud, HTTP klient ja puhastusutiliidid | `dara-config`, `dara-service`, `dara-mcp-server`, `dara-rate-limit`, `dara-http-client`, `dara-sanitize` |
 
