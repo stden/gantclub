@@ -4,6 +4,55 @@
 
 Website for the GantClub.ee discussion club in Tallinn. SvelteKit prerenders HTML for the homepage, event schedule, archive, news and articles, event detail pages, about page, and contacts at build time. The backend (admin panel, member accounts, and MCP API) is written in Rust (`backend/`) using shared libraries from [`dara`](https://github.com/stden/dara).
 
+## Architecture
+
+All live server-side execution runs in a single **Rust** binary (`gantclub-backend`, managed by `systemd`, listening on `127.0.0.1:3842`, `#![forbid(unsafe_code)]`). SvelteKit runs strictly at build time to emit static files served by Caddy — there is no Node.js runtime in production. See the [full architecture guide](docs/architecture.md).
+
+```mermaid
+flowchart TB
+    Browser["Browser (Visitors, Members, Admins)"]
+    MCPClient["AI Agents and MCP Clients"]
+
+    Caddy["Caddy Edge (TLS, HTTP/2-3, zstd/gzip)"]
+    Static["Static HTML in build/ (file_server, no Node.js runtime)"]
+
+    subgraph RustServer["Rust Server: gantclub-backend (Axum + Tokio + dara, 127.0.0.1:3842)"]
+        Admin["Admin UI and API (/admin/, /api/admin/*)"]
+        Members["Members, OAuth and Billing (/api/member/*)"]
+        MCP["MCP API (/api/mcp, /.well-known/mcp.json)"]
+        Core["Shared Rust Core (dara-* crates, sqlx, rustls)"]
+    end
+
+    PG["PostgreSQL (events, articles, members, sessions, OTP)"]
+    OAuth["OAuth / OIDC (Google Gmail PKCE S256, Facebook, Telegram)"]
+    SMTP["SMTP Server (lettre TLS/STARTTLS)"]
+    Fienta["Fienta (API and Checkout)"]
+
+    subgraph BuildTime["Build-Time Only (CI or Admin Rebuild)"]
+        SvelteKit["SvelteKit SSG (@sveltejs/adapter-static)"]
+    end
+
+    Browser --> Caddy
+    MCPClient --> Caddy
+
+    Caddy -->|"/*, /events/, /news/, /account/, feeds"| Static
+    Caddy -->|"/admin/*, /api/admin/*"| Admin
+    Caddy -->|"/api/member/*"| Members
+    Caddy -->|"/api/mcp, /.well-known/mcp.json"| MCP
+
+    Admin --> Core
+    Members --> Core
+    MCP --> Core
+
+    Core --> PG
+    Members --> OAuth
+    Members --> SMTP
+    Members --> Fienta
+
+    SvelteKit -.->|"read catalog at build time"| PG
+    SvelteKit -.->|"emit prerendered HTML/assets"| Static
+```
+
 ## Development
 
 Requires Node.js 22.18+ (22.x line) or 24+, plus Rust (stable toolchain) for the backend.

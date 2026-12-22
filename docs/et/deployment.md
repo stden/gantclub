@@ -2,7 +2,7 @@
 
 # GANT Clubi paigaldamine
 
-Ehitus loob iseseisva staatiliste failide puu. Lõpukaldkriipsuga lehed salvestatakse kataloogi sisse failina `index.html`. Caddy serveerib neid aadresse `file_server` abil. Olematute aadresside puhul säilitab Caddy staatuse 404 ja tagastab SvelteKiti adapteri loodud faili `404.html`.
+Ehitus loob iseseisva staatiliste failide puu. Lõpukaldkriipsuga lehed salvestatakse kataloogi sisse failina `index.html`. Caddy serveerib neid aadresse `file_server` abil. Olematute aadresside puhul säilitab Caddy staatuse 404 ja tagastab SvelteKiti adapteri loodud faili `404.html`. Vaata [100% Rusti serveri arhitektuuridiagrammi](architecture.md).
 
 ## Ehituse kontroll tootmisserveris
 

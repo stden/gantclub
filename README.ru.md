@@ -4,6 +4,55 @@
 
 Сайт дискуссионного клуба GantClub.ee в Таллинне. SvelteKit генерирует HTML главной страницы, афиши, архива, новостей и статей, страниц мероприятий, клуба и контактов при сборке. Backend (админка, кабинеты участников и MCP API) написан на Rust (`backend/`) с использованием общих библиотек [`dara`](https://github.com/stden/dara).
 
+## Архитектура
+
+Вся серверная часть работает в едином бинарнике на **Rust** (`gantclub-backend`, управляется через `systemd`, слушает `127.0.0.1:3842`, `#![forbid(unsafe_code)]`). SvelteKit запускается только при сборке и создаёт статические файлы для Caddy — в production нет Node.js runtime. Подробнее — в [описании архитектуры](docs/ru/architecture.md).
+
+```mermaid
+flowchart TB
+    Browser["Браузер (посетители, участники, админы)"]
+    MCPClient["ИИ-агенты и MCP-клиенты"]
+
+    Caddy["Caddy Edge (TLS, HTTP/2-3, zstd/gzip)"]
+    Static["Статический HTML в build/ (file_server, без Node.js runtime)"]
+
+    subgraph RustServer["Rust-сервер: gantclub-backend (Axum + Tokio + dara, 127.0.0.1:3842)"]
+        Admin["Админка и API (/admin/, /api/admin/*)"]
+        Members["Участники, OAuth и оплата (/api/member/*)"]
+        MCP["MCP API (/api/mcp, /.well-known/mcp.json)"]
+        Core["Общее ядро Rust (крейты dara-*, sqlx, rustls)"]
+    end
+
+    PG["PostgreSQL (события, статьи, участники, сессии, OTP)"]
+    OAuth["OAuth / OIDC (Google Gmail PKCE S256, Facebook, Telegram)"]
+    SMTP["SMTP-сервер (lettre TLS/STARTTLS)"]
+    Fienta["Fienta (API и оплата)"]
+
+    subgraph BuildTime["Только на этапе сборки (CI или пересборка из админки)"]
+        SvelteKit["SvelteKit SSG (@sveltejs/adapter-static)"]
+    end
+
+    Browser --> Caddy
+    MCPClient --> Caddy
+
+    Caddy -->|"/*, /events/, /news/, /account/, фиды"| Static
+    Caddy -->|"/admin/*, /api/admin/*"| Admin
+    Caddy -->|"/api/member/*"| Members
+    Caddy -->|"/api/mcp, /.well-known/mcp.json"| MCP
+
+    Admin --> Core
+    Members --> Core
+    MCP --> Core
+
+    Core --> PG
+    Members --> OAuth
+    Members --> SMTP
+    Members --> Fienta
+
+    SvelteKit -.->|"чтение каталога при сборке"| PG
+    SvelteKit -.->|"генерация HTML и ресурсов"| Static
+```
+
 ## Разработка
 
 Нужны Node.js 22.18+ (ветка 22) или 24+, а также Rust (stable toolchain) для backend.
