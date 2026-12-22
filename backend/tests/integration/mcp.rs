@@ -293,3 +293,168 @@ async fn draft_is_hidden_from_public_lookups_and_body_search_until_publication()
     let denied = call(&no_token_app, true, "create_article", json!({})).await;
     assert!(denied.is_err());
 }
+
+#[tokio::test]
+async fn read_tools_report_catalog_errors_instead_of_returning_empty_success() {
+    // All injected rows live in test_pool's isolated temporary PostgreSQL schema.
+    let pool = test_pool().await;
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().to_owned();
+    let config = AdminConfig {
+        username: "editor".into(),
+        password_hash: String::new(),
+        session_secret: "test".into(),
+        port: 0,
+        mcp_admin_token: None,
+        database_url: String::new(),
+    };
+    let store = ContentStore::new(pool.clone(), root.clone(), root.join("uploads"));
+    let app = build_app(
+        config,
+        &MemberEnv::from_map(Default::default()),
+        store,
+        pool.clone(),
+        root,
+        0,
+        None,
+    );
+
+    sqlx::query(
+        "INSERT INTO articles (position, id, slug, kind, status, published_at, payload)
+         VALUES (0, 'bad-article', 'bad-article', 'news', 'published', '2027-01-01', $1)",
+    )
+    .bind(json!({"invalid": true}))
+    .execute(&pool)
+    .await
+    .unwrap();
+    let assert_read_failure = |method: &str, params: Value| {
+        let request = json!({"jsonrpc": "2.0", "id": 1, "method": method, "params": params});
+        let app = app.clone();
+        async move {
+            let req = Request::post("/api/mcp")
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(request.to_string()))
+                .unwrap();
+            let response = app.oneshot(req).await.unwrap();
+            let status = response.status();
+            let data = response.into_body().collect().await.unwrap().to_bytes();
+            let reply: Value = serde_json::from_slice(&data).unwrap();
+            assert!(
+                reply["error"].is_object() || reply["result"]["isError"] == true,
+                "{status}: {request}: {reply}"
+            );
+            assert!(reply["result"]["structuredContent"].is_null());
+        }
+    };
+    let article_tools = [
+        ("list_articles", json!({})),
+        ("get_article", json!({"slug": "bad-article"})),
+        ("search_site", json!({"query": "article"})),
+    ];
+    for (name, arguments) in article_tools {
+        assert_read_failure("tools/call", json!({"name": name, "arguments": arguments})).await;
+    }
+    assert_read_failure("resources/read", json!({"uri": "gantclub://articles"})).await;
+    // The event catalog must remain readable after an independent article failure.
+    assert_eq!(
+        call(&app, false, "list_events", json!({})).await.unwrap()["count"],
+        0
+    );
+
+    sqlx::query(
+        "INSERT INTO events (position, id, slug, start_date, status, category, payload)
+         VALUES (0, 'bad-event', 'bad-event', '2027-01-01', 'scheduled', 'Talk', $1)",
+    )
+    .bind(json!({"invalid": true}))
+    .execute(&pool)
+    .await
+    .unwrap();
+    for (name, arguments) in [
+        ("list_events", json!({})),
+        ("get_event", json!({"slug": "bad-event"})),
+        ("list_venues", json!({})),
+        ("search_site", json!({"query": "event"})),
+        ("get_event_calendar", json!({"slug": "bad-event"})),
+        ("parse_announcement", json!({"text": "Test announcement"})),
+    ] {
+        assert_read_failure("tools/call", json!({"name": name, "arguments": arguments})).await;
+    }
+    for uri in ["gantclub://events/schedule", "gantclub://venues"] {
+        assert_read_failure("resources/read", json!({"uri": uri})).await;
+    }
+    // Static club information remains available even when both catalogs are unreadable.
+    let info = call(&app, false, "get_club_info", json!({})).await.unwrap();
+    assert_eq!(info["origin"], "https://gantclub.ee");
+}
+
+#[tokio::test]
+async fn partial_article_update_retains_metadata_and_searches_summary() {
+    let (app, _dir) = app().await;
+    let original = call(
+        &app,
+        true,
+        "create_article",
+        json!({
+            "id": "test-item",
+            "slug": "test-item",
+            "kind": "article",
+            "status": "published",
+            "publishedAt": "2027-02-01T10:00:00Z",
+            "author": "Local test author",
+            "tags": ["science"],
+            "title": {"ru": "Луна", "en": "Moon"},
+            "summary": {"ru": "Орбита", "en": "Orbit"},
+            "body": {"ru": "Текст", "en": "Text"},
+            "sourceUrl": "https://example.org/article"
+        }),
+    )
+    .await
+    .unwrap();
+    assert_eq!(original["article"]["kind"], "article");
+    assert_eq!(original["article"]["author"], "Local test author");
+    assert_eq!(original["article"]["tags"], json!(["science"]));
+    assert_eq!(original["article"]["publishedAt"], "2027-02-01T10:00:00Z");
+    let updated = call(
+        &app,
+        true,
+        "update_article",
+        json!({
+            "id": "test-item",
+            "expectedVersion": original["version"],
+            "title": "Новая луна",
+            "summary": "Траектория"
+        }),
+    )
+    .await
+    .unwrap();
+    assert_eq!(updated["article"]["title"], "Новая луна");
+    assert_eq!(updated["article"]["body"], "Текст");
+    for key in ["author", "tags", "kind", "publishedAt", "sourceUrl"] {
+        assert_eq!(updated["article"][key], original["article"][key], "{key}");
+    }
+    let result = call(&app, false, "search_site", json!({"query": "ТРАЕКТОРИЯ"}))
+        .await
+        .unwrap();
+    assert_eq!(result["articles"][0]["id"], "test-item");
+    let result = call(
+        &app,
+        false,
+        "list_articles",
+        json!({"kind": "article", "query": "траектория"}),
+    )
+    .await
+    .unwrap();
+    assert_eq!(result["count"], 1);
+    let absent = call(&app, false, "list_articles", json!({"query": "unknown"}))
+        .await
+        .unwrap();
+    assert_eq!(absent["count"], 0);
+    let failure = call(
+        &app,
+        true,
+        "update_article",
+        json!({"slug": "absent", "title": "Not present"}),
+    )
+    .await;
+    assert!(failure.is_err());
+}

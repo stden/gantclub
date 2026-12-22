@@ -488,3 +488,124 @@ async fn pruning_preserves_event_backup_images_recent_uploads_and_non_webp_files
     assert_eq!(restored.version, original.version);
     assert!(uploads.join("event.webp").exists());
 }
+
+#[tokio::test]
+async fn failed_article_transaction_keeps_published_content_and_existing_backup() {
+    use gantclub_backend::store::StoreError;
+
+    let pool = test_pool().await;
+    let root = tempfile::tempdir().unwrap();
+    let store = ContentStore::new(
+        pool.clone(),
+        root.path().into(),
+        root.path().join("uploads"),
+    )
+    .with_build_runner(|_| async { Ok("test build".into()) });
+    let mut article = article_fixture("original");
+    article.status = "published".to_string();
+    let (original, rebuilt) = store
+        .mutate_articles(None, |_| Ok(vec![article]))
+        .await
+        .unwrap();
+    assert!(rebuilt);
+
+    sqlx::query(
+        "ALTER TABLE articles ADD CONSTRAINT fixture_reject_article CHECK (id <> 'rejected')",
+    )
+    .execute(&pool)
+    .await
+    .unwrap();
+    tokio::time::sleep(std::time::Duration::from_millis(2)).await;
+    let err = store
+        .mutate_articles(Some(&original.version), |_| {
+            Ok(vec![article_fixture("rejected")])
+        })
+        .await
+        .unwrap_err();
+    match err {
+        StoreError::Db(sqlx::Error::Database(ref database)) => {
+            assert_eq!(database.constraint(), Some("fixture_reject_article"));
+        }
+        other => panic!("expected fixture constraint violation, got {other:?}"),
+    }
+    let snapshot = store.read_articles().await.unwrap();
+    assert_eq!(snapshot.version, original.version);
+    assert_eq!(snapshot.articles, original.articles);
+    let count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM article_backups")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(count, 2);
+}
+
+#[tokio::test]
+async fn invalid_backup_names_and_absent_snapshots_are_distinct_errors() {
+    let root = tempfile::tempdir().unwrap();
+    let store = ContentStore::new(
+        test_pool().await,
+        root.path().into(),
+        root.path().join("uploads"),
+    );
+    for name in ["wrong.json", "articles-2027-01-01T00-00-00-000Z.json"] {
+        assert_eq!(
+            store.restore_backup(name).await.unwrap_err().status_code(),
+            400
+        );
+    }
+    for name in ["wrong.json", "events-2027-01-01T00-00-00-000Z.json"] {
+        assert_eq!(
+            store
+                .restore_article_backup(name)
+                .await
+                .unwrap_err()
+                .status_code(),
+            400
+        );
+    }
+    assert_eq!(
+        store
+            .restore_backup("events-2027-01-01T00-00-00-000Z.json")
+            .await
+            .unwrap_err()
+            .status_code(),
+        404
+    );
+    assert_eq!(
+        store
+            .restore_article_backup("articles-2027-01-01T00-00-00-000Z.json")
+            .await
+            .unwrap_err()
+            .status_code(),
+        404
+    );
+    assert!(store.read_events().await.unwrap().events.is_empty());
+    assert!(store.read_articles().await.unwrap().articles.is_empty());
+}
+
+#[tokio::test]
+async fn oversized_upload_and_unwritable_upload_directory_create_no_content() {
+    use base64::{engine::general_purpose::STANDARD, Engine as _};
+
+    let root = tempfile::tempdir().unwrap();
+    let uploads = root.path().join("uploads");
+    let store = ContentStore::new(test_pool().await, root.path().into(), uploads.clone());
+    let bytes = vec![0_u8; 8 * 1024 * 1024 + 1];
+    let oversized = format!("data:image/png;base64,{}", STANDARD.encode(bytes));
+    let err = store
+        .save_uploaded_image(&oversized, None)
+        .await
+        .unwrap_err();
+    assert_eq!(err.status_code(), 400);
+    assert!(err.to_string().contains("8 MB"));
+    assert!(!uploads.exists());
+
+    // A regular file in place of the upload directory simulates filesystem failure.
+    fs::write(&uploads, b"keep original").unwrap();
+    let bytes = STANDARD.encode(b"local fixture");
+    let err = store
+        .save_uploaded_image(&format!("data:image/png;base64,{bytes}"), None)
+        .await
+        .unwrap_err();
+    assert_eq!(err.status_code(), 500);
+    assert_eq!(fs::read(&uploads).unwrap(), b"keep original");
+}

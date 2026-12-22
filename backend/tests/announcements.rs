@@ -208,3 +208,35 @@ fn clean_tracking_url_passthrough_and_non_alpha_header_are_handled() {
     let draft = parse_announcement_text("12345 !!!\nКороткое описание встречи.", &[]);
     assert_eq!(draft["title"]["ru"], "12345 !!!");
 }
+
+#[test]
+fn tracking_cleanup_removes_tracking_only_query_without_losing_fragment() {
+    assert_eq!(
+        clean_tracking_url("https://fienta.com/demo?utm_medium=email&fbclid=1#tickets"),
+        "https://fienta.com/demo#tickets"
+    );
+}
+
+#[test]
+fn shortened_preset_address_single_start_time_and_empty_sections_are_consistent() {
+    let venue = EventVenue {
+        name: Some("Studio".into()),
+        street_address: Some("Tondi tänav 27".into()),
+        ..Default::default()
+    };
+    let draft = parse_announcement_text(
+        "Открытая встреча?\nДата: 4 февраля 2027 | 18:30\nМесто: Tondi 27\n\
+         О чём поговорим:\nДля кого эта встреча?\nФормат: Лекция.\n\
+         Вход бесплатный. https://fienta.com/free",
+        std::slice::from_ref(&venue),
+    );
+    assert_eq!(draft["venue"], json!(venue));
+    assert_eq!(draft["startDate"], "2027-02-04T18:30:00+02:00");
+    assert!(draft.get("endDate").is_none());
+    assert!(draft.get("topicsTitle").is_none());
+    assert!(draft.get("topics").is_none());
+    assert!(draft.get("audience").is_none());
+    assert_eq!(draft["format"], "Лекция");
+    assert_eq!(draft["offers"][0]["price"].as_f64(), Some(0.0));
+    assert_eq!(draft["offers"][0]["url"], "https://fienta.com/free");
+}
