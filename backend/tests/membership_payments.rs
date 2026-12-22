@@ -459,3 +459,68 @@ async fn organizer_api_fetches_tickets_orders_and_enforces_renewal_window() {
         assert!(c.fetch_orders().await.is_err());
     }
 }
+
+#[tokio::test]
+async fn verified_checkout_refuses_to_continue_if_order_service_is_unavailable() {
+    use serde_json::json;
+
+    let server = MockServer::start().await;
+    let client = FientaClient::Api {
+        http: reqwest::Client::builder().no_proxy().build().unwrap(),
+        api_key: "fixture".into(),
+        event_id: 37,
+        ticket_id: 56,
+        api_origin: server.uri(),
+    };
+    Mock::given(method("GET"))
+        .and(path("/api/v1/events/37"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+            "success": {"code": 200},
+            "data": {
+                "id": 37, "organizer_id": 9, "is_published": true,
+                "event_status": "scheduled", "sale_status": "onSale",
+                "url": "https://fienta.com/ru/club",
+                "buy_tickets_url": "https://fienta.com/ru/club"
+            }
+        })))
+        .mount(&server)
+        .await;
+    Mock::given(method("GET"))
+        .and(path("/api/v1/events/37/ticket-types"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+            "success": {"code": 200},
+            "data": [{
+                "id": 56, "event_id": 37, "currency": "EUR", "price": "20.00",
+                "is_donation": 0, "ticket_limit": 100, "tickets_sold": 1, "tickets_pending": 0,
+                "is_hidden": false, "visible_code": null,
+                "visible_start_utc": null, "visible_end_utc": null
+            }]
+        })))
+        .mount(&server)
+        .await;
+    Mock::given(method("GET"))
+        .and(path("/api/v1/organizers/9/orders"))
+        .respond_with(ResponseTemplate::new(503))
+        .mount(&server)
+        .await;
+    let access = MemberAccess::new(Some(client));
+    assert!(access.plan_available().await.unwrap());
+    let err = access
+        .checkout("fixture@example.org", true)
+        .await
+        .unwrap_err();
+    assert_eq!(err.status_code(), 503);
+    assert_eq!(
+        err.public_message(),
+        "Не удалось проверить предыдущую оплату. Попробуйте позже."
+    );
+}
+
+#[tokio::test]
+async fn public_ticket_source_cannot_return_orders() {
+    let server = MockServer::start().await;
+    let client = public_client(&server);
+    assert!(!client.supports_orders());
+    assert!(client.fetch_orders().await.unwrap().is_empty());
+    assert!(server.received_requests().await.unwrap().is_empty());
+}

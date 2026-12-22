@@ -282,3 +282,113 @@ async fn invalid_member_requests_are_rejected_before_an_application_is_created()
         .unwrap();
     assert_eq!(resp.status(), 303);
 }
+
+#[tokio::test]
+async fn unavailable_email_transport_returns_retryable_status_without_session() {
+    let pool = test_pool().await;
+    let env = MemberEnv::from_map(Default::default());
+    let sender: SendCodeFn =
+        Arc::new(|_, _| Box::pin(async { Err("fixture unavailable".into()) }));
+    let app = member_router(MemberService::new(pool.clone(), &env, Some(sender)));
+    let (headers, reply) = send(
+        &app,
+        post("email/start", ""),
+        json!({"email": "person@example.org"}),
+        503,
+    )
+    .await;
+    assert!(headers.get(header::SET_COOKIE).is_none());
+    assert_eq!(
+        reply["error"],
+        "Не удалось отправить код. Попробуйте позже."
+    );
+    let hashes: i64 = sqlx::query_scalar(
+        "SELECT COUNT(*) FROM member_email_codes WHERE code_hash IS NOT NULL",
+    )
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert_eq!(hashes, 0);
+    assert!(session(&app, "").await["profile"].is_null());
+}
+
+#[tokio::test]
+async fn corrupted_fixture_and_closed_database_return_generic_member_errors() {
+    let pool = test_pool().await;
+    let env = MemberEnv::from_map(Default::default());
+    let app = member_router(MemberService::new(pool.clone(), &env, None));
+    let (_, applied) = send(&app, post("apply", ""), profile(), 200).await;
+    let (headers, _) = send(
+        &app,
+        post("application/login", ""),
+        json!({"email": "anna@example.org", "accessCode": applied["accessCode"]}),
+        200,
+    )
+    .await;
+    let token = cookie(&headers, "session");
+    assert_eq!(session(&app, &token).await["provisional"], true);
+
+    // Only the isolated temporary table in this test contains this malformed fixture.
+    sqlx::query("UPDATE applications SET profile = $1 WHERE email = 'anna@example.org'")
+        .bind(json!({"invalid": true}))
+        .execute(&pool)
+        .await
+        .unwrap();
+    let expected_error = "Сервис временно недоступен. Попробуйте позже.";
+    let (_, failed) = send(
+        &app,
+        Request::get("/api/member/session").header(header::COOKIE, &token),
+        Value::Null,
+        503,
+    )
+    .await;
+    assert_eq!(failed["error"], expected_error);
+    let (_, failed) = send(&app, post("profile", &token), profile(), 503).await;
+    assert_eq!(failed["error"], expected_error);
+
+    pool.close().await;
+    let (_, failed) = send(
+        &app,
+        Request::get("/api/member/session").header(header::COOKIE, &token),
+        Value::Null,
+        503,
+    )
+    .await;
+    assert_eq!(failed["error"], expected_error);
+    let (_, failed) = send(&app, post("profile", &token), profile(), 503).await;
+    assert_eq!(failed["error"], expected_error);
+    let (_, failed) = send(&app, post("apply", ""), profile(), 503).await;
+    assert_eq!(failed["error"], expected_error);
+}
+
+#[tokio::test]
+async fn invalid_member_inputs_do_not_create_records() {
+    use gantclub_backend::member::email::EmailError;
+    use gantclub_backend::member::store::{profile_from, MemberStore};
+
+    assert_eq!(
+        profile_from(&json!([]), None).unwrap_err().status_code(),
+        400
+    );
+    let pool = test_pool().await;
+    let (sender, inbox) = mailbox();
+    let env = MemberEnv::from_map(Default::default());
+    let mail = MemberEmailService::from_env(pool.clone(), &env, Some(sender)).unwrap();
+    assert!(matches!(
+        mail.start("person@example.org", "").await,
+        Err(EmailError::InvalidRequest)
+    ));
+    assert!(inbox.is_empty());
+
+    let store = MemberStore::new(pool);
+    let details = profile_from(&profile(), None).unwrap();
+    assert_eq!(
+        store
+            .update_application("not-an-existing-session", &details)
+            .await
+            .unwrap_err()
+            .status_code(),
+        401
+    );
+    assert_eq!(store.list(1).await.unwrap().total, 0);
+}

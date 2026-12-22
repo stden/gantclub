@@ -458,3 +458,50 @@ async fn partial_article_update_retains_metadata_and_searches_summary() {
     .await;
     assert!(failure.is_err());
 }
+#[tokio::test]
+async fn missing_mutation_targets_are_reported_without_changing_catalogs() {
+    let (app, _dir) = app().await;
+    let event = json!({"event": {
+        "id": "test-item",
+        "slug": "test-item",
+        "startDate": "2099-01-01T18:00:00+02:00",
+        "title": {"ru": "Встреча"},
+        "description": {"ru": "Текст"},
+        "category": "Дискуссия"
+    }});
+    call(&app, true, "create_event", event.clone())
+        .await
+        .unwrap();
+    let original = call(&app, false, "get_event", json!({"slug": "test-item"}))
+        .await
+        .unwrap();
+    for (name, args) in [
+        ("create_event", event),
+        (
+            "update_event",
+            json!({"id": "missing", "event": {"category": "Технологии"}}),
+        ),
+        ("delete_event", json!({"slug": "missing"})),
+        ("update_article", json!({})),
+        ("delete_article", json!({"slug": "missing"})),
+    ] {
+        assert!(call(&app, true, name, args).await.is_err(), "{name}");
+    }
+    assert!(call(&app, false, "parse_announcement", json!({"text": "  "}))
+        .await
+        .is_err());
+    let unchanged = call(&app, false, "get_event", json!({"slug": "test-item"}))
+        .await
+        .unwrap();
+    assert_eq!(unchanged["raw"], original["raw"]);
+    let deleted = call(&app, true, "delete_event", json!({"slug": "test-item"}))
+        .await
+        .unwrap();
+    assert_eq!(deleted["deletedId"], "test-item");
+    assert_eq!(
+        call(&app, false, "list_events", json!({"scope": "all"}))
+            .await
+            .unwrap()["count"],
+        0
+    );
+}

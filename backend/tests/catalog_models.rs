@@ -427,3 +427,33 @@ fn tallinn_iso_parser_and_long_cyrillic_slug_handle_boundaries() {
     assert!(!long_slug.ends_with('-'));
     assert!(long_slug.chars().all(|c| c.is_ascii_lowercase()));
 }
+#[test]
+fn populated_audience_and_unspecified_ticket_availability_remain_consistent() {
+    let mut raw = event();
+    raw["audience"] = json!(["  Для всех  "]);
+    raw["audienceTitle"] = json!("  Кому интересно  ");
+    raw["previousStartDate"] = json!("2026-07-14T18:00:00+03:00");
+    raw["offers"] = json!([
+        {"price": 0.0, "currency": "EUR", "url": ""},
+        {"price": 10.0, "currency": "EUR", "url": "https://fienta.com/demo", "availability": "sold-out"}
+    ]);
+    let record = sanitize_event_record(from_value(raw).unwrap()).unwrap();
+    validate_events(std::slice::from_ref(&record)).unwrap();
+    assert_eq!(
+        record.audience.as_deref(),
+        Some(&["Для всех".to_string()][..])
+    );
+    assert_eq!(record.audience_title.as_deref(), Some("Кому интересно"));
+    let before = DateTime::parse_from_rfc3339("2026-07-13T00:00:00Z")
+        .unwrap()
+        .with_timezone(&Utc);
+    assert_eq!(event_display_status(&record, before), "upcoming");
+}
+
+#[test]
+fn slug_truncates_multi_letter_transliteration_at_the_byte_limit() {
+    assert_eq!(slugify_russian("Хор"), "khor");
+    let slug = slugify_russian(&format!("{}х", "a".repeat(63)));
+    assert_eq!(slug.len(), 64);
+    assert!(slug.bytes().all(|b| b.is_ascii_lowercase()));
+}
