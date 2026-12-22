@@ -39,8 +39,8 @@ const SKIP_TITLE_KEYWORDS: &[&str] = &[
     "club card",
     "клубная карта",
     "пожертвован",
+    "абонемент",
 ];
-const SKIP_SERIES_IDS: &[&str] = &["vecher-kluba-gant"];
 
 static FIENTA_URL_SLUG_RE: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"^/(?:(?:ru|et|en)/)?([a-z0-9][a-z0-9_-]*)/?$").expect("static fienta slug regex")
@@ -49,6 +49,32 @@ static PRICE_NUM_RE: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"(\d+(?:[.,]\d{1,2})?)").expect("static price regex"));
 static BLOCK_SELECTOR: LazyLock<Selector> =
     LazyLock::new(|| Selector::parse("p, li, h1, h2, h3, h4, h5, h6").expect("static selector"));
+static LEGAL_ENTITY_RE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(
+        r"(?i)\b(?:registrikood|reg\.?\s*(?:nr|kood|code))[:.\s-]*[A-Z0-9-]{4,16}|\b(?:OÜ|MTÜ|FIE|SIA|UAB|LLC|GmbH)\b",
+    )
+    .expect("static legal entity regex")
+});
+static SPACE_BEFORE_PUNCT_RE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"\s+([,.;:!?])").expect("static punct space regex"));
+
+static DUP_PUNCT_RE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"([,;:])\s*([,.;:!?])").expect("static dup punct regex"));
+
+/// Remove legal entity suffixes (`OÜ`, `MTÜ`, `FIE`, etc.) and registration-code phrases.
+#[must_use]
+pub fn strip_legal_entities(raw: &str) -> String {
+    let cleaned = LEGAL_ENTITY_RE.replace_all(raw, "");
+    let collapsed = cleaned.split_whitespace().collect::<Vec<_>>().join(" ");
+    let no_space = SPACE_BEFORE_PUNCT_RE.replace_all(&collapsed, "$1");
+    DUP_PUNCT_RE.replace_all(&no_space, "$2").trim().to_string()
+}
+
+fn is_sales_ended(item: &MergedFientaEvent) -> bool {
+    item.sale_status.eq_ignore_ascii_case("salesended")
+        || item.sale_status.eq_ignore_ascii_case("sales_ended")
+        || item.sale_status.eq_ignore_ascii_case("sales-ended")
+}
 
 #[derive(Debug, Clone)]
 pub struct FientaSyncConfig {
@@ -377,7 +403,7 @@ impl FientaSyncService {
             if let Some(idx) = find_matching_event_index(&next_events, &item) {
                 let mut candidate = next_events[idx].clone();
                 let mut ev_changed = merge_existing_event(&mut candidate, &item);
-                if candidate.image.is_none() {
+                if candidate.image.is_none() && !is_sales_ended(&item) {
                     if let Some(img_url) = item.image_url.as_deref() {
                         if let Some(media) = download_cover_image(
                             &self.http,
@@ -402,19 +428,23 @@ impl FientaSyncService {
                 let slug = build_safe_slug(item.series_id.as_deref(), item.id, &used_slugs);
                 used_slugs.insert(slug.clone());
                 let title_ru = item.title.localize("ru");
-                let cover = match item.image_url.as_deref() {
-                    Some(img_url) => {
-                        download_cover_image(
-                            &self.http,
-                            &self.store,
-                            img_url,
-                            &slug,
-                            &cfg.api_origin,
-                            &title_ru,
-                        )
-                        .await
+                let cover = if is_sales_ended(&item) {
+                    None
+                } else {
+                    match item.image_url.as_deref() {
+                        Some(img_url) => {
+                            download_cover_image(
+                                &self.http,
+                                &self.store,
+                                img_url,
+                                &slug,
+                                &cfg.api_origin,
+                                &title_ru,
+                            )
+                            .await
+                        }
+                        None => None,
                     }
-                    None => None,
                 };
                 let created = build_new_event(&item, &slug, &current.venues, cover);
                 added_slugs.push(created.slug.clone());
@@ -449,6 +479,34 @@ async fn fetch_locale_events(
     cfg: &FientaSyncConfig,
     locale: &str,
 ) -> Result<Vec<RawFientaEvent>, FientaSyncError> {
+    if let Some(key) = cfg.api_key.as_deref() {
+        let org_url = format!(
+            "{}/api/v1/organizers/{}/events?locale={locale}",
+            cfg.api_origin, cfg.organizer_id
+        );
+        let res = http
+            .get(&org_url)
+            .header("accept", "application/json")
+            .bearer_auth(key)
+            .send()
+            .await
+            .map_err(|e| FientaSyncError::Fetch(e.to_string()))?;
+        if res.status().is_success() {
+            let payload: PublicEventsResponse = res
+                .json()
+                .await
+                .map_err(|e| FientaSyncError::Fetch(e.to_string()))?;
+            return Ok(payload.events);
+        }
+        let code = res.status().as_u16();
+        if !matches!(code, 401 | 403 | 404) {
+            return Err(FientaSyncError::Fetch(format!(
+                "HTTP {} for organizer events locale {locale}",
+                res.status()
+            )));
+        }
+    }
+
     let url = format!(
         "{}/api/v1/public/events?organizer={}&locale={locale}",
         cfg.api_origin, cfg.organizer_id
@@ -553,11 +611,6 @@ fn should_skip_fienta_event(item: &MergedFientaEvent, exclude_ids: &HashSet<i64>
     if exclude_ids.contains(&item.id) {
         return true;
     }
-    if let Some(series) = item.series_id.as_deref() {
-        if SKIP_SERIES_IDS.contains(&series) {
-            return true;
-        }
-    }
     for title in [&item.title.ru, &item.title.et, &item.title.en]
         .into_iter()
         .flatten()
@@ -601,10 +654,14 @@ fn find_matching_event_index(events: &[EventRecord], item: &MergedFientaEvent) -
             return Some(idx);
         }
     }
-    if let Some(ref series) = item.series_id {
-        let normalized = sanitize_slug_raw(series);
-        if let Some(idx) = events.iter().position(|e| e.slug == normalized) {
-            return Some(idx);
+    if !is_sales_ended(item) {
+        if let Some(ref series) = item.series_id {
+            if series != "vecher-kluba-gant" {
+                let normalized = sanitize_slug_raw(series);
+                if let Some(idx) = events.iter().position(|e| e.slug == normalized) {
+                    return Some(idx);
+                }
+            }
         }
     }
     None
@@ -613,11 +670,13 @@ fn find_matching_event_index(events: &[EventRecord], item: &MergedFientaEvent) -
 fn merge_existing_event(ev: &mut EventRecord, item: &MergedFientaEvent) -> bool {
     let mut changed = false;
 
-    let offer = build_ticket_offer(item);
-    let next_offers = Some(vec![offer]);
-    if ev.offers != next_offers {
-        ev.offers = next_offers;
-        changed = true;
+    if !(ev.status == "completed" && is_sales_ended(item)) {
+        let offer = build_ticket_offer(item);
+        let next_offers = (!is_sales_ended(item)).then(|| vec![offer]);
+        if ev.offers != next_offers {
+            ev.offers = next_offers;
+            changed = true;
+        }
     }
 
     if ev.source_url.is_none() {
@@ -701,7 +760,7 @@ fn build_new_event(
     known_venues: &[EventVenue],
     image: Option<MediaImage>,
 ) -> EventRecord {
-    let ru_title = item.title.localize("ru");
+    let ru_title = strip_legal_entities(&item.title.localize("ru"));
     let ru_paras = item
         .description_html
         .ru
@@ -711,11 +770,11 @@ fn build_new_event(
     let ru_desc = summarize_paragraphs(&ru_paras, &ru_title);
     let en_desc = item.description_html.en.as_deref().map(|html| {
         let paras = html_to_paragraphs(html);
-        summarize_paragraphs(&paras, &item.title.localize("en"))
+        summarize_paragraphs(&paras, &strip_legal_entities(&item.title.localize("en")))
     });
     let et_desc = item.description_html.et.as_deref().map(|html| {
         let paras = html_to_paragraphs(html);
-        summarize_paragraphs(&paras, &item.title.localize("et"))
+        summarize_paragraphs(&paras, &strip_legal_entities(&item.title.localize("et")))
     });
     let (venue, format) = map_fienta_venue(
         item.attendance_mode.as_deref(),
@@ -724,9 +783,13 @@ fn build_new_event(
         item.postal_code.as_deref(),
         known_venues,
     );
+    let is_past_start = parse_iso_datetime(&item.start_iso)
+        .is_some_and(|dt| dt < Utc::now() - chrono::Duration::hours(24));
+    let ended = is_sales_ended(item) || is_past_start;
     let status = match item.event_status.as_str() {
         "cancelled" | "canceled" => "cancelled".to_string(),
         "postponed" => "postponed".to_string(),
+        _ if ended => "completed".to_string(),
         _ => "scheduled".to_string(),
     };
 
@@ -738,8 +801,18 @@ fn build_new_event(
         category: map_fienta_category(&item.categories),
         title: LocalizedText {
             ru: Some(ru_title),
-            et: item.title.et.clone(),
-            en: item.title.en.clone(),
+            et: item
+                .title
+                .et
+                .as_deref()
+                .map(strip_legal_entities)
+                .filter(|s| !s.is_empty()),
+            en: item
+                .title
+                .en
+                .as_deref()
+                .map(strip_legal_entities)
+                .filter(|s| !s.is_empty()),
         },
         description: LocalizedText {
             ru: Some(ru_desc),
@@ -762,7 +835,7 @@ fn build_new_event(
         venue,
         speakers: None,
         languages: None,
-        offers: Some(vec![build_ticket_offer(item)]),
+        offers: (!ended).then(|| vec![build_ticket_offer(item)]),
         ticket_note: None,
         source_url: Some(item.url_ru.clone().unwrap_or_else(|| item.url.clone())),
         image,
@@ -814,13 +887,8 @@ pub fn html_to_paragraphs(html: &str) -> Vec<String> {
     let mut out = Vec::new();
     let mut seen = HashSet::new();
     for node in doc.select(&BLOCK_SELECTOR) {
-        let text = node
-            .text()
-            .collect::<Vec<_>>()
-            .join(" ")
-            .split_whitespace()
-            .collect::<Vec<_>>()
-            .join(" ");
+        let raw = node.text().collect::<Vec<_>>().join(" ");
+        let text = strip_legal_entities(&raw);
         if text.is_empty() || !seen.insert(text.clone()) {
             continue;
         }
@@ -1443,12 +1511,16 @@ mod tests {
         item.id = 10;
         assert!(should_skip_fienta_event(&item, &ex));
 
+        // vecher-kluba-gant series is kept so historical events sharing that template import cleanly
         item.id = 11;
         item.series_id = Some("vecher-kluba-gant".into());
-        assert!(should_skip_fienta_event(&item, &ex));
+        assert!(!should_skip_fienta_event(&item, &ex));
 
         item.series_id = None;
         item.title.ru = Some("Поддержка / пожертвование".into());
+        assert!(should_skip_fienta_event(&item, &ex));
+
+        item.title.ru = Some("Абонемент на 6 месяцев".into());
         assert!(should_skip_fienta_event(&item, &ex));
 
         item.title.ru = Some("Long pass".into());
@@ -1570,6 +1642,34 @@ mod tests {
             api_key: Some("secret-key".into()),
         };
         assert!(fetch_locale_events(&http, &cfg, "ru").await.is_err());
+
+        // Organizer events endpoint takes precedence when api_key is present
+        let org_mock = MockServer::start().await;
+        Mock::given(method("GET"))
+            .and(path("/api/v1/organizers/25435/events"))
+            .and(header("authorization", "Bearer secret-key"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
+                "events": [{"id": 1001, "title": "Old Event", "starts_at": "2025-01-10 18:00:00", "sale_status": "salesEnded"}]
+            })))
+            .mount(&org_mock)
+            .await;
+        let org_cfg = FientaSyncConfig {
+            api_origin: org_mock.uri(),
+            ..cfg.clone()
+        };
+        let fetched = fetch_locale_events(&http, &org_cfg, "ru").await.unwrap();
+        assert_eq!(fetched.len(), 1);
+        assert_eq!(fetched[0].id, 1001);
+
+        // strip_legal_entities removes company forms and registration numbers cleanly
+        assert_eq!(
+            strip_legal_entities("Владелец VTM Konsult OÜ, registrikood 12345678."),
+            "Владелец VTM Konsult."
+        );
+        assert_eq!(
+            strip_legal_entities("Член правления MB ABI OÜ"),
+            "Член правления MB ABI"
+        );
 
         let pool = sqlx::postgres::PgPoolOptions::new()
             .connect_lazy("postgres://localhost/unused")

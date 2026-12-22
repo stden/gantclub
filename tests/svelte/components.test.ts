@@ -139,7 +139,8 @@ test('UpcomingEmpty points visitors to the club Telegram channel', () => {
   assert.ok(body.includes('Следить за анонсами'));
 });
 
-test('SiteFooter renders club contacts, 3-language switcher, and sitemap link', () => {
+test('SiteFooter renders club contacts, 3-language switcher, sitemap link, and localized EN/ET copy', () => {
+  page.url = new URL('https://gantclub.ee/');
   const { body } = render(SiteFooter, { props: {} });
   assert.ok(body.includes('https://t.me/GantClub'));
   assert.ok(body.includes('mailto:discussiongant@gmail.com'));
@@ -149,6 +150,20 @@ test('SiteFooter renders club contacts, 3-language switcher, and sitemap link', 
   assert.ok(body.includes('href="/en/" hreflang="en" lang="en">EN</a>'));
   assert.ok(body.includes('href="/sitemap/"'));
   assert.ok(body.includes('Разработка и техническая поддержка — Денис Степулёнок, Технический директор'));
+
+  page.url = new URL('https://gantclub.ee/en/');
+  const en = render(SiteFooter, { props: {} }).body;
+  assert.ok(en.includes('GANT Club on Telegram'));
+  assert.ok(en.includes('Sitemap'));
+  assert.ok(en.includes('Tallinn, Estonia'));
+  assert.ok(!en.includes('Карта сайта'));
+
+  page.url = new URL('https://gantclub.ee/et/');
+  const et = render(SiteFooter, { props: {} }).body;
+  assert.ok(et.includes('GANT Club Telegramis'));
+  assert.ok(et.includes('Sisukaart'));
+  assert.ok(et.includes('Tallinn, Eesti'));
+  page.url = new URL('https://gantclub.ee/');
 });
 
 test('EventCard handles standard ticketed, featured Telegram, and compact completed variants', () => {

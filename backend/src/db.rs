@@ -107,6 +107,13 @@ const SCHEMA_STATEMENTS: &[&str] = &[
     )",
     r"CREATE INDEX IF NOT EXISTS member_email_rate ON member_email_codes(email, issued_at)",
     r"CREATE INDEX IF NOT EXISTS member_email_time ON member_email_codes(issued_at)",
+    r"CREATE TABLE IF NOT EXISTS site_texts (
+        key TEXT PRIMARY KEY,
+        ru TEXT NOT NULL DEFAULT '',
+        en TEXT NOT NULL DEFAULT '',
+        et TEXT NOT NULL DEFAULT '',
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    )",
 ];
 
 fn extract_search_path(raw_url: &str) -> Option<String> {

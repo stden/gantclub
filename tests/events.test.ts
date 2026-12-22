@@ -15,6 +15,7 @@ import {
   getVenueKey,
   getVenueLabel,
   localizeText,
+  normalizeEventRecords,
   partitionSchedule,
   tallinnCalendarDay,
   toTallinnIsoDateTime,
@@ -352,4 +353,13 @@ test('event metadata opens the exact map and a Tallinn calendar template for ove
   assert.ok(getEventCalendarUrl(party, new Date('2026-12-23T23:59:59Z')));
   assert.equal(new URL(buildGoogleCalendarUrl(summerEvent)).searchParams.get('dates'), '20260714T203000Z/20260714T211500Z');
   assert.equal(new URL(buildGoogleCalendarUrl({ ...summerEvent, endDate: undefined })).searchParams.get('dates'), '20260714T203000Z/20260714T223000Z');
+
+  const rawLocalized = [{
+    ...summerEvent,
+    id: 'localized-1',
+    title: { ru: 'Заголовок', en: 'English Title', et: 'Eesti pealkiri' },
+    description: { ru: 'Описание', en: 'English Description', et: 'Eesti kirjeldus' },
+  }];
+  assert.equal(normalizeEventRecords(rawLocalized, 'en')[0].title, 'English Title');
+  assert.equal(normalizeEventRecords(rawLocalized, 'et')[0].description, 'Eesti kirjeldus');
 });

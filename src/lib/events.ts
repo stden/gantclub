@@ -182,11 +182,11 @@ export function toTallinnIsoDateTime(dateStr: string, timeStr: string): string {
   throw new Error(`Invalid or nonexistent Europe/Tallinn local time: ${dateStr} ${timeStr}`);
 }
 
-export function normalizeEventRecords(rawRecords: readonly EventRecord[]): IdentifiedEvent[] {
+export function normalizeEventRecords(rawRecords: readonly EventRecord[], locale: Locale = 'ru'): IdentifiedEvent[] {
   const normalized: IdentifiedEvent[] = rawRecords.map(({ title, description, ...record }) => ({
     ...record,
-    title: localizeText(title),
-    description: localizeText(description),
+    title: localizeText(title, locale),
+    description: localizeText(description, locale),
   }));
   validateEvents(normalized);
   return normalized;

@@ -12,6 +12,7 @@
     type Locale,
   } from '../events';
   import { buildTicketUrl, sitePages } from '../site';
+  import { resolveSiteText, type SiteTextsMap } from '../site-texts';
   import '../styles/club-hero.css';
 
   let {
@@ -19,60 +20,14 @@
     featured,
     now,
     eventsHref = '#events',
+    texts,
   }: {
     locale?: Locale;
     featured?: ClubEvent;
     now: Date;
     eventsHref?: string;
+    texts?: SiteTextsMap;
   } = $props();
-
-  const copyByLocale = {
-    ru: {
-      eyebrow: 'Дискуссионный клуб в Таллинне',
-      titleLine1: 'GANT — место,',
-      titleAccent: 'где встречаются идеи и люди!',
-      subtitle: 'Вечерние встречи о культуре, отношениях и жизни.',
-      choose: 'Выбрать встречу',
-      join: 'Вступить в клуб',
-      nextLabel: 'Ближайшая встреча',
-      buyPrefix: 'Купить билет за',
-      freeReg: 'Бесплатная регистрация',
-      register: 'Записаться',
-      details: 'Подробнее',
-      allEvents: 'Вся афиша',
-      cityFallback: 'Таллинн',
-    },
-    en: {
-      eyebrow: 'Discussion club in Tallinn',
-      titleLine1: 'GANT — a place',
-      titleAccent: 'where ideas and people meet!',
-      subtitle: 'Evening conversations about culture, relationships, and life.',
-      choose: 'Choose an event',
-      join: 'Join the club',
-      nextLabel: 'Next event',
-      buyPrefix: 'Buy ticket for',
-      freeReg: 'Free registration',
-      register: 'Register',
-      details: 'Learn more',
-      allEvents: 'Full schedule',
-      cityFallback: 'Tallinn',
-    },
-    et: {
-      eyebrow: 'Aruteluklubi Tallinnas',
-      titleLine1: 'GANT — koht,',
-      titleAccent: 'kus kohtuvad ideed ja inimesed!',
-      subtitle: 'Õhtused kohtumised kultuurist, suhetest ja elust.',
-      choose: 'Vali kohtumine',
-      join: 'Liitu klubiga',
-      nextLabel: 'Järgmine kohtumine',
-      buyPrefix: 'Osta pilet:',
-      freeReg: 'Tasuta registreerimine',
-      register: 'Registreeru',
-      details: 'Vaata lähemalt',
-      allEvents: 'Kogu kava',
-      cityFallback: 'Tallinn',
-    },
-  } as const;
 
   const dateEn = new Intl.DateTimeFormat('en-GB', {
     timeZone: 'Europe/Tallinn',
@@ -85,11 +40,11 @@
     month: 'long',
   });
 
-  let copy = $derived(copyByLocale[locale]);
+  let t = $derived((key: Parameters<typeof resolveSiteText>[1]) => resolveSiteText(texts, key, locale));
   let featuredOffer = $derived(featured ? getTicketOffer(featured, now) : undefined);
   let featuredVenue = $derived(
     featured
-      ? ([featured.venue?.name, featured.venue?.streetAddress].filter(Boolean).join(', ') || copy.cityFallback)
+      ? ([featured.venue?.name, featured.venue?.streetAddress].filter(Boolean).join(', ') || t('hero.cityFallback'))
       : '',
   );
   let featuredDateLabel = $derived.by(() => {
@@ -129,21 +84,21 @@
 
   <section class="shell hero" aria-labelledby="hero-title">
     <div class="hero-center">
-      <p class="hero-eyebrow">{copy.eyebrow}</p>
-      <h1 id="hero-title"><span>{copy.titleLine1}</span> <em>{copy.titleAccent}</em></h1>
-      <p class="hero-subtitle">{copy.subtitle}</p>
+      <p class="hero-eyebrow">{t('hero.eyebrow')}</p>
+      <h1 id="hero-title"><span>{t('hero.titleLine1')}</span> <em>{t('hero.titleAccent')}</em></h1>
+      <p class="hero-subtitle">{t('hero.subtitle')}</p>
       <div class="hero-actions">
         <a class="button button-gold hero-cta" href={eventsHref}>
-          {copy.choose} <ArrowDown size={17} aria-hidden="true" />
+          {t('hero.choose')} <ArrowDown size={17} aria-hidden="true" />
         </a>
         <a class="text-link hero-secondary-link" href="/account/">
-          {copy.join} <ArrowUpRight size={16} aria-hidden="true" />
+          {t('hero.join')} <ArrowUpRight size={16} aria-hidden="true" />
         </a>
       </div>
     </div>
 
     {#if featured}
-      <article class="hero-ticket" aria-label={`${copy.nextLabel}: ${featured.title}`}>
+      <article class="hero-ticket" aria-label={`${t('hero.nextLabel')}: ${featured.title}`}>
         <a class="hero-ticket__media" href={eventPath(featured.slug)} tabindex="-1" aria-hidden="true">
           <img
             src={featured.image?.url ?? '/images/club-table.webp'}
@@ -155,8 +110,8 @@
           />
         </a>
         <div class="hero-ticket__body">
-          <p class="hero-ticket__kicker">{copy.nextLabel}</p>
-          <h2 class="hero-ticket__title"><a href={eventPath(featured.slug)} lang="ru">{featured.title}</a></h2>
+          <p class="hero-ticket__kicker">{t('hero.nextLabel')}</p>
+          <h2 class="hero-ticket__title"><a href={eventPath(featured.slug)} lang={locale}>{featured.title}</a></h2>
           <div class="hero-ticket__meta">
             <EventMetaLink href={getEventCalendarUrl(featured, now, locale)} text={featuredDateLabel} kind="calendar" {locale}>
               <Calendar size={16} aria-hidden="true" />
@@ -174,7 +129,7 @@
               target="_blank"
               rel="noopener noreferrer"
             >
-              {copy.buyPrefix} {formatTicketPrice(featuredOffer)} <ArrowUpRight size={17} aria-hidden="true" />
+              {t('hero.buyPrefix')} {formatTicketPrice(featuredOffer)} <ArrowUpRight size={17} aria-hidden="true" />
             </a>
           {:else if featuredOffer}
             <a
@@ -183,7 +138,7 @@
               target="_blank"
               rel="noopener noreferrer"
             >
-              {copy.freeReg} <ArrowUpRight size={17} aria-hidden="true" />
+              {t('hero.freeReg')} <ArrowUpRight size={17} aria-hidden="true" />
             </a>
           {:else if featured.registrationUrl}
             <a
@@ -192,11 +147,11 @@
               target="_blank"
               rel="noopener noreferrer"
             >
-              {copy.register} <ArrowUpRight size={17} aria-hidden="true" />
+              {t('hero.register')} <ArrowUpRight size={17} aria-hidden="true" />
             </a>
           {:else}
             <a class="button hero-ticket__button" href={eventPath(featured.slug)}>
-              {copy.details} <ArrowRight size={17} aria-hidden="true" />
+              {t('hero.details')} <ArrowRight size={17} aria-hidden="true" />
             </a>
           {/if}
         </div>
@@ -205,7 +160,7 @@
 
     <div class="hero-footer-link">
       <a class="text-link hero-all-link" href={sitePages.events}>
-        {copy.allEvents} <ArrowUpRight size={16} aria-hidden="true" />
+        {t('hero.allEvents')} <ArrowUpRight size={16} aria-hidden="true" />
       </a>
     </div>
   </section>

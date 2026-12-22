@@ -19,6 +19,7 @@ use crate::{
         venue_label, ArticleRecord, EventRecord, LocalizedText, CONTACT_EMAIL, CONTACT_PHONE,
         SITE_NAME, SITE_ORIGIN, TELEGRAM_URL,
     },
+    site_texts::SiteLocale,
     store::ContentStore,
 };
 
@@ -343,6 +344,13 @@ impl McpResource for JsonResource {
                         .collect();
                     json!({ "articles": articles })
                 }
+                "gantclub://site/texts" => {
+                    let texts = store
+                        .read_site_texts()
+                        .await
+                        .map_err(|e| McpServerError::ToolExecution(e.to_string()))?;
+                    json!({ "count": texts.len(), "texts": texts })
+                }
                 _ => {
                     return Err(McpServerError::ToolExecution(
                         "Unknown resource".to_string(),
@@ -358,7 +366,7 @@ impl McpResource for JsonResource {
     }
 }
 
-/// Build the configured `dara-mcp-server` instance with 9 read tools, 6 authenticated write tools, and 4 resources.
+/// Build the configured `dara-mcp-server` instance with 11 read tools, 8 authenticated write tools, and 5 resources.
 pub fn build_mcp_server(store: ContentStore, mcp_admin_token: Option<&str>) -> Arc<McpServer> {
     let admin_token = mcp_admin_token.and_then(|secret| BearerToken::new("mcp-admin", secret));
     let policy_token = admin_token.clone();
@@ -1147,12 +1155,158 @@ pub fn build_mcp_server(store: ContentStore, mcp_admin_token: Option<&str>) -> A
         },
     ));
 
-    // Resources (4)
+    // 16. list_site_texts (read-only)
+    builder = builder.tool(reg(
+        &store,
+        &admin_token,
+        tool_def(
+            "list_site_texts",
+            "List all editable GANT Club UI and page texts in RU, EN, and ET, with optional prefix and locale filters.",
+            json!({
+                "type": "object",
+                "properties": {
+                    "prefix": { "type": "string", "description": "Optional key prefix filter (e.g. 'hero.', 'home.', 'footer.')." },
+                    "locale": { "type": "string", "enum": ["ru", "en", "et"], "description": "Optional locale filter to return only a single value per key." }
+                },
+                "additionalProperties": false
+            }),
+            ToolAnnotations::read_only(),
+        ),
+        |store, _, _, args| {
+            Box::pin(async move {
+                let prefix = args.get("prefix").and_then(Value::as_str).unwrap_or("");
+                let locale = match args.get("locale").and_then(Value::as_str) {
+                    Some(raw) => match SiteLocale::parse(raw) {
+                        Some(l) => Some(l),
+                        None => return Ok(ToolResult::error("Invalid locale: expected ru, en, or et")),
+                    },
+                    None => None,
+                };
+                match store.read_site_texts().await {
+                    Ok(all) => {
+                        let filtered: Vec<Value> = all
+                            .into_iter()
+                            .filter(|t| prefix.is_empty() || t.key.starts_with(prefix))
+                            .map(|t| match locale {
+                                Some(SiteLocale::Ru) => json!({ "key": t.key, "value": t.ru, "overridden": t.overridden, "updatedAt": t.updated_at }),
+                                Some(SiteLocale::En) => json!({ "key": t.key, "value": t.en, "overridden": t.overridden, "updatedAt": t.updated_at }),
+                                Some(SiteLocale::Et) => json!({ "key": t.key, "value": t.et, "overridden": t.overridden, "updatedAt": t.updated_at }),
+                                None => json!(t),
+                            })
+                            .collect();
+                        Ok(ToolResult::json(json!({
+                            "count": filtered.len(),
+                            "texts": filtered,
+                        })))
+                    }
+                    Err(e) => Ok(ToolResult::error(e.to_string())),
+                }
+            })
+        },
+    ));
+
+    // 17. get_site_text (read-only)
+    builder = builder.tool(reg(
+        &store,
+        &admin_token,
+        tool_def(
+            "get_site_text",
+            "Fetch a single editable site text entry in RU, EN, and ET by key.",
+            json!({
+                "type": "object",
+                "properties": {
+                    "key": { "type": "string" }
+                },
+                "required": ["key"],
+                "additionalProperties": false
+            }),
+            ToolAnnotations::read_only(),
+        ),
+        |store, _, _, args| {
+            Box::pin(async move {
+                let key = args.get("key").and_then(Value::as_str).unwrap_or("");
+                match store.get_site_text(key).await {
+                    Ok(Some(text)) => Ok(ToolResult::json(json!({ "text": text }))),
+                    Ok(None) => Ok(ToolResult::error("Site text key not found")),
+                    Err(e) => Ok(ToolResult::error(e.to_string())),
+                }
+            })
+        },
+    ));
+
+    // 18. update_site_text (write, Bearer auth required)
+    builder = builder.tool(reg(
+        &store,
+        &admin_token,
+        tool_def(
+            "update_site_text",
+            "Create or update an editable site text entry in RU, EN, and/or ET and trigger a static rebuild (requires Bearer MCP_ADMIN_TOKEN).",
+            json!({
+                "type": "object",
+                "properties": {
+                    "key": { "type": "string" },
+                    "ru": { "type": "string" },
+                    "en": { "type": "string" },
+                    "et": { "type": "string" }
+                },
+                "required": ["key"],
+                "additionalProperties": false
+            }),
+            ToolAnnotations::mutating(),
+        ),
+        |store, _, _, args| {
+            Box::pin(async move {
+                let key = args.get("key").and_then(Value::as_str).unwrap_or("");
+                let ru = args.get("ru").and_then(Value::as_str);
+                let en = args.get("en").and_then(Value::as_str);
+                let et = args.get("et").and_then(Value::as_str);
+                match store.upsert_site_text(key, ru, en, et).await {
+                    Ok(text) => Ok(ToolResult::json(json!({ "text": text }))),
+                    Err(e) => Ok(ToolResult::error(e.to_string())),
+                }
+            })
+        },
+    ));
+
+    // 19. reset_site_text (destructive, Bearer auth required)
+    builder = builder.tool(reg(
+        &store,
+        &admin_token,
+        tool_def(
+            "reset_site_text",
+            "Delete a database override for a site text key, restoring its built-in default copy, and trigger a static rebuild (requires Bearer MCP_ADMIN_TOKEN).",
+            json!({
+                "type": "object",
+                "properties": {
+                    "key": { "type": "string" }
+                },
+                "required": ["key"],
+                "additionalProperties": false
+            }),
+            ToolAnnotations::destructive(),
+        ),
+        |store, _, _, args| {
+            Box::pin(async move {
+                let key = args.get("key").and_then(Value::as_str).unwrap_or("");
+                match store.reset_site_text(key).await {
+                    Ok(reset) => Ok(ToolResult::json(json!({ "key": key, "reset": reset }))),
+                    Err(e) => Ok(ToolResult::error(e.to_string())),
+                }
+            })
+        },
+    ));
+
+    // Resources (5)
     for (uri, name, desc) in [
         (
             "gantclub://site/info",
             "GANT Club Overview",
             "Club overview, mission, contacts, and ET/RU/EN pages.",
+        ),
+        (
+            "gantclub://site/texts",
+            "GANT Club Site Texts",
+            "All editable UI and page texts in RU, EN, and ET.",
         ),
         (
             "gantclub://events/schedule",

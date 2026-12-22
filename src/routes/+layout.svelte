@@ -20,14 +20,19 @@
   import serifLatin600 from '@fontsource/playfair-display/files/playfair-display-latin-600-normal.woff2?url';
   import serifCyrillic500Italic from '@fontsource/playfair-display/files/playfair-display-cyrillic-500-italic.woff2?url';
   import serifLatin500Italic from '@fontsource/playfair-display/files/playfair-display-latin-500-italic.woff2?url';
+  import { page } from '$app/state';
+  import { resolveLocaleFromPath } from '../lib/site';
+  import { resolveSiteText, type SiteTextsMap } from '../lib/site-texts';
   import { setSiteClock } from '../lib/site-clock';
   import SiteHeader from '../lib/components/SiteHeader.svelte';
   import SiteFooter from '../lib/components/SiteFooter.svelte';
   import './site.css';
 
-  let { data, children }: { data: { initialTime: number }; children: Snippet } = $props();
+  let { data, children }: { data: { initialTime: number; siteTexts?: SiteTextsMap }; children: Snippet } = $props();
   let now = $state(untrack(() => new Date(data.initialTime)));
   setSiteClock(() => now);
+  let activeLocale = $derived(resolveLocaleFromPath(page.url.pathname));
+  let skipLabel = $derived(resolveSiteText(data.siteTexts, 'footer.skipLink', activeLocale));
 
   onMount(() => {
     const refresh = () => { now = new Date(); };
@@ -59,9 +64,9 @@
   <link rel="alternate" type="application/rss+xml" title="GANT Club — афиша встреч в Таллинне" href="https://gantclub.ee/rss.xml" />
 </svelte:head>
 
-<a class="skip-link" href="#main">К содержанию</a>
+<a class="skip-link" href="#main">{skipLabel}</a>
 <SiteHeader />
 <main id="main" tabindex="-1">
   {@render children()}
 </main>
-<SiteFooter />
+<SiteFooter texts={data.siteTexts} />

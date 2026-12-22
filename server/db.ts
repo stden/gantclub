@@ -38,12 +38,15 @@ export interface EventsCatalogPayload {
   articles?: ArticleRecord[];
 }
 
+export type SiteTextsMap = Record<string, { ru?: string; en?: string; et?: string }>;
+
 export interface SiteCatalog {
   venues: EventVenue[];
   events: IdentifiedEvent[];
   rawEvents: EventRecord[];
   articles: ClubArticle[];
   rawArticles: ArticleRecord[];
+  siteTexts: SiteTextsMap;
 }
 
 const SCHEMA_SQL = `
@@ -146,6 +149,14 @@ CREATE TABLE IF NOT EXISTS member_email_codes (
 );
 CREATE INDEX IF NOT EXISTS member_email_rate ON member_email_codes(email, issued_at);
 CREATE INDEX IF NOT EXISTS member_email_time ON member_email_codes(issued_at);
+
+CREATE TABLE IF NOT EXISTS site_texts (
+  key TEXT PRIMARY KEY,
+  ru TEXT NOT NULL DEFAULT '',
+  en TEXT NOT NULL DEFAULT '',
+  et TEXT NOT NULL DEFAULT '',
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
 `;
 
 function readDatabaseUrlFromEnvFile(filePath: string): string | undefined {
@@ -223,6 +234,22 @@ interface EventRow extends pg.QueryResultRow {
 
 interface ArticleRow extends pg.QueryResultRow {
   payload: ArticleRecord;
+}
+
+interface SiteTextRow extends pg.QueryResultRow {
+  key: string;
+  ru: string;
+  en: string;
+  et: string;
+}
+
+export async function readSiteTexts(db: PgQueryable): Promise<SiteTextsMap> {
+  const res = await db.query<SiteTextRow>('SELECT key, ru, en, et FROM site_texts ORDER BY key ASC');
+  const map: SiteTextsMap = {};
+  for (const row of res.rows) {
+    map[row.key] = { ru: row.ru, en: row.en, et: row.et };
+  }
+  return map;
 }
 
 export async function readArticlesCatalog(db: PgQueryable): Promise<ArticleRecord[]> {
@@ -360,13 +387,14 @@ export function loadSiteCatalog(options?: {
       const db = openDatabase(connectionString);
       try {
         await initDatabase(db);
-        const [{ venues, events: rawEvents }, rawArticles] = await Promise.all([
+        const [{ venues, events: rawEvents }, rawArticles, siteTexts] = await Promise.all([
           readEventsCatalog(db),
           readArticlesCatalog(db),
+          readSiteTexts(db),
         ]);
         const events = normalizeEventRecords(rawEvents);
         const articles = normalizeArticleRecords(rawArticles);
-        return { venues, events, rawEvents, articles, rawArticles };
+        return { venues, events, rawEvents, articles, rawArticles, siteTexts };
       } finally {
         await db.close();
       }

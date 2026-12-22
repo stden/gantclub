@@ -507,3 +507,150 @@ async fn missing_mutation_targets_are_reported_without_changing_catalogs() {
         0
     );
 }
+
+#[tokio::test]
+async fn site_texts_mcp_crud_filters_and_resource() {
+    let (app, _dir) = app().await;
+
+    // Public list_site_texts + prefix + locale filter
+    let all = call(&app, false, "list_site_texts", json!({}))
+        .await
+        .unwrap();
+    assert!(all["count"].as_u64().unwrap() >= 30);
+    let hero_en = call(
+        &app,
+        false,
+        "list_site_texts",
+        json!({"prefix": "hero.", "locale": "en"}),
+    )
+    .await
+    .unwrap();
+    assert!(hero_en["texts"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|t| t["key"] == "hero.eyebrow" && t["value"] == "Discussion club in Tallinn"));
+    assert!(
+        call(&app, false, "list_site_texts", json!({"locale": "de"}))
+            .await
+            .is_err()
+    );
+
+    // Read resource matches list_site_texts
+    let res = resource(&app, "gantclub://site/texts").await;
+    assert_eq!(res["count"], all["count"]);
+
+    // Get existing and missing / invalid key
+    let eyebrow = call(&app, false, "get_site_text", json!({"key": "hero.eyebrow"}))
+        .await
+        .unwrap();
+    assert_eq!(eyebrow["text"]["overridden"], false);
+    assert!(
+        call(&app, false, "get_site_text", json!({"key": "no.such.key"}))
+            .await
+            .is_err()
+    );
+    assert!(
+        call(&app, false, "get_site_text", json!({"key": "Bad Key"}))
+            .await
+            .is_err()
+    );
+
+    // Unauthenticated writes rejected
+    assert!(call(
+        &app,
+        false,
+        "update_site_text",
+        json!({"key": "hero.eyebrow", "en": "Blocked"})
+    )
+    .await
+    .is_err());
+    assert!(call(
+        &app,
+        false,
+        "reset_site_text",
+        json!({"key": "hero.eyebrow"})
+    )
+    .await
+    .is_err());
+
+    // Validation errors on update_site_text
+    assert!(call(
+        &app,
+        true,
+        "update_site_text",
+        json!({"key": "hero.eyebrow"})
+    )
+    .await
+    .is_err());
+    assert!(call(
+        &app,
+        true,
+        "update_site_text",
+        json!({"key": "Bad Key", "en": "X"})
+    )
+    .await
+    .is_err());
+    assert!(call(
+        &app,
+        true,
+        "update_site_text",
+        json!({"key": "hero.eyebrow", "en": "x".repeat(4001)})
+    )
+    .await
+    .is_err());
+
+    // Authorized update persists partial locale override without clobbering others
+    let updated = call(
+        &app,
+        true,
+        "update_site_text",
+        json!({"key": "hero.eyebrow", "en": "Tallinn Salon Club"}),
+    )
+    .await
+    .unwrap();
+    assert_eq!(updated["text"]["overridden"], true);
+    assert_eq!(updated["text"]["en"], "Tallinn Salon Club");
+    assert_eq!(updated["text"]["ru"], "Дискуссионный клуб в Таллинне");
+
+    let updated2 = call(
+        &app,
+        true,
+        "update_site_text",
+        json!({"key": "hero.eyebrow", "et": "Tallinna salongiklubi"}),
+    )
+    .await
+    .unwrap();
+    assert_eq!(updated2["text"]["en"], "Tallinn Salon Club");
+    assert_eq!(updated2["text"]["et"], "Tallinna salongiklubi");
+
+    // Reset restores built-in default
+    let reset = call(
+        &app,
+        true,
+        "reset_site_text",
+        json!({"key": "hero.eyebrow"}),
+    )
+    .await
+    .unwrap();
+    assert_eq!(reset["reset"], true);
+    let after = call(&app, false, "get_site_text", json!({"key": "hero.eyebrow"}))
+        .await
+        .unwrap();
+    assert_eq!(after["text"]["overridden"], false);
+    assert_eq!(after["text"]["en"], "Discussion club in Tallinn");
+    let reset_again = call(
+        &app,
+        true,
+        "reset_site_text",
+        json!({"key": "hero.eyebrow"}),
+    )
+    .await
+    .unwrap();
+    assert_eq!(reset_again["reset"], false);
+    assert!(
+        call(&app, true, "reset_site_text", json!({"key": "Bad Key"}))
+            .await
+            .is_err()
+    );
+}

@@ -14,10 +14,13 @@
     getSchedule,
     getTicketOffer,
     getVenueLabel,
+    normalizeEventRecords,
     telegramUrl,
     type ClubEvent,
+    type EventRecord,
   } from '../../lib/events';
   import { getSiteClock } from '../../lib/site-clock';
+  import { resolveSiteText, type SiteTextsMap } from '../../lib/site-texts';
   import {
     breadcrumbsSchema,
     buildTicketUrl,
@@ -28,10 +31,12 @@
     sitePages,
   } from '../../lib/site';
 
-  let { data }: { data: { events: ClubEvent[] } } = $props();
+  let { data }: { data: { events: ClubEvent[]; rawEvents?: EventRecord[]; siteTexts?: SiteTextsMap } } = $props();
   const now = getSiteClock();
-  let schedule = $derived(getSchedule(now(), data.events));
-  let venues = $derived(getClubVenues(data.events, now()));
+  let t = $derived((key: Parameters<typeof resolveSiteText>[1]) => resolveSiteText(data.siteTexts, key, 'en'));
+  let eventsEn = $derived(data.rawEvents ? normalizeEventRecords(data.rawEvents, 'en') : data.events);
+  let schedule = $derived(getSchedule(now(), eventsEn));
+  let venues = $derived(getClubVenues(eventsEn, now()));
 
   const dateEn = new Intl.DateTimeFormat('en-GB', {
     timeZone: 'Europe/Tallinn',
@@ -46,10 +51,10 @@
     hourCycle: 'h23',
   });
 
-  const breadcrumbs = [
-    { name: 'Главная', path: sitePages.home },
+  let breadcrumbs = $derived([
+    { name: t('overview.breadcrumbHome'), path: sitePages.home },
     { name: 'English', path: sitePages.en },
-  ];
+  ]);
 </script>
 
 <PageMeta
@@ -61,19 +66,16 @@
   structuredData={[organizationSchema, breadcrumbsSchema(breadcrumbs), faqPageSchema(enClubFaq)]}
 />
 
-<ClubHero locale="en" featured={schedule.upcoming[0]} now={now()} eventsHref="#en-upcoming-title" />
+<ClubHero locale="en" featured={schedule.upcoming[0]} now={now()} eventsHref="#en-upcoming-title" texts={data.siteTexts} />
 
 <div class="shell content-page" lang="en">
   <div class="page-intro">
     <Breadcrumbs items={breadcrumbs} />
-    <h2>GANT Discussion Club in Tallinn</h2>
-    <p>
-      GANT Club is a Russian-speaking evening discussion and cultural club in Tallinn, Estonia, founded by Stanislav Kruz.
-      Intimate conversations about culture, relationships, relocation, financial safety, and AI in modern careers.
-    </p>
+    <h2>{t('overview.heading')}</h2>
+    <p>{t('overview.lead')}</p>
     <p><a class="text-link" href="/account/">Annual membership — {clubPlan.amount / 100} € for all club events, including parties.</a></p>
     <div class="page-links">
-      <a class="button button-primary" href={sitePages.events}>Full Schedule (RU) <ArrowRight size={17} aria-hidden="true" /></a>
+      <a class="button button-primary" href={sitePages.events}>{t('overview.scheduleCta')} <ArrowRight size={17} aria-hidden="true" /></a>
       <a class="text-link" href={telegramUrl} target="_blank" rel="noopener noreferrer">
         Telegram @GantClub <ArrowUpRight size={16} aria-hidden="true" />
       </a>
@@ -81,7 +83,7 @@
   </div>
 
   <section class="detail-block" aria-labelledby="en-facts-title">
-    <h2 id="en-facts-title">Quick Facts</h2>
+    <h2 id="en-facts-title">{t('overview.factsHeading')}</h2>
     <dl class="detail-list">
       <div><dt>Club</dt><dd>GANT Discussion Club (GANT Club)</dd></div>
       <div><dt>City</dt><dd>Tallinn, Estonia (Kristiine, Kitseküla, Kalamaja, Rotermanni, Vanalinn)</dd></div>
@@ -93,7 +95,7 @@
   </section>
 
   <section class="detail-block" style="margin-block-start: 22px;" aria-labelledby="en-philosophy-title">
-    <h2 id="en-philosophy-title">Club Philosophy &amp; Dialogue Principles</h2>
+    <h2 id="en-philosophy-title">{t('overview.philosophyHeading')}</h2>
     <dl class="detail-list">
       <div><dt>Why it exists</dt><dd>A calm, intimate alternative to noisy social feeds and formal networking — a shared table for thoughtful conversation across generations and professions.</dd></div>
       <div><dt>No pressure</dt><dd>Speak actively, ask questions, or simply listen. Coming alone is completely natural — most guests do.</dd></div>
@@ -103,7 +105,7 @@
 
   {#if schedule.upcoming.length > 0}
     <section class="detail-block" style="margin-block-start: 22px;" aria-labelledby="en-upcoming-title">
-      <h2 id="en-upcoming-title">Upcoming Events ({schedule.upcoming.length})</h2>
+      <h2 id="en-upcoming-title">{t('overview.upcomingHeading')} ({schedule.upcoming.length})</h2>
       <dl class="detail-list">
         {#each schedule.upcoming as event (event.slug)}
           {@const offer = getTicketOffer(event, now())}
@@ -112,7 +114,7 @@
               <EventMetaLink href={getEventCalendarUrl(event, now(), 'en')} text={`${dateEn.format(Date.parse(event.startDate))} · ${timeEn.format(Date.parse(event.startDate))}`} kind="calendar" locale="en" />
             </dt>
             <dd>
-              <strong><a class="text-link" href={eventPath(event.slug)} lang="ru">{event.title}</a></strong>
+              <strong><a class="text-link" href={eventPath(event.slug)}>{event.title}</a></strong>
               <div><EventMetaLink href={buildGoogleMapsUrl(event.venue)} text={getVenueLabel(event, 'en')} kind="map" locale="en" /></div>
               <div class="page-links">
                 {#if offer}
@@ -122,7 +124,7 @@
                     target="_blank"
                     rel="noopener noreferrer"
                   >
-                    Tickets ({formatTicketPrice(offer)}) <ArrowUpRight size={16} aria-hidden="true" />
+                    {offer.price > 0 ? `Tickets (${formatTicketPrice(offer)})` : t('hero.freeReg')} <ArrowUpRight size={16} aria-hidden="true" />
                   </a>
                 {:else if event.registrationUrl}
                   <a class="button button-ticket" href={event.registrationUrl} target="_blank" rel="noopener noreferrer">

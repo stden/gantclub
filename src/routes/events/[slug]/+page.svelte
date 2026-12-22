@@ -19,7 +19,8 @@
   let archived = $derived(schedule.past.some(({ slug }) => slug === event.slug));
   let related = $derived(schedule.upcoming.filter(({ slug }) => slug !== event.slug).slice(0, 3));
   let venueKey = $derived(getVenueKey(event.venue));
-  let clubMapHref = $derived(venueKey ? `/#venue-${encodeURIComponent(venueKey)}` : '/#venues');
+  let hasVenueCoords = $derived(event.venue?.lat !== undefined && event.venue?.lon !== undefined);
+  let clubMapHref = $derived(venueKey && hasVenueCoords ? `/#venue-${encodeURIComponent(venueKey)}` : '/#venues');
   let icsHref = $derived(buildEventIcsDataUri(event));
   let googleCalHref = $derived(getEventCalendarUrl(event, now()));
   let mapQueryUrl = $derived(buildGoogleMapsUrl(event.venue));

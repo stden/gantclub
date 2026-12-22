@@ -22,14 +22,18 @@ def test_mcp_articles_edit_auth_and_admin_ui(playwright_browser, isolated_admin_
     url = isolated_admin_server["url"]
     token = isolated_admin_server["mcp_token"]
 
-    # 1. Public tools/list exposes all 15 tools
+    # 1. Public tools/list exposes all 19 tools
     tools_res = _mcp_post(url, {"jsonrpc": "2.0", "id": 1, "method": "tools/list"})
     tool_names = [t["name"] for t in tools_res["result"]["tools"]]
     assert "list_articles" in tool_names
     assert "create_article" in tool_names
     assert "update_article" in tool_names
     assert "delete_article" in tool_names
-    assert len(tool_names) == 15
+    assert "list_site_texts" in tool_names
+    assert "get_site_text" in tool_names
+    assert "update_site_text" in tool_names
+    assert "reset_site_text" in tool_names
+    assert len(tool_names) == 19
 
     # 2. Unauthenticated write must be rejected
     unauth = _mcp_post(

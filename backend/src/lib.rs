@@ -11,6 +11,7 @@ pub mod fienta_sync;
 pub mod mcp;
 pub mod member;
 pub mod models;
+pub mod site_texts;
 pub mod store;
 
 use std::{collections::HashSet, path::PathBuf, sync::Arc};

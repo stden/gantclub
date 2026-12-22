@@ -336,7 +336,7 @@ async fn admin_articles_events_mcp_and_members_end_to_end() {
     assert_eq!(up_json["width"], 1);
     assert_eq!(up_json["height"], 1);
 
-    // MCP tools/list -> 15 tools
+    // MCP tools/list -> 19 tools
     let mcp_call = |body: Value, bearer: Option<&str>| {
         let mut builder = Request::builder()
             .method(Method::POST)
@@ -358,7 +358,7 @@ async fn admin_articles_events_mcp_and_members_end_to_end() {
             .unwrap(),
     )
     .await;
-    assert_eq!(list_res["result"]["tools"].as_array().unwrap().len(), 15);
+    assert_eq!(list_res["result"]["tools"].as_array().unwrap().len(), 19);
 
     // Unauthenticated create_article must fail
     let unauth_write = json_body(

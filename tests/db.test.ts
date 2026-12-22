@@ -9,6 +9,7 @@ import {
   openDatabase,
   readArticlesCatalog,
   readEventsCatalog,
+  readSiteTexts,
   resolveDatabaseUrl,
   seedDatabaseFromFile,
   writeArticlesCatalog,
@@ -95,4 +96,12 @@ test('openDatabase validates schema name, supports transactions with rollback, a
   const cached = await loadSiteCatalog({ connectionString: resolveTestDatabaseUrl() });
   assert.equal(cached.events.length, 10);
   assert.equal(cached.articles.length, 4);
+
+  assert.deepEqual(await readSiteTexts(handle.db), {});
+  await handle.db.query(
+    "INSERT INTO site_texts (key, ru, en, et) VALUES ('hero.eyebrow', 'Клуб', 'Club', 'Klubi')",
+  );
+  assert.deepEqual(await readSiteTexts(handle.db), {
+    'hero.eyebrow': { ru: 'Клуб', en: 'Club', et: 'Klubi' },
+  });
 });
