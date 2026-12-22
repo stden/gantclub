@@ -585,3 +585,68 @@ pub fn parse_announcement_text(raw_text: &str, preset_venues: &[EventVenue]) -> 
     }
     draft
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn russian_month_lookup_accepts_names_and_rejects_unknown_words() {
+        for (name, number) in [
+            ("ЯНВАРЬ", "01"),
+            ("февраль", "02"),
+            ("март", "03"),
+            ("апрель", "04"),
+            ("май", "05"),
+            ("июнь", "06"),
+            ("июль", "07"),
+            ("август", "08"),
+            ("сентябрь", "09"),
+            ("октябрь", "10"),
+            ("ноябрь", "11"),
+            ("декабрь", "12"),
+        ] {
+            assert_eq!(ru_month_number(name), Some(number));
+        }
+        assert_eq!(ru_month_number("неизвестно"), None);
+    }
+
+    #[test]
+    fn announcement_prefers_first_ticket_and_registration_links() {
+        let (ticket, registration, cleaned) = extract_urls(concat!(
+            "Описание мероприятия.\n",
+            "https://%zz\n",
+            "https://example.invalid/info\n",
+            "[Билеты](https://fienta.com/first?utm_source=club)\n",
+            "https://fienta.com/second\n",
+            "https://community.t.me/registration\n",
+            "https://t.me/other"
+        ));
+        assert_eq!(ticket.as_deref(), Some("https://fienta.com/first"));
+        assert_eq!(
+            registration.as_deref(),
+            Some("https://community.t.me/registration")
+        );
+        assert_eq!(cleaned.trim(), "Описание мероприятия.");
+        assert_eq!(
+            clean_tracking_url("https://l.facebook.com/l.php"),
+            "https://l.facebook.com/l.php"
+        );
+    }
+
+    #[test]
+    fn name_only_preset_matches_and_speaker_without_role_is_retained() {
+        let venue = EventVenue {
+            name: Some("Studio Aurora".into()),
+            ..Default::default()
+        };
+        let draft = parse_announcement_text(
+            "Новая встреча?\nМесто: Studio Aurora\nСпикер: Анна\nДля кого эта встреча?\nДля всех",
+            std::slice::from_ref(&venue),
+        );
+        assert_eq!(draft["venue"], json!(venue));
+        assert_eq!(draft["speakers"], json!([{ "name": "Анна" }]));
+        assert_eq!(draft["audienceTitle"], "Для кого эта встреча?");
+        assert_eq!(draft["audience"], json!(["Для всех"]));
+    }
+}
