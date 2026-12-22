@@ -699,15 +699,19 @@ async fn pruning_retains_local_article_images_but_not_unrelated_remote_names() {
     }
     // Historical malformed snapshots are skipped; they must not prevent
     // valid article references being retained during normal cleanup.
-    for (table, name) in [
-        ("event_backups", "events-2020-01-01T00-00-00-000Z.json"),
-        ("article_backups", "articles-2020-01-01T00-00-00-000Z.json"),
+    for (statement, name) in [
+        (
+            "INSERT INTO event_backups (filename, created_at, payload, size_bytes)
+             VALUES ($1, now(), $2, 1)",
+            "events-2020-01-01T00-00-00-000Z.json",
+        ),
+        (
+            "INSERT INTO article_backups (filename, created_at, payload, size_bytes)
+             VALUES ($1, now(), $2, 1)",
+            "articles-2020-01-01T00-00-00-000Z.json",
+        ),
     ] {
-        let statement = format!(
-            "INSERT INTO {table} (filename, created_at, payload, size_bytes)
-             VALUES ($1, now(), $2, 1)"
-        );
-        sqlx::query(&statement)
+        sqlx::query(statement)
             .bind(name)
             .bind(json!({"broken": true}))
             .execute(&pool)
