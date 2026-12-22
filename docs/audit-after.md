@@ -1,59 +1,61 @@
-# Итоговый аудит GANT Club
+**English** | [Eesti](et/audit-after.md) | [Русский](ru/audit-after.md)
 
-Дата проверки — 9 декабря 2026 года. Таблица сравнивает две изолированные сборки SvelteKit, чтобы условия замера совпадали. На `https://gantclub.ee/` во время итоговой проверки обновили production. После обновления публичные страницы совпадают по содержанию с проверенной локальной сборкой preview, а их CSS, JavaScript и графические файлы совпадают побайтово.
+# Final Technical Audit of GANT Club
 
-## Что изменилось
+Verification date: 9 December 2026. The table compares two isolated SvelteKit builds under identical measurement conditions. Production at `https://gantclub.ee/` was updated during final verification; public pages match the tested preview build in content, and their CSS, JavaScript, and image assets match byte-for-byte.
 
-- Главная использует прежний логотип, цвета и изображения. На мобильном экране улучшены переносы заголовка, размеры зон нажатия и доступность афиши. Нативное меню работает без JavaScript.
-- Статический HTML сгенерирован для 13 страниц, включая восемь проверенных событий, афишу с фильтром тем, полный архив, страницы о клубе и контактов. Стабильные URL событий остаются доступны после их завершения.
-- Даты, локализуемый текст, время, статусы и доступность билетов идут из одной модели со стабильными идентификаторами. Учитывается часовой пояс `Europe/Tallinn`. Сам билет покупается на Fienta. В активном браузере продажи скрываются с началом события, а архив пополняется после его окончания.
-- Страницы содержат уникальные заголовки и описания, canonical, Open Graph, Twitter Cards и favicon. JSON-LD сайта, организации, навигационных цепочек и встреч сформирован из данных проекта. `robots.txt`, XML-карта сайта и `llms.txt` собираются вместе со страницами.
-- Адаптивные WebP сохраняют исходные изображения и уменьшают объём передачи. Размеры изображений заданы явно, две вариации шрифта заголовка загружаются заранее.
+## What Changed
 
-## Сравнение Lighthouse
+- The homepage keeps the original logo, palette, and photography while improving mobile headline wrapping, touch target sizes, and schedule accessibility. The native menu works without JavaScript.
+- Static HTML is generated for 13 pages, including eight verified events, the topic-filterable schedule, full archive, about page, and contacts. Stable event URLs remain accessible after events end.
+- Dates, localized copy, times, statuses, and ticket availability come from a single model with stable IDs in `Europe/Tallinn`. Tickets are purchased on Fienta. In active browsers, sales hide once an event starts and the archive updates after it ends.
+- Pages carry unique titles and descriptions, canonical links, Open Graph, Twitter Cards, and favicon. JSON-LD for Website, Organization, BreadcrumbList, and Event is generated from project data. `robots.txt`, XML sitemap, and `llms.txt` build alongside the pages.
+- Responsive WebP assets preserve the original photography while reducing transfer size. Image dimensions are explicit and two display font weights preload early.
 
-Одинаковые локальные профили Lighthouse 13.7.0 в Chrome 159. Это лабораторные замеры. Размер указан для загрузки главной страницы.
+## Lighthouse Comparison
 
-| Метрика | Телефон до | Телефон после | Компьютер до | Компьютер после |
+Identical local Lighthouse 13.7.0 profiles in Chrome 159. Lab measurements reflect homepage load size.
+
+| Metric | Mobile before | Mobile after | Desktop before | Desktop after |
 | --- | ---: | ---: | ---: | ---: |
 | Performance | 100 | 98 | 100 | 100 |
 | Accessibility | 100 | 100 | 100 | 100 |
 | Best Practices | 100 | 100 | 100 | 100 |
 | SEO | 100 | 100 | 100 | 100 |
-| FCP | 0,751 с | 1,374 с | 0,332 с | 0,367 с |
-| LCP | 1,802 с | 2,179 с | 0,463 с | 0,502 с |
-| TBT | 0 мс | 0 мс | 0 мс | 0 мс |
-| CLS | 0,0215 | 0,0000 | 0,0021 | 0,0000 |
-| Передача | 290,2 КиБ | 237,2 КиБ | 290,2 КиБ | 237,2 КиБ |
+| FCP | 0.751 s | 1.374 s | 0.332 s | 0.367 s |
+| LCP | 1.802 s | 2.179 s | 0.463 s | 0.502 s |
+| TBT | 0 ms | 0 ms | 0 ms | 0 ms |
+| CLS | 0.0215 | 0.0000 | 0.0021 | 0.0000 |
+| Transferred | 290.2 KiB | 237.2 KiB | 290.2 KiB | 237.2 KiB |
 
-Объём передачи сократился на 18,3%. Сдвиг макета при загрузке снизился до нуля в обоих профилях. LCP вырос на 0,377 с в мобильном профиле и на 0,039 с на компьютере.
+Transfer size dropped by 18.3%. Layout shift dropped to zero in both profiles. LCP increased by 0.377 s on mobile and 0.039 s on desktop.
 
-### Публичный HTTPS
+### Public HTTPS
 
-После развёртывания повторены исходные замеры на том же домене. Performance, Accessibility, Best Practices и SEO получили по 100 баллов в обоих профилях.
+After deployment, the baseline measurements were repeated on the live domain. Performance, Accessibility, Best Practices, and SEO all scored 100 in both profiles.
 
-| Метрика | Телефон до | Телефон после | Компьютер до | Компьютер после |
+| Metric | Mobile before | Mobile after | Desktop before | Desktop after |
 | --- | ---: | ---: | ---: | ---: |
-| FCP | 0,901 с | 0,901 с | 0,241 с | 0,241 с |
-| LCP | 1,501 с | 1,576 с | 0,346 с | 0,341 с |
-| TBT | 5 мс | 0 мс | 0 мс | 0 мс |
-| CLS | 0,0145 | 0,0000 | 0,0014 | 0,0016 |
-| Передача | 295,2 КиБ | 246,5 КиБ | 297,1 КиБ | 248,5 КиБ |
+| FCP | 0.901 s | 0.901 s | 0.241 s | 0.241 s |
+| LCP | 1.501 s | 1.576 s | 0.346 s | 0.341 s |
+| TBT | 5 ms | 0 ms | 0 ms | 0 ms |
+| CLS | 0.0145 | 0.0000 | 0.0014 | 0.0016 |
+| Transferred | 295.2 KiB | 246.5 KiB | 297.1 KiB | 248.5 KiB |
 
-## Проверки
+## Checks
 
-- `npm run check` завершился без ошибок и предупреждений, `npm test` — 15 пройденных тестов. Изолированная статическая сборка завершилась успешно. `npm audit` не сообщил об известных уязвимостях в текущем дереве зависимостей.
-- В Chromium проверены ширины `320`, `360`, `375`, `390`, `414`, `768`, `1024`, `1280`, `1440`, `1920` и `2560 px`. Журнал также включает мобильное меню с клавиатуры, фильтр тем, загрузку всех 13 страниц без JavaScript на телефоне и компьютере, выборочную проверку WebKit, ответы 404 и 29 ссылок без ошибок.
-- На тестовой дате 22 декабря все восемь событий доступны в архиве, а прошедшие билеты скрыты. Проверено, что время встреч не зависит от часового пояса компьютера.
-- Axe не нашёл нарушений в автоматизированной проверке правил WCAG A/AA на 13 страницах.
-- Публичный HTTPS выдаёт 13 страниц из sitemap, обслуживает `robots.txt` и `llms.txt`, перенаправляет `www` на основной домен кодом 308 и возвращает 404 для неизвестных событий.
+- `npm run check` completed with zero errors or warnings; `npm test` passed all 15 tests. The isolated static build succeeded. `npm audit` reported no known vulnerabilities in the current dependency tree.
+- Chromium verified widths `320`, `360`, `375`, `390`, `414`, `768`, `1024`, `1280`, `1440`, `1920`, and `2560 px`. Logs also cover keyboard mobile menu use, topic filtering, loading all 13 pages without JavaScript on mobile and desktop, spot-checking WebKit, 404 responses, and 29 links without errors.
+- With the clock set to 22 December, all eight events appear in the archive and expired ticket links are hidden. Event times were verified independent of the host computer's time zone.
+- Axe found zero automated WCAG A/AA violations across all 13 pages.
+- Public HTTPS serves all 13 sitemap pages, serves `robots.txt` and `llms.txt`, redirects `www` to the apex domain with HTTP 308, and returns 404 for unknown events.
 
-## Ограничения
+## Limitations
 
-- В объявлениях о релокации указан разный адрес. На странице показан подтверждённый город, поле места в Event JSON-LD пропущено. Без точного места Google может не показывать эту встречу в расширенном блоке событий. Общая иллюстрация используется для соцсетей. Для отдельных событий требуются проверенные обложки.
-- Доступность мест на Fienta может измениться между обновлениями афиши. Статический HTML обновляется при пересборке. Обновление статусов в браузере происходит по времени встречи.
-- В итоговой конфигурации Caddy выдаёт файлы robots и sitemap из сборки. HTTP 404 возвращается напрямую, оформление страницы ошибки загружается через JavaScript. [Инструкция развёртывания](deployment.md)
+- Announcements for the relocation event listed conflicting addresses. The page shows the confirmed city and omits the venue field from Event JSON-LD. Without an exact venue, Google may not show this meeting in rich event results. A shared illustration is used for social cards; individual events need verified cover images.
+- Fienta seat availability may change between schedule updates. Static HTML refreshes on rebuild; browser status updates follow the event start/end timestamps.
+- In the final configuration, Caddy serves `robots.txt` and `sitemap.xml` from the build. HTTP 404 is returned directly, while error-page styling loads via JavaScript ([deployment guide](deployment.md)).
 
-## Артефакты
+## Artifacts
 
-Подробные отчёты Lighthouse (мобильные и десктопные прогоны для локальной сборки и HTTPS), скриншоты до/после, журналы браузерных проверок и результаты axe сохранялись локально вне Git-репозитория.
+Detailed Lighthouse reports (mobile and desktop runs for local build and HTTPS), before/after screenshots, browser check logs, and axe results were saved locally outside the Git repository.

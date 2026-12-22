@@ -1,11 +1,12 @@
+**English** | [Eesti](README.et.md) | [Русский](README.ru.md)
+
 # GANT Club
 
-Сайт дискуссионного клуба GantClub.ee в Таллинне. 
-SvelteKit генерирует HTML главной страницы, афиши, архива, новостей и статей, страниц мероприятий, клуба и контактов при сборке. Backend (админка, кабинеты участников и MCP API) написан на Rust (`backend/`) с использованием общих библиотек [`dara`](https://github.com/stden/dara).
+Website for the GantClub.ee discussion club in Tallinn. SvelteKit prerenders HTML for the homepage, event schedule, archive, news and articles, event detail pages, about page, and contacts at build time. The backend (admin panel, member accounts, and MCP API) is written in Rust (`backend/`) using shared libraries from [`dara`](https://github.com/stden/dara).
 
-## Разработка
+## Development
 
-Нужны Node.js 22.18+ (ветка 22) или 24+, а также Rust (stable toolchain) для backend.
+Requires Node.js 22.18+ (22.x line) or 24+, plus Rust (stable toolchain) for the backend.
 
 ```bash
 npm ci
@@ -18,11 +19,11 @@ npm run bench
 npm run bench:quick
 ```
 
-GitHub Actions запускает ESLint для JavaScript, TypeScript и Svelte, Ruff для тестов Python, actionlint и yamllint для файлов workflow. Для локальной проверки используйте `npm run lint`, `ruff check tests/e2e`, `actionlint` и `yamllint --strict .github`.
+GitHub Actions runs ESLint for JavaScript, TypeScript, and Svelte, Ruff for Python tests, and actionlint and yamllint for workflow files. For local checks, run `npm run lint`, `ruff check tests/e2e`, `actionlint`, and `yamllint --strict .github`.
 
-При отправке изменений в `main` и в запросах на слияние в `main` выполняются три workflow: **Lint**, **CI** и **Benchmarks**. В **CI** задание **Rust tests** проверяет форматирование и Clippy, запускает тесты с PostgreSQL, smoke-тестирует бенчмарки (`cargo test --benches`) и тестирует редактор с собранным сервером; задание **Svelte tests** проверяет типы, запускает `npm run test:svelte`, покрытие кода, быстрые фронтенд-бенчмарки (`npm run bench:quick`), собирает сайт и запускает сценарии в Chromium. Отдельный workflow **Benchmarks** прогоняет Rust Criterion (`core`, `catalog_and_member`) и фронтенд/SSR-бенчмарки (`benchmarks/bench-frontend.ts`) с отчётом в Summary.
+Three workflows run on pushes to `main` and pull requests targeting `main`: **Lint**, **CI**, and **Benchmarks**. In **CI**, the **Rust tests** job checks formatting and Clippy, runs tests with PostgreSQL, smoke-tests benchmarks (`cargo test --benches`), and tests the editor against the built server; the **Svelte tests** job checks types, runs `npm run test:svelte`, code coverage, quick frontend benchmarks (`npm run bench:quick`), builds the site, and runs Chromium scenarios. The separate **Benchmarks** workflow runs Rust Criterion (`core`, `catalog_and_member`) and frontend/SSR benchmarks (`benchmarks/bench-frontend.ts`) with a report in the job summary.
 
-### Backend на Rust
+### Rust Backend
 
 ```bash
 cargo test --manifest-path backend/Cargo.toml
@@ -31,47 +32,47 @@ npm run bench:rust:quick
 cargo run --manifest-path backend/Cargo.toml
 ```
 
-Criterion (`core` и `catalog_and_member`) измеряет разбор объявлений и настроек, валидацию и форматирование каталога событий и статей, утилиты участников и авторизации, а также создание и проверку сессий. Для прямого вызова без npm-скриптов используйте `cargo bench --locked --manifest-path backend/Cargo.toml --bench core --bench catalog_and_member -- --quick`. Для запуска отдельной группы укажите, например, `--bench core -- models`. Отчёты сохраняются в каталоге `criterion` внутри каталога сборки Cargo.
+Criterion (`core` and `catalog_and_member`) measures announcement and settings parsing, event and article catalog validation and formatting, member and auth utilities, and session creation and verification. To invoke Criterion directly without npm scripts, run `cargo bench --locked --manifest-path backend/Cargo.toml --bench core --bench catalog_and_member -- --quick`. To run a single group, pass e.g. `--bench core -- models`. Reports are saved under `criterion` inside Cargo's target directory.
 
-Для отчёта о покрытии Rust установите `cargo-llvm-cov` и компонент `llvm-tools-preview`, затем выполните `cd backend && cargo llvm-cov --summary-only`. Для тестов с PostgreSQL укажите `TEST_DATABASE_URL` с адресом тестовой базы.
+For a Rust coverage report, install `cargo-llvm-cov` and the `llvm-tools-preview` component, then run `cd backend && cargo llvm-cov --summary-only`. For PostgreSQL tests, set `TEST_DATABASE_URL` to your test database URL.
 
-Команда `npm run build` создаёт статический сайт в `build/`. На production-сервере Caddy раздаёт эту директорию напрямую. Для проверки сборки на таком сервере используйте отдельную копию проекта по [инструкции развёртывания](docs/deployment.md).
+`npm run build` outputs the static site to `build/`. On the production server, Caddy serves this directory directly. To test a build on a production host, use a separate copy of the project as described in the [deployment guide](docs/deployment.md).
 
-### Проверка правил клуба с Rattle
+### Verifying Club Rules with Rattle
 
-`npm run test:rattle` проверяет две функции из [availability.rs](backend/src/member/availability.rs) на всём диапазоне `i64`. Проверка охватывает арифметику и три правила.
+`npm run test:rattle` checks two functions in [availability.rs](backend/src/member/availability.rs) across the full `i64` range. Verification covers arithmetic and three rules:
 
-- Если счётчик продаж или броней отрицательный, билет недоступен. При наличии лимита сумма продаж и броней должна быть строго меньше лимита.
-- Карта активна строго до момента окончания.
-- Продление открывается ровно за семь дней (604 800 секунд) до окончания и остаётся доступным после истечения срока.
+- If sold or reserved counters are negative, the ticket is unavailable. When a cap is set, the sum of sold and reserved tickets must be strictly less than the cap.
+- A membership card is active strictly before its expiration timestamp.
+- Renewal opens exactly seven days (604,800 seconds) before expiration and remains available after expiration.
 
-[Bazel](backend/BUILD.bazel) берёт тела функций прямо из Rust и раскрывает комментарии `// rattle:` в контракты временного файла `.rt`. [AnTT](backend/proofs/Lib.antt) требует все три контракта. Ошибка доказательства останавливает сборку. Проверка не охватывает HTTP, PostgreSQL, преобразование календарных дат и остальной backend. Для сборки сайта и сервера Rattle не нужен.
+[Bazel](backend/BUILD.bazel) reads the function bodies directly from Rust and expands `// rattle:` comments into contracts in a temporary `.rt` file. [AnTT](backend/proofs/Lib.antt) requires all three contracts. A proof failure halts the build. Verification does not cover HTTP, PostgreSQL, calendar date conversions, or the rest of the backend. Rattle is not required to build the site or server.
 
-Для локального запуска нужны Linux x86-64 с AVX2, Bazelisk под именем `bazel` и [собранный Rattle](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/README.md#building-from-source). Если команда `rattle` в `PATH` указывает на `build/rattle` в дереве исходников, скрипт найдёт его сам. Иначе укажите каталог с `MODULE.bazel` и `build/rattle`.
+Local runs require Linux x86-64 with AVX2, Bazelisk installed as `bazel`, and a [built Rattle binary](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/README.md#building-from-source). If `rattle` in `PATH` points to `build/rattle` inside the source tree, the script finds it automatically. Otherwise, point to the directory containing `MODULE.bazel` and `build/rattle`:
 
 ```bash
 RATTLE_DIR=/path/to/rattle/rattle npm run test:rattle
 ```
 
-[Rattle — исследовательская версия](https://github.com/anthropics/rattle#security-considerations). Используйте только доверенный код и отдельный кеш. В GitHub Actions задание **Rattle membership proofs** включается переменной репозитория `RATTLE_RUNNER` с меткой подготовленного изолированного runner. Оно запускается при push в `main` и ручном запуске **CI** на `main`. Для pull request или при отсутствии переменной задание пропускается.
+[Rattle is research software](https://github.com/anthropics/rattle#security-considerations). Use only trusted code and an isolated cache. In GitHub Actions, the **Rattle membership proofs** job is enabled by setting the `RATTLE_RUNNER` repository variable to the label of a dedicated isolated runner. It runs on pushes to `main` and manual **CI** runs on `main`. It is skipped for pull requests or when the variable is unset.
 
-## Обновление афиши и новостей
+## Updating Events and News
 
-- Добавьте или измените записи в базе PostgreSQL (`DATABASE_URL`, начальные данные — `db/seed.json` через `npm run db:seed`) через редактор `/admin/` или через MCP API `/api/mcp`. Используйте постоянные `id` и `slug`, исходные тексты в `ru` и местные даты с соответствующим смещением Таллинна, например `2026-12-10T18:30:00+02:00`.
-- Указывайте только проверенные площадки, спикеров, языки, цены и наличие билетов. Оставляйте неизвестные поля пустыми. Покупка проходит на Fienta, где посетитель может проверить актуальную цену и наличие.
-- Страницы, карточки, RSS, `llms.txt`, `llms-full.txt`, sitemap и JSON-LD формируются из единых данных. При изменении контента пересоберите статический HTML.
-- В браузере ссылки покупки скрываются после начала встречи, а завершённые встречи автоматически перемещаются в архив. HTML для посетителей без JavaScript и поисковых роботов отражает состояние на момент последней сборки.
+- Add or edit records in PostgreSQL (`DATABASE_URL`, seeded from `db/seed.json` via `npm run db:seed`) using the `/admin/` editor or the `/api/mcp` MCP API. Use stable `id` and `slug` values, source copy in `ru`, and local timestamps with the matching Tallinn UTC offset, e.g. `2026-12-10T18:30:00+02:00`.
+- Only list verified venues, speakers, languages, prices, and ticket availability. Leave unknown fields empty. Purchases happen on Fienta, where visitors can confirm current price and availability.
+- Pages, cards, RSS, `llms.txt`, `llms-full.txt`, sitemap, and JSON-LD are generated from a single data source. Rebuild the static HTML after content changes.
+- In the browser, ticket links hide once an event starts, and finished events move to the archive automatically. HTML served to non-JavaScript visitors and crawlers reflects the state at the last build time.
 
 ## MCP API
 
-Endpoint `/api/mcp` реализует Streamable HTTP (JSON-RPC 2.0):
+The `/api/mcp` endpoint implements Streamable HTTP (JSON-RPC 2.0):
 
-- Публичные инструменты чтения: `get_club_info`, `list_events`, `get_event`, `list_venues`, `search_site`, `get_event_calendar`, `parse_announcement`, `list_articles`, `get_article`.
-- Ресурсы: `gantclub://site/info`, `gantclub://events/schedule`, `gantclub://venues`, `gantclub://articles`.
-- Инструменты записи (требуют заголовок `Authorization: Bearer <MCP_ADMIN_TOKEN>` из `.env.admin`): `create_article`, `update_article`, `delete_article`, `create_event`, `update_event`, `delete_event`. Черновики статей (`status: "draft"`) также доступны только с валидным Bearer-токеном.
+- Public read tools: `get_club_info`, `list_events`, `get_event`, `list_venues`, `search_site`, `get_event_calendar`, `parse_announcement`, `list_articles`, `get_article`.
+- Resources: `gantclub://site/info`, `gantclub://events/schedule`, `gantclub://venues`, `gantclub://articles`.
+- Write tools (require `Authorization: Bearer <MCP_ADMIN_TOKEN>` from `.env.admin`): `create_article`, `update_article`, `delete_article`, `create_event`, `update_event`, `delete_event`. Article drafts (`status: "draft"`) also require a valid Bearer token.
 
-[Исходный аудит](docs/audit-before.md) · [Итоговый аудит](docs/audit-after.md)
+[Initial audit](docs/audit-before.md) · [Final audit](docs/audit-after.md)
 
-## Участники клуба
+## Club Members
 
-[Анкета и кабинет](https://gantclub.ee/account/) работают через API сервиса `gantclub-admin`. Заявки видны в разделе «Анкеты» редактора. [Настройка входа, почты и Fienta](docs/membership.md) описывает переход от личных кодов заявок к подтверждённым кабинетам и оплате клубной карты (членские взносы 20 € за полгода, приоритетная посадка). Продление вручную.
+The [application form and member dashboard](https://gantclub.ee/account/) run through the `gantclub-admin` service API. Applications appear in the «Анкеты» section of the editor. [Sign-in, email, and Fienta setup](docs/membership.md) documents the transition from personal application codes to verified accounts and membership card payments (20 € for 6 months, priority seating). Renewal is manual. [Step-by-step Google (Gmail) login setup guide](docs/google-login.md).

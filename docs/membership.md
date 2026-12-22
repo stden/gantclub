@@ -1,23 +1,25 @@
-# Анкеты и подписка GANT Club
+**English** | [Eesti](et/membership.md) | [Русский](ru/membership.md)
 
-[Анкета](https://gantclub.ee/account/) открыта всем. В [админке](https://gantclub.ee/admin/) нажмите «Анкеты», чтобы посмотреть контакты, дату обновления, подтверждение email, статус подписки и дату окончания периода. Билеты на отдельные мероприятия по-прежнему оформляются через ссылки в афише.
+# GANT Club Applications and Membership
 
-## Что доступно без ключей
+The [application form](https://gantclub.ee/account/) is open to everyone. In the [admin panel](https://gantclub.ee/admin/), click «Анкеты» to view contact details, last update date, email verification status, membership status, and period end date. Tickets for individual events are still purchased via links on the schedule.
 
-Анкета содержит имя и фамилию, телефон, ник Telegram, email, сферу деятельности и одну ссылку на соцсеть. Ник и ссылка необязательны. Обработка email убирает пробелы по краям и приводит адрес к нижнему регистру. Адрес нельзя изменить в анкете.
+## What Works Without Keys
 
-Пока SMTP не подключён, после отправки сайт один раз показывает личный код. Участник сохраняет его и повторно открывает анкету через «Войти в кабинет», указав email и код. Эта сессия даёт доступ только к редактированию своей заявки. В базе хранится хеш кода. Администратор не видит сам код. Повторная отправка с тем же email не заменяет данные первой заявки.
+The form collects first and last name, phone number, Telegram handle, email, field of work, and one social profile link. The handle and link are optional. Email processing trims surrounding whitespace and lowercases the address. The email address cannot be changed inside the form.
 
-После подключения SMTP участнику с личным кодом лучше сначала открыть анкету по коду и нажать «Подтвердить email». Так данные перейдут в подтверждённый кабинет. Вход по подтверждённому адресу без кода прежней заявки создаёт чистый кабинет, чтобы чужие сведения не попали к владельцу почты. Старый код и сеанс заявки перестанут действовать. После включения почты новые анкеты сохраняются по завершении проверки кода из письма.
+While SMTP is not configured, after submission the site displays a personal code once. The member saves it and reopens the form via «Войти в кабинет» using their email and code. That session only allows editing their own application. Only a hash of the code is stored in the database; administrators cannot view the code itself. Resubmitting with the same email does not overwrite the first application.
 
-## Подключение на сервере
+Once SMTP is configured, a member with a personal code should first open their form using that code and click «Подтвердить email». This migrates their details into a verified account. Signing in with a verified email without the old application code creates a clean account so someone else's submission cannot be exposed to the mailbox owner. The old code and application session stop working. After email is enabled, new applications are saved once the email verification code is confirmed.
 
-Настройки находятся в `.env.members` и применяются при запуске `gantclub-admin.service`. В новой установке создайте его из шаблона `.env.members.example`, выдайте владельцу сервисного пользователя права 0600. Переменные окружения сервиса имеют приоритет. Значения со знаком `#` и пробелами заключайте в кавычки. Не добавляйте секреты в Git и клиентские переменные Vite.
+## Server Setup
 
-1. Оставьте `MEMBER_ORIGIN=https://gantclub.ee` без завершающего слеша.
-2. Укажите `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` и `SMTP_FROM` для почтового ящика с разрешённой отправкой. Порт 465 использует TLS с начала соединения, для 587 требуется STARTTLS. [Настройки SMTP](https://nodemailer.com/smtp). Код из шести цифр действует 10 минут в том же браузере, максимум пять попыток. Для каждого адреса доступно шесть отправок за час с перерывом не менее минуты.
-3. Подключите приложения входа из таблицы и настройте Fienta.
-4. После изменения файла перезапустите сервис. Статический сайт пересобирать для замены ключей не требуется.
+Settings live in `.env.members` and are loaded when `gantclub-admin.service` starts. On a fresh installation, copy `.env.members.example` and restrict permissions to `0600` owned by the service user. Service environment variables take precedence. Wrap values containing `#` or spaces in quotes. Never commit secrets to Git or pass them into client-side Vite variables.
+
+1. Keep `MEMBER_ORIGIN=https://gantclub.ee` with no trailing slash.
+2. Set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, and `SMTP_FROM` for a mailbox allowed to send mail. Port 465 uses implicit TLS, while port 587 requires STARTTLS ([SMTP settings](https://nodemailer.com/smtp)). A six-digit code stays valid for 10 minutes in the same browser, with up to five attempts. Each address is limited to six sends per hour, at least one minute apart.
+3. Configure external sign-in apps from the table below and set up Fienta.
+4. Restart the service after editing the file. Rebuilding the static site is not required for key changes.
 
 ```bash
 systemctl restart gantclub-admin.service
@@ -25,28 +27,30 @@ systemctl is-active gantclub-admin.service
 curl -fsS https://gantclub.ee/api/member/session
 ```
 
-Ответ без cookie содержит пустой профиль. В `providers` перечислены настроенные способы входа. Признак `emailEnabled` говорит о наличии настроек почты, доставку нужно проверить отдельным входом. `billingEnabled` включается только при наличии карты в продаже по цене клуба. `billingSync` показывает, настроен ли доступ к заказам. `billingError` указывает на ошибку при проверке Fienta.
+An unauthenticated response contains an empty profile. `providers` lists configured sign-in methods. `emailEnabled` indicates SMTP settings are present; verify actual delivery with a separate sign-in test. `billingEnabled` turns on only when a membership card is on sale at the club price. `billingSync` indicates whether order verification access is configured. `billingError` reports an error during the Fienta check.
 
-## Вход через внешние сервисы
+## Sign In with External Providers
 
-| Сервис | Настройки | Точный URL возврата |
+[Step-by-step Google (Gmail) login setup guide](google-login.md).
+
+| Provider | Settings | Exact Redirect URI |
 | --- | --- | --- |
-| [Google](https://developers.google.com/identity/openid-connect/openid-connect) | OAuth-клиент типа Web application, `GOOGLE_CLIENT_ID` и `GOOGLE_CLIENT_SECRET` | `https://gantclub.ee/api/member/auth/google/callback` |
-| [Facebook Login](https://developers.facebook.com/docs/facebook-login/guides/advanced/manual-flow/) | Web, Valid OAuth Redirect URIs, `FACEBOOK_CLIENT_ID` и `FACEBOOK_CLIENT_SECRET` | `https://gantclub.ee/api/member/auth/facebook/callback` |
-| [Telegram](https://core.telegram.org/bots/telegram-login) | В @BotFather откройте бота клуба → Login Widget. В Allowed URLs добавьте домен и URL возврата. Используйте `TELEGRAM_CLIENT_ID` и `TELEGRAM_CLIENT_SECRET` | `https://gantclub.ee/api/member/auth/telegram/callback` |
+| [Google](https://developers.google.com/identity/openid-connect/openid-connect) | OAuth client type Web application, `GOOGLE_CLIENT_ID`, and `GOOGLE_CLIENT_SECRET` | `https://gantclub.ee/api/member/auth/google/callback` |
+| [Facebook Login](https://developers.facebook.com/docs/facebook-login/guides/advanced/manual-flow/) | Web, Valid OAuth Redirect URIs, `FACEBOOK_CLIENT_ID`, and `FACEBOOK_CLIENT_SECRET` | `https://gantclub.ee/api/member/auth/facebook/callback` |
+| [Telegram](https://core.telegram.org/bots/telegram-login) | In @BotFather open the club bot → Login Widget. Add the domain and redirect URI in Allowed URLs. Use `TELEGRAM_CLIENT_ID` and `TELEGRAM_CLIENT_SECRET` | `https://gantclub.ee/api/member/auth/telegram/callback` |
 
-В [Google Cloud](https://console.cloud.google.com/auth/clients) откройте нужный клиент и добавьте URL из таблицы в **Authorized redirect URIs**. Сохраните остальные адреса. Если Google возвращает `redirect_uri_mismatch`, проверьте, что URL точно совпадает с зарегистрированным адресом, включая протокол, домен, путь и отсутствие слеша в конце.
+In [Google Cloud](https://console.cloud.google.com/auth/clients), open the client and add the URL from the table to **Authorized redirect URIs**, keeping existing addresses. If Google returns `redirect_uri_mismatch`, confirm that the URL matches exactly including protocol, domain, path, and no trailing slash.
 
-Подтверждённый Gmail позволяет войти сразу. Для нового Telegram, Facebook или стороннего адреса в Google сайт запрашивает подтверждение по почте. Один и тот же подтверждённый email открывает один кабинет и одну подписку. После первой привязки повторный вход работает через идентификатор провайдера. Проверьте вход с обычной учётной записью, у которой нет роли разработчика приложения.
+A verified Gmail signs in immediately. For a new Telegram, Facebook, or third-party Google address, the site requests email verification. The same verified email opens a single account and subscription. After initial linking, subsequent sign-ins match by provider identifier. Test sign-in with a regular account that has no app developer role.
 
-## Оплата через Fienta
+## Payments via Fienta
 
-Стоимость участия на полгода (6 месяцев) составляет **20 €** (включая приоритетную посадку на встречах клуба). Каждые полгода участник продлевает карту сам. В этой интеграции нет автоматических списаний.
+Half-year (6-month) membership costs **20 €** (including priority seating at club meetings). Members renew the card manually every six months; this integration has no automatic charges.
 
-### Как включить оплату
+### Enabling Payments
 
-1. Проверьте [карту GANT Club на Fienta](https://fienta.com/ru/vecher-kluba-gant-179523). Чтобы сайт открыл оплату за 20 €, установите в Fienta для этой карты цену 20 € или опубликуйте отдельную полугодовую карту с этой ценой. Убедитесь, что в её описании указаны верные условия участия.
-2. Если выбран другой билет или другое событие, обновите в `.env.members` ссылку на опубликованную страницу без параметров, числовой ID события и ID типа билета. ID типа билета можно взять из [ссылки на покупку](https://fienta.com/help/organisers/sharing-event-page) с параметром `ticket`. Для уже указанной карты значения заполнены.
+1. Check the [GANT Club card on Fienta](https://fienta.com/ru/vecher-kluba-gant-179523). To enable the 20 € checkout on the site, set the card price to 20 € in Fienta or publish a separate half-year card at that price. Ensure its description lists the correct membership terms.
+2. If you switch to another ticket or event, update `.env.members` with the published page URL (without query parameters), numeric event ID, and ticket type ID. The ticket type ID can be taken from a [sharing link](https://fienta.com/help/organisers/sharing-event-page) via the `ticket` parameter. Values for the existing card are already filled in.
 
 ```dotenv
 FIENTA_EVENT_URL=https://fienta.com/ru/vecher-kluba-gant-179523
@@ -55,23 +59,23 @@ FIENTA_TICKET_TYPE_ID=592550
 FIENTA_API_KEY=
 ```
 
-3. Для автоматической сверки покупок создайте [ключ API организатора](https://fienta.com/help/api) в Fienta, в разделе Settings → Integration. Для работы нужны права чтения события, типов билетов и заказов. Впишите ключ в `FIENTA_API_KEY` на сервере и перезапустите сервис. Секреты в чат присылать не нужно. Если изменили только цену того же билета на Fienta, достаточно через минуту обновить страницу кабинета.
-4. Откройте кабинет в браузере без авторизации. При совпадении цены появится «Оплатить на Fienta». Проверьте, что при переходе выбрана одна клубная карта и указана сумма 20 €. Платёж завершается на стороне Fienta. Для проверки статуса используйте оплаченный заказ с подтверждённым email участника.
+3. For automatic payment verification, create an [organizer API key](https://fienta.com/help/api) in Fienta under Settings → Integration with read access to the event, ticket types, and orders. Put it into `FIENTA_API_KEY` on the server and restart the service. Do not paste secrets into chat. If you only changed the price of the same ticket on Fienta, refreshing the account page after a minute is enough.
+4. Open the account page in an unauthenticated browser. When the price matches, «Оплатить на Fienta» appears. Verify that checkout selects one club card for 20 €. Payment completes on Fienta. Test status verification with a paid order using a verified member email.
 
-### Как учитываются покупки
+### How Purchases Are Recorded
 
-Гость может сразу перейти к покупке и ввести на Fienta тот же email, что и в анкете. Если участник открыл свою анкету, при нажатии кнопки сайт подставляет его email в ссылку Fienta. Остальные поля остаются в клубе. Ссылка не подтверждает оплату.
+A guest can go straight to checkout and enter the same email on Fienta as in the form. If a signed-in member clicks the button, the site pre-fills their email into the Fienta link while keeping all other fields in the club database. The link itself does not confirm payment.
 
-Без ключа организатора сайт читает цену и наличие билета на публичной странице и повторяет проверку при переходе к оплате. Если страница изменилась и проверка не удалась, оформление через кабинет приостановится. Участник получает подтверждение на почту от Fienta. Администратор проверяет заказ в Fienta вручную.
+Without an organizer API key, the site reads price and availability from the public page and rechecks on checkout. If the page structure changes and verification fails, checkout from the dashboard pauses. Members receive email confirmation from Fienta, and administrators verify orders manually in Fienta.
 
-С ключом организатора сайт запрашивает данные о карте и заказах через API Fienta. Заказы сверяются по email покупателя. В кабинете статус появится после подтверждения почты участника. Сайт учитывает только [завершённые заказы](https://fienta.com/help/organisers/order-statuses) на одну карту по полной цене без возврата. Пожертвования и билеты на другие события не засчитываются.
+With an organizer API key, the site fetches card and order data via the Fienta API and matches orders by buyer email. Status appears in the dashboard after the member verifies their email. Only [completed orders](https://fienta.com/help/organisers/order-statuses) for a single card at full price without refund are counted. Donations and tickets for other events do not count.
 
-Одна покупка добавляет шесть календарных месяцев по времени Таллинна. При продлении оставшиеся дни сохраняются. В подтверждённом кабинете с подключённой сверкой кнопка продления появляется за семь дней до окончания карты. После покупки вернитесь в кабинет и нажмите «Проверить оплату». Сервер хранит результат проверки заказов в памяти до 30 секунд. Ручная проверка повторно запрашивает данные не чаще раза в пять секунд.
+One purchase adds six calendar months in Tallinn time. Remaining days are preserved on renewal. In a verified account with order sync enabled, the renewal button appears seven days before expiration. After purchasing, return to the dashboard and click «Проверить оплату». The server caches order checks in memory for up to 30 seconds. Manual rechecks hit the API at most once every five seconds.
 
-## Хранение и проверка
+## Storage and Verification
 
-Данные участников, заявок, сессий и кодов входа хранятся в PostgreSQL (`DATABASE_URL`). Сервис работает от выделенного системного пользователя. Для резервного копирования используйте `pg_dump`. При смене события или типа билета сначала проверьте действующие карты. Автоматическая сверка охватывает только указанные в настройках событие и билет.
+Members, applications, sessions, and login codes are stored in PostgreSQL (`DATABASE_URL`). The service runs as a dedicated system user. Use `pg_dump` for backups. Before switching events or ticket types, review active cards first: automatic verification only covers the configured event and ticket.
 
-Для разработки используйте отдельную копию проекта и укажите `MEMBER_ORIGIN=http://localhost:5173`. Запустите Rust-сервер `cargo run --manifest-path backend/Cargo.toml` (или `npm run admin`) на порту 3842 и `npm run dev` в другом терминале. Vite передаёт запросы `/api/member/*` локальному серверу. На production-хосте этот порт занят рабочим сервисом. Caddy направляет этот же префикс на локальный backend, сохраняя заголовок Origin. Отдельная сессия админа нужна для `/api/admin/members`.
+For local development, use a separate copy of the project with `MEMBER_ORIGIN=http://localhost:5173`. Run the Rust server with `cargo run --manifest-path backend/Cargo.toml` (or `npm run admin`) on port 3842 and `npm run dev` in another terminal. Vite proxies `/api/member/*` requests to the local backend. On the production host, port 3842 is occupied by the live service. Caddy proxies the same prefix to the local backend while preserving the `Origin` header. A separate admin session is required for `/api/admin/members`.
 
-Команды `npm run check`, `npm run test:coverage` и `cargo test --manifest-path backend/Cargo.toml` проверяют типы, автономные тесты фронтенда и Rust-сервера. В `tests/e2e/test_member_form.py` запросы подменены в браузере, в `tests/e2e/test_member_admin.py` используется отдельный временный редактор. Для ручной проверки на боевом домене используйте собственные аккаунты, учитывая полугодовую стоимость подписки.
+`npm run check`, `npm run test:coverage`, and `cargo test --manifest-path backend/Cargo.toml` verify types, frontend unit tests, and the Rust server. `tests/e2e/test_member_form.py` mocks requests in the browser; `tests/e2e/test_member_admin.py` launches an isolated temporary editor. For manual checks on the production domain, use your own accounts and keep the half-year membership price in mind.
