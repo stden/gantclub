@@ -198,8 +198,12 @@ async fn stale_and_invalid_content_mutations_leave_catalogs_and_backups_unchange
 
     let pool = test_pool().await;
     let root = tempfile::tempdir().unwrap();
-    let store = ContentStore::new(pool.clone(), root.path().into(), root.path().join("uploads"))
-        .with_build_runner(|_| async { Ok("test build".into()) });
+    let store = ContentStore::new(
+        pool.clone(),
+        root.path().into(),
+        root.path().join("uploads"),
+    )
+    .with_build_runner(|_| async { Ok("test build".into()) });
     let event = event_fixture("original-event");
     let article = article_fixture("original-article");
     let events = store
@@ -214,12 +218,16 @@ async fn stale_and_invalid_content_mutations_leave_catalogs_and_backups_unchange
 
     // Rejected mutations must not call their closures, overwrite data, or create backups.
     let err = store
-        .mutate_events(Some("stale-version"), |_| panic!("unexpected event mutation"))
+        .mutate_events(Some("stale-version"), |_| {
+            panic!("unexpected event mutation")
+        })
         .await
         .unwrap_err();
     assert_eq!(err.status_code(), 409);
     let err = store
-        .mutate_articles(Some("stale-version"), |_| panic!("unexpected article mutation"))
+        .mutate_articles(Some("stale-version"), |_| {
+            panic!("unexpected article mutation")
+        })
         .await
         .unwrap_err();
     assert_eq!(err.status_code(), 409);
@@ -285,8 +293,12 @@ async fn stale_and_invalid_content_mutations_leave_catalogs_and_backups_unchange
 async fn invalid_backup_contents_do_not_replace_the_current_catalog() {
     let pool = test_pool().await;
     let root = tempfile::tempdir().unwrap();
-    let store = ContentStore::new(pool.clone(), root.path().into(), root.path().join("uploads"))
-        .with_build_runner(|_| async { Ok("test build".into()) });
+    let store = ContentStore::new(
+        pool.clone(),
+        root.path().into(),
+        root.path().join("uploads"),
+    )
+    .with_build_runner(|_| async { Ok("test build".into()) });
     let event = event_fixture("original-event");
     let article = article_fixture("original-article");
     let original_events = store
@@ -301,7 +313,10 @@ async fn invalid_backup_contents_do_not_replace_the_current_catalog() {
     let duplicate_events = json!({"venues": [], "events": [event.clone(), event]});
     let duplicate_articles = json!({"articles": [article.clone(), article]});
     for (name, payload) in [
-        ("events-2020-01-01T00-00-00-000Z.json", json!({"broken": true})),
+        (
+            "events-2020-01-01T00-00-00-000Z.json",
+            json!({"broken": true}),
+        ),
         ("events-2020-01-01T00-00-01-000Z.json", duplicate_events),
     ] {
         sqlx::query(
@@ -381,8 +396,12 @@ async fn failed_event_transaction_preserves_both_events_and_venues() {
 
     let pool = test_pool().await;
     let root = tempfile::tempdir().unwrap();
-    let store = ContentStore::new(pool.clone(), root.path().into(), root.path().join("uploads"))
-        .with_build_runner(|_| async { Ok("test build".into()) });
+    let store = ContentStore::new(
+        pool.clone(),
+        root.path().into(),
+        root.path().join("uploads"),
+    )
+    .with_build_runner(|_| async { Ok("test build".into()) });
     let venue: EventVenue = serde_json::from_value(json!({"name": "Original Hall"})).unwrap();
     let original = store
         .mutate_events(None, |_| {
