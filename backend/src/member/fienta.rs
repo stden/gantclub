@@ -241,8 +241,8 @@ impl FientaClient {
             .ok()?;
         let ticket_id = parse_pos_id(env.get("FIENTA_TICKET_TYPE_ID"))?;
         // Never reinterpret the existing ticket as annual, even if its price changes.
-        let annual_ticket_id = parse_pos_id(env.get("FIENTA_ANNUAL_TICKET_TYPE_ID"))
-            .filter(|id| *id != ticket_id);
+        let annual_ticket_id =
+            parse_pos_id(env.get("FIENTA_ANNUAL_TICKET_TYPE_ID")).filter(|id| *id != ticket_id);
         if let Some(api_key) = env.get("FIENTA_API_KEY") {
             let event_id = parse_pos_id(env.get("FIENTA_EVENT_ID"))?;
             return Some(Self::Api {
@@ -311,7 +311,9 @@ impl FientaClient {
                 }
                 Ok(fienta_payment_url(event_url, ticket_id, email))
             }
-            Self::Api { annual_ticket_id, .. } => {
+            Self::Api {
+                annual_ticket_id, ..
+            } => {
                 let ticket_id = annual_ticket_id
                     .ok_or_else(|| "Annual ticket is not configured".to_string())?;
                 let buyer = if email.is_empty() {
@@ -472,7 +474,8 @@ impl FientaClient {
             for order in body.orders {
                 let legacy = parse_paid_order(&order, *event_id, *ticket_id, now, false);
                 let annual = || {
-                    annual_ticket_id.and_then(|id| parse_paid_order(&order, *event_id, id, now, true))
+                    annual_ticket_id
+                        .and_then(|id| parse_paid_order(&order, *event_id, id, now, true))
                 };
                 if let Some(parsed) = legacy.or_else(annual) {
                     out.push(parsed);

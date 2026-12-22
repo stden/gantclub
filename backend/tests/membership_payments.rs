@@ -274,7 +274,10 @@ async fn organizer_api_fetches_tickets_orders_and_enforces_renewal_window() {
         );
         assert!(access.subscription("soon@example.org").unwrap().can_renew);
         assert!(
-            access.subscription("annual@example.org").unwrap().period_end
+            access
+                .subscription("annual@example.org")
+                .unwrap()
+                .period_end
                 > active.subscription.as_ref().unwrap().period_end
         );
         let url = access.checkout("expired@example.org", true).await.unwrap();
