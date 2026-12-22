@@ -1,0 +1,359 @@
+.hero-stage {
+  position: relative;
+  overflow: hidden;
+  color: #fbf8f1;
+  background: var(--navy-deep);
+  border-block-end: 1px solid rgba(242, 202, 106, 0.22);
+}
+
+.hero-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.hero-photo {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  object-position: center 42%;
+  display: block;
+}
+
+.hero-scrim {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 52% 48% at 50% 34%, rgba(7, 17, 34, 0.72) 0%, rgba(7, 17, 34, 0.36) 58%, rgba(7, 17, 34, 0.18) 100%),
+    linear-gradient(180deg, rgba(7, 17, 34, 0.52) 0%, rgba(7, 17, 34, 0.1) 26%, rgba(7, 17, 34, 0.18) 62%, rgba(7, 17, 34, 0.88) 84%, var(--navy-deep) 100%);
+}
+
+.hero {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-block: clamp(36px, 5.5vw, 66px) clamp(22px, 3vw, 30px);
+}
+
+.hero-center {
+  max-inline-size: 860px;
+  text-align: center;
+}
+
+.hero-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  max-inline-size: 100%;
+  margin-block-end: clamp(14px, 2vw, 22px);
+  color: #f3d27d;
+  font-size: clamp(10px, 1.3vw, 12px);
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  line-height: 1.4;
+  text-transform: uppercase;
+  text-shadow: 0 1px 12px rgba(4, 10, 22, 0.75);
+}
+
+.hero-eyebrow::before,
+.hero-eyebrow::after {
+  content: '';
+  inline-size: clamp(22px, 4.5vw, 56px);
+  block-size: 1px;
+  flex: 0 1 auto;
+  background: linear-gradient(90deg, transparent, rgba(243, 210, 125, 0.85));
+}
+
+.hero-eyebrow::after {
+  background: linear-gradient(90deg, rgba(243, 210, 125, 0.85), transparent);
+}
+
+.hero h1 {
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: clamp(32px, 6.2vw, 68px);
+  line-height: 1.06;
+  letter-spacing: -0.02em;
+  color: #fbf8f1;
+  text-shadow: 0 4px 28px rgba(4, 10, 22, 0.78);
+  text-wrap: balance;
+}
+
+.hero h1 > span {
+  display: block;
+}
+
+.hero h1 em {
+  display: block;
+  margin-block-start: 0.06em;
+  color: #f2ca6a;
+  font-style: italic;
+  font-weight: 500;
+}
+
+.hero-subtitle {
+  max-inline-size: 48ch;
+  margin-inline: auto;
+  margin-block-start: clamp(14px, 2vw, 20px);
+  color: #edf1f8;
+  font-size: clamp(15px, 1.8vw, 19px);
+  line-height: 1.5;
+  text-shadow: 0 2px 16px rgba(4, 10, 22, 0.78);
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px 26px;
+  margin-block-start: clamp(22px, 3vw, 32px);
+}
+
+.button-gold {
+  color: #0e172a;
+  background: linear-gradient(180deg, #fae094 0%, #f1c65e 100%);
+  border-color: #f5d379;
+  border-radius: 999px;
+  padding-inline: 24px;
+  font-weight: 700;
+  box-shadow: 0 10px 28px rgba(7, 15, 32, 0.44);
+}
+
+.button-gold:hover {
+  background: linear-gradient(180deg, #ffeaad 0%, #f6ce6b 100%);
+  color: #081020;
+}
+
+.hero-secondary-link {
+  color: #fbf8f1;
+  font-weight: 600;
+  text-shadow: 0 2px 12px rgba(4, 10, 22, 0.78);
+}
+
+.hero-secondary-link:hover,
+.hero-secondary-link:active {
+  color: #f3d27d;
+}
+
+.hero-stage :focus-visible {
+  outline-color: #f3d27d;
+}
+
+/* Dynamic cream ticket-stub bar fed from PostgreSQL featured upcoming event */
+.hero-ticket {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  inline-size: 100%;
+  max-inline-size: 1080px;
+  margin-block-start: clamp(34px, 6vw, 76px);
+  border-radius: 16px;
+  background: #fcf6ea;
+  color: #10192b;
+  box-shadow: 0 24px 60px rgba(3, 8, 18, 0.56);
+}
+
+.hero-ticket__media {
+  display: block;
+  overflow: hidden;
+  border-start-start-radius: 16px;
+  border-start-end-radius: 16px;
+  background: #142038;
+  aspect-ratio: 16 / 9;
+}
+
+.hero-ticket__media img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  object-position: center 20%;
+  display: block;
+}
+
+.hero-ticket__body {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-inline-size: 0;
+  padding: 18px 20px 16px;
+}
+
+.hero-ticket__kicker {
+  color: #9e6b1b;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+
+.hero-ticket__title {
+  margin-block-start: 4px;
+  font-family: var(--serif);
+  font-size: clamp(24px, 3.6vw, 38px);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.015em;
+  overflow-wrap: anywhere;
+}
+
+.hero-ticket__title a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  min-inline-size: 44px;
+}
+
+.hero-ticket__title a:hover,
+.hero-ticket__title a:active {
+  color: #0b2a78;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.hero-ticket__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+  margin-block-start: 6px;
+  color: #2f3a4f;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.hero-ticket__meta > :is(span, .event-meta-link) {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.hero-ticket__meta svg {
+  color: #4f5d75;
+  flex: 0 0 auto;
+}
+
+.hero-ticket__cta {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px 20px 20px;
+  border-block-start: 2px dashed rgba(16, 25, 43, 0.22);
+}
+
+.hero-ticket__cta::before,
+.hero-ticket__cta::after {
+  content: '';
+  position: absolute;
+  inset-block-start: -11px;
+  inline-size: 22px;
+  block-size: 22px;
+  border-radius: 50%;
+  background: var(--navy-deep);
+}
+
+.hero-ticket__cta::before {
+  inset-inline-start: -11px;
+}
+
+.hero-ticket__cta::after {
+  inset-inline-end: -11px;
+}
+
+.hero-ticket__button {
+  inline-size: 100%;
+  min-block-size: 50px;
+  padding-inline: 22px;
+  border-radius: 999px;
+  color: #fcf8f0;
+  background: #0b162c;
+  border-color: #0b162c;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.hero-ticket__button:hover {
+  background: #182b52;
+  border-color: #182b52;
+  color: #ffffff;
+}
+
+.hero-footer-link {
+  margin-block-start: 16px;
+  text-align: center;
+}
+
+.hero-all-link {
+  color: #fbf8f1;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.hero-all-link:hover,
+.hero-all-link:active {
+  color: #f3d27d;
+}
+
+@media (max-width: 390px) {
+  .hero-ticket__button {
+    white-space: normal;
+    text-align: center;
+  }
+}
+
+@media (min-width: 840px) {
+  .hero {
+    padding-block: clamp(44px, 5vw, 72px) 24px;
+  }
+
+  .hero-ticket {
+    grid-template-columns: 248px minmax(0, 1fr) auto;
+    align-items: stretch;
+    min-block-size: 158px;
+  }
+
+  .hero-ticket__media {
+    aspect-ratio: 16 / 10;
+    block-size: 100%;
+    min-block-size: 156px;
+    border-start-start-radius: 16px;
+    border-end-start-radius: 16px;
+    border-start-end-radius: 0;
+  }
+
+  .hero-ticket__body {
+    padding: 20px 28px;
+  }
+
+  .hero-ticket__cta {
+    min-inline-size: 262px;
+    padding: 20px 28px;
+    border-block-start: 0;
+    border-inline-start: 2px dashed rgba(16, 25, 43, 0.22);
+  }
+
+  .hero-ticket__cta::before,
+  .hero-ticket__cta::after {
+    inset-inline-start: -12px;
+    inset-inline-end: auto;
+  }
+
+  .hero-ticket__cta::before {
+    inset-block-start: -11px;
+  }
+
+  .hero-ticket__cta::after {
+    inset-block-start: auto;
+    inset-block-end: -11px;
+  }
+
+  .hero-ticket__button {
+    inline-size: auto;
+  }
+}

@@ -1,0 +1,7 @@
+-- Require these goals even if a contract comment is accidentally removed.
+from Rattle.availability.crate.needs use
+    ticket_in_stock-returns-clause-stock-goal,
+    subscription_flags-returns-clause-active-goal,
+    subscription_flags-returns-clause-renewable-goal
+
+pub from Rattle.core.specs.Lemmas.Auto use auto as default_tactic
