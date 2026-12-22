@@ -411,7 +411,7 @@ async fn admin_fienta_sync_disabled_and_enabled_wiremock_flow() {
     // 2. Enabled against a local wiremock Fienta server.
     let mock = MockServer::start().await;
     let png_1x1 = base64::engine::general_purpose::STANDARD
-        .decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X2mYAAAAASUVORK5CYII=")
+        .decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==")
         .unwrap();
     let cover_url = format!("{}/cover.png", mock.uri());
 
