@@ -268,9 +268,22 @@ fn magick_identify_cmd(has_magick7: bool, output: &Path) -> tokio::process::Comm
 /// Convert an image file to WebP using ImageMagick 7 (`/usr/bin/magick`) or ImageMagick 6 (`convert`/`identify`).
 pub async fn convert_image_to_webp(input: &Path, output: &Path) -> Result<(u32, u32), StoreError> {
     let has_magick7 = Path::new("/usr/bin/magick").exists();
-    let mut conv_cmd = magick_convert_cmd(has_magick7, input, output);
+    run_image_conversion(
+        magick_convert_cmd(has_magick7, input, output),
+        magick_identify_cmd(has_magick7, output),
+        Duration::from_secs(15),
+    )
+    .await
+}
 
-    let conv_out = tokio::time::timeout(Duration::from_secs(15), conv_cmd.output())
+// Keep the production commands and timeout policy in the wrapper. Separating process
+// execution from construction lets tests exercise real OS failures using local fixtures.
+async fn run_image_conversion(
+    mut conv_cmd: tokio::process::Command,
+    mut id_cmd: tokio::process::Command,
+    timeout: Duration,
+) -> Result<(u32, u32), StoreError> {
+    let conv_out = tokio::time::timeout(timeout, conv_cmd.output())
         .await
         .map_err(|_| StoreError::bad_request("Image conversion timed out"))?
         .map_err(|e| StoreError::bad_request(format!("ImageMagick unavailable: {e}")))?;
@@ -283,9 +296,7 @@ pub async fn convert_image_to_webp(input: &Path, output: &Path) -> Result<(u32, 
         )));
     }
 
-    let mut id_cmd = magick_identify_cmd(has_magick7, output);
-
-    let id_out = tokio::time::timeout(Duration::from_secs(15), id_cmd.output())
+    let id_out = tokio::time::timeout(timeout, id_cmd.output())
         .await
         .map_err(|_| StoreError::bad_request("Image identify timed out"))?
         .map_err(|e| StoreError::bad_request(format!("ImageMagick identify unavailable: {e}")))?;
@@ -934,4 +945,63 @@ mod tests {
             "identify"
         );
     }
+    fn fixture_node(script: &str) -> tokio::process::Command {
+        let mut command = tokio::process::Command::new("node");
+        command.args(["-e", script]).kill_on_drop(true);
+        command
+    }
+
+    #[tokio::test]
+    async fn image_conversion_reports_process_failures_and_invalid_dimensions() {
+        let root = tempfile::tempdir().unwrap();
+        let unavailable = || tokio::process::Command::new(root.path().join("not-installed"));
+        let timeout = Duration::from_secs(3);
+
+        let err = run_image_conversion(unavailable(), fixture_node(""), timeout)
+            .await
+            .unwrap_err();
+        assert_eq!(err.status_code(), 400);
+        assert!(err.to_string().contains("ImageMagick unavailable"));
+
+        let err = run_image_conversion(fixture_node(""), unavailable(), timeout)
+            .await
+            .unwrap_err();
+        assert_eq!(err.status_code(), 400);
+        assert!(err.to_string().contains("ImageMagick identify unavailable"));
+
+        for script in [
+            "process.exit(1);",
+            "process.stdout.write('0 42');",
+            "process.stdout.write('not dimensions');",
+        ] {
+            let err = run_image_conversion(fixture_node(""), fixture_node(script), timeout)
+                .await
+                .unwrap_err();
+            assert_eq!(err.status_code(), 400);
+            assert_eq!(err.to_string(), "Failed to measure converted WebP dimensions");
+        }
+        let dimensions = run_image_conversion(
+            fixture_node(""),
+            fixture_node("process.stdout.write('16 24');"),
+            timeout,
+        )
+        .await
+        .unwrap();
+        assert_eq!(dimensions, (16, 24));
+    }
+
+    #[tokio::test]
+    async fn image_conversion_distinguishes_conversion_and_identification_timeouts() {
+        let timeout = Duration::from_secs(3);
+        let slow = "setTimeout(() => {}, 10000);";
+        let err = run_image_conversion(fixture_node(slow), fixture_node(""), timeout)
+            .await
+            .unwrap_err();
+        assert_eq!(err.to_string(), "Image conversion timed out");
+        let err = run_image_conversion(fixture_node(""), fixture_node(slow), timeout)
+            .await
+            .unwrap_err();
+        assert_eq!(err.to_string(), "Image identify timed out");
+    }
+
 }
