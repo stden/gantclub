@@ -357,3 +357,194 @@ async fn valid_admin_login_issues_session_cookie() {
         .unwrap()
         .starts_with(&format!("{SESSION_COOKIE}=")));
 }
+
+#[tokio::test]
+async fn admin_fienta_sync_disabled_and_enabled_wiremock_flow() {
+    use base64::Engine as _;
+    use wiremock::{
+        matchers::{method, path, query_param},
+        Mock, MockServer, ResponseTemplate,
+    };
+
+    async fn app_with_env(
+        vars: std::collections::HashMap<String, String>,
+    ) -> (Router, tempfile::TempDir) {
+        let pool = test_pool().await;
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().to_owned();
+        let config = AdminConfig {
+            username: "editor".into(),
+            password_hash: String::new(),
+            session_secret: "admin-test-secret".into(),
+            port: 0,
+            mcp_admin_token: Some("test-mcp-token".into()),
+            database_url: String::new(),
+        };
+        let store = ContentStore::new(
+            pool.clone(),
+            root.clone(),
+            root.join("static/images/events"),
+        )
+        .with_build_runner(|_| async { Ok("test build".into()) });
+        let env = MemberEnv::from_map(vars);
+        (build_app(config, &env, store, pool, root, 0, None), dir)
+    }
+
+    // 1. Disabled returns enabled=false on GET and 400 on POST.
+    let (disabled_app, _d1) = app_with_env(Default::default()).await;
+    let st = as_editor(
+        &disabled_app,
+        Request::get("/api/admin/fienta-sync"),
+        Value::Null,
+        200,
+    )
+    .await;
+    assert_eq!(st["fientaSync"]["enabled"], false);
+    as_editor(
+        &disabled_app,
+        Request::post("/api/admin/fienta-sync"),
+        Value::Null,
+        400,
+    )
+    .await;
+
+    // 2. Enabled against a local wiremock Fienta server.
+    let mock = MockServer::start().await;
+    let png_1x1 = base64::engine::general_purpose::STANDARD
+        .decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X2mYAAAAASUVORK5CYII=")
+        .unwrap();
+    let cover_url = format!("{}/cover.png", mock.uri());
+
+    let ru_payload = json!({
+        "events": [
+            {
+                "id": 179523,
+                "title": "Gant club Vip Cub Card",
+                "starts_at_utc": "2026-04-01T03:00:00Z",
+                "ends_at_utc": "2027-12-31T21:00:00Z",
+                "url": "https://fienta.com/ru/vecher-kluba-gant-179523",
+                "series_id": "vecher-kluba-gant"
+            },
+            {
+                "id": 223952,
+                "title": "БЕСКОНЕЧНОЕ САМОРАЗВИТИЕ",
+                "starts_at_utc": "2027-01-10T10:00:00Z",
+                "ends_at_utc": "2027-01-10T11:30:00Z",
+                "event_status": "scheduled",
+                "sale_status": "onSale",
+                "attendance_mode": "offline",
+                "venue": "IMO Lounge",
+                "address": "Lootsi 6, Tallinn",
+                "description": "<p>Подробное описание встречи о развитии и привычках.</p>",
+                "url": "https://fienta.com/ru/loputu-eneseareng",
+                "buy_tickets_url": "https://fienta.com/ru/loputu-eneseareng",
+                "image_url": cover_url,
+                "series_id": "loputu-eneseareng",
+                "categories": ["conference"],
+                "price_from_string": "15 EUR"
+            }
+        ]
+    });
+    let et_payload = json!({
+        "events": [{
+            "id": 223952,
+            "title": "LÕPUTU ENESEARENG",
+            "description": "<p>Pikem eestikeelne kirjeldus kohtumise kohta.</p>",
+            "url": "https://fienta.com/et/loputu-eneseareng"
+        }]
+    });
+    let en_payload = json!({
+        "events": [{
+            "id": 223952,
+            "title": "ENDLESS SELF-DEVELOPMENT",
+            "description": "<p>Detailed English description about self-development.</p>",
+            "url": "https://fienta.com/en/loputu-eneseareng"
+        }]
+    });
+
+    Mock::given(method("GET"))
+        .and(path("/api/v1/public/events"))
+        .and(query_param("organizer", "25435"))
+        .and(query_param("locale", "ru"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(&ru_payload))
+        .mount(&mock)
+        .await;
+    Mock::given(method("GET"))
+        .and(path("/api/v1/public/events"))
+        .and(query_param("organizer", "25435"))
+        .and(query_param("locale", "et"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(&et_payload))
+        .mount(&mock)
+        .await;
+    Mock::given(method("GET"))
+        .and(path("/api/v1/public/events"))
+        .and(query_param("organizer", "25435"))
+        .and(query_param("locale", "en"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(&en_payload))
+        .mount(&mock)
+        .await;
+    Mock::given(method("GET"))
+        .and(path("/cover.png"))
+        .respond_with(ResponseTemplate::new(200).set_body_raw(png_1x1, "image/png"))
+        .mount(&mock)
+        .await;
+
+    let mut env = std::collections::HashMap::new();
+    env.insert("FIENTA_ORGANIZER_ID".into(), "25435".into());
+    env.insert("FIENTA_EVENT_ID".into(), "179523".into());
+    env.insert("FIENTA_SYNC_INTERVAL_SECS".into(), "0".into());
+    env.insert("FIENTA_SYNC_ORIGIN".into(), mock.uri());
+    let (app, _d2) = app_with_env(env).await;
+
+    let first = as_editor(
+        &app,
+        Request::post("/api/admin/fienta-sync"),
+        Value::Null,
+        200,
+    )
+    .await;
+    assert_eq!(first["report"]["changed"], true);
+    assert_eq!(first["report"]["added"], 1);
+    assert_eq!(first["report"]["skipped"], 1);
+    assert_eq!(first["events"].as_array().unwrap().len(), 1);
+    assert_eq!(first["events"][0]["slug"], "loputu-eneseareng");
+    assert_eq!(first["events"][0]["title"]["et"], "LÕPUTU ENESEARENG");
+    assert_eq!(
+        first["events"][0]["title"]["en"],
+        "ENDLESS SELF-DEVELOPMENT"
+    );
+    assert!(first["events"][0]["image"]["url"]
+        .as_str()
+        .unwrap()
+        .starts_with("/images/events/loputu-eneseareng-"));
+
+    // Idempotent second sync reports no changes.
+    let second = as_editor(
+        &app,
+        Request::post("/api/admin/fienta-sync"),
+        Value::Null,
+        200,
+    )
+    .await;
+    assert_eq!(second["report"]["changed"], false);
+    assert_eq!(second["report"]["added"], 0);
+    assert_eq!(second["report"]["updated"], 0);
+
+    // Error propagation -> 502 Bad Gateway.
+    let failing = MockServer::start().await;
+    Mock::given(method("GET"))
+        .respond_with(ResponseTemplate::new(503))
+        .mount(&failing)
+        .await;
+    let mut bad_env = std::collections::HashMap::new();
+    bad_env.insert("FIENTA_ORGANIZER_ID".into(), "25435".into());
+    bad_env.insert("FIENTA_SYNC_ORIGIN".into(), failing.uri());
+    let (bad_app, _d3) = app_with_env(bad_env).await;
+    as_editor(
+        &bad_app,
+        Request::post("/api/admin/fienta-sync"),
+        Value::Null,
+        502,
+    )
+    .await;
+}

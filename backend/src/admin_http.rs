@@ -20,6 +20,7 @@ use crate::{
         verify_username, SESSION_COOKIE, SESSION_TTL_SEC,
     },
     config::AdminConfig,
+    fienta_sync::{FientaSyncError, FientaSyncService},
     member::http::MemberService,
     models::{is_valid_ident, ArticleRecord, EventRecord},
     store::{ContentStore, StoreError},
@@ -30,6 +31,7 @@ pub struct AdminState {
     pub config: AdminConfig,
     pub store: ContentStore,
     pub members: MemberService,
+    pub fienta_sync: FientaSyncService,
     pub public_dir: PathBuf,
     pub upload_dir: PathBuf,
     pub allowed_origins: Arc<HashSet<String>>,
@@ -292,6 +294,7 @@ async fn get_events(State(s): State<AdminState>, headers: HeaderMap) -> Response
             "version": snap.version,
             "publishState": s.store.publish_state(),
             "backups": backups,
+            "fientaSync": s.fienta_sync.status(),
         }),
         None,
     )
@@ -697,6 +700,53 @@ async fn publish_status(State(s): State<AdminState>, headers: HeaderMap) -> Resp
     )
 }
 
+async fn fienta_sync_status(State(s): State<AdminState>, headers: HeaderMap) -> Response {
+    if let Err(r) = require_auth_and_csrf(&s, &headers, false) {
+        return r;
+    }
+    json_no_store(
+        StatusCode::OK,
+        json!({ "fientaSync": s.fienta_sync.status() }),
+        None,
+    )
+}
+
+async fn run_fienta_sync(State(s): State<AdminState>, headers: HeaderMap) -> Response {
+    if let Err(r) = require_auth_and_csrf(&s, &headers, true) {
+        return r;
+    }
+    match s.fienta_sync.sync_now().await {
+        Ok(report) => {
+            let snap = match s.store.read_events().await {
+                Ok(v) => v,
+                Err(e) => return store_err_resp(e),
+            };
+            json_no_store(
+                StatusCode::OK,
+                json!({
+                    "report": report,
+                    "fientaSync": s.fienta_sync.status(),
+                    "events": snap.events,
+                    "venues": snap.venues,
+                    "version": snap.version,
+                    "publishState": s.store.publish_state(),
+                }),
+                None,
+            )
+        }
+        Err(FientaSyncError::Disabled) => json_no_store(
+            StatusCode::BAD_REQUEST,
+            json!({ "error": "Синхронизация с Fienta не настроена (FIENTA_ORGANIZER_ID)." }),
+            None,
+        ),
+        Err(err) => json_no_store(
+            StatusCode::BAD_GATEWAY,
+            json!({ "error": err.to_string(), "fientaSync": s.fienta_sync.status() }),
+            None,
+        ),
+    }
+}
+
 async fn restore_backup(
     State(s): State<AdminState>,
     Path(filename): Path<String>,
@@ -751,6 +801,10 @@ pub fn admin_router(state: AdminState) -> Router {
         .route("/api/admin/parse-announcement", post(parse_announcement))
         .route("/api/admin/publish", post(publish))
         .route("/api/admin/publish-status", get(publish_status))
+        .route(
+            "/api/admin/fienta-sync",
+            get(fienta_sync_status).post(run_fienta_sync),
+        )
         .route("/api/admin/restore/{filename}", post(restore_backup))
         .with_state(state)
 }

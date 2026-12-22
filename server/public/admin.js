@@ -28,6 +28,7 @@ const els = {
   publishPill: $('publish-pill'),
   btnNewEvent: $('btn-new-event'),
   btnImportOpen: $('btn-import-open'),
+  btnFientaSync: $('btn-fienta-sync'),
   btnBackupsOpen: $('btn-backups-open'),
   btnLogout: $('btn-logout'),
   eventSearch: $('event-search'),
@@ -768,6 +769,9 @@ async function loadWorkspace() {
   state.version = data.version || null;
   populateVenuePresets();
   updatePublishPill(data.publishState);
+  if (els.btnFientaSync) {
+    els.btnFientaSync.hidden = !data.fientaSync?.enabled;
+  }
 
     const upcomingFirst = [...state.events]
     .sort((/** @type {any} */ a, /** @type {any} */ b) => Date.parse(a.startDate) - Date.parse(b.startDate))
@@ -1077,9 +1081,37 @@ function wireArticlesManager() {
   });
 }
 
+function wireFientaSync() {
+  if (!els.btnFientaSync) return;
+  els.btnFientaSync.addEventListener('click', async () => {
+    els.btnFientaSync.disabled = true;
+    try {
+      const result = await apiFetch('/api/admin/fienta-sync', { method: 'POST' });
+      state.events = result.events || [];
+      state.venues = result.venues || [];
+      state.version = result.version || null;
+      populateVenuePresets();
+      renderSidebar();
+      updatePublishPill(result.publishState);
+      const report = result.report || {};
+      if (report.changed) {
+        startPublishPolling();
+        showToast(`Fienta: +${report.added || 0} новых, ${report.updated || 0} обновлено. Запущена публикация…`, 'success');
+      } else {
+        showToast('Fienta: изменений нет', 'success');
+      }
+    } catch (err) {
+      showToast(/** @type {any} */ (err).message, 'error');
+    } finally {
+      els.btnFientaSync.disabled = false;
+    }
+  });
+}
+
 function wireEvents() {
   wireMemberDirectory();
   wireArticlesManager();
+  wireFientaSync();
   els.loginForm.addEventListener('submit', async (/** @type {any} */ e) => {
     e.preventDefault();
     els.loginError.hidden = true;

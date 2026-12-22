@@ -7,6 +7,7 @@ pub mod announcement;
 pub mod auth;
 pub mod config;
 pub mod db;
+pub mod fienta_sync;
 pub mod mcp;
 pub mod member;
 pub mod models;
@@ -22,6 +23,7 @@ use crate::{
     admin_http::{admin_router, AdminState},
     auth::new_login_limiter,
     config::{AdminConfig, MemberEnv},
+    fienta_sync::FientaSyncService,
     mcp::build_mcp_server,
     member::http::{member_router, MemberService},
     store::ContentStore,
@@ -37,7 +39,30 @@ pub fn build_app(
     bound_port: u16,
     custom_email_sender: Option<member::email::SendCodeFn>,
 ) -> Router {
+    build_app_with_sync(
+        config,
+        member_env,
+        store,
+        pool,
+        root_dir,
+        bound_port,
+        custom_email_sender,
+    )
+    .0
+}
+
+/// Construct the full Axum application alongside its `FientaSyncService` handle.
+pub fn build_app_with_sync(
+    config: AdminConfig,
+    member_env: &MemberEnv,
+    store: ContentStore,
+    pool: sqlx::PgPool,
+    root_dir: PathBuf,
+    bound_port: u16,
+    custom_email_sender: Option<member::email::SendCodeFn>,
+) -> (Router, FientaSyncService) {
     let members = MemberService::new(pool, member_env, custom_email_sender);
+    let fienta_sync = FientaSyncService::from_env(member_env, store.clone());
     let mcp_server = build_mcp_server(store.clone(), config.mcp_admin_token.as_deref());
     let discovery_server = mcp_server.clone();
 
@@ -49,13 +74,14 @@ pub fn build_app(
         config,
         store,
         members: members.clone(),
+        fienta_sync: fienta_sync.clone(),
         public_dir: root_dir.join("server").join("public"),
         upload_dir: root_dir.join("static").join("images").join("events"),
         allowed_origins: Arc::new(allowed),
         login_limiter: Arc::new(new_login_limiter(1000)),
     };
 
-    Router::new()
+    let router = Router::new()
         .merge(admin_router(admin_state))
         .merge(member_router(members))
         .merge(mcp_rpc_router_at(mcp_server, "/api/mcp"))
@@ -67,5 +93,6 @@ pub fn build_app(
             }),
         )
         .layer(DefaultBodyLimit::max(12 * 1024 * 1024))
-        .layer(catch_panic_layer())
+        .layer(catch_panic_layer());
+    (router, fienta_sync)
 }

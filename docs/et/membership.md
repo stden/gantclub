@@ -74,6 +74,22 @@ Korraldaja API võtmega küsib leht kaardi- ja tellimusandmeid Fienta API kaudu 
 
 ## Salvestamine ja kontroll
 
+### Automaatne ürituste sünkroniseerimine Fientast
+
+Rusti backend suudab Fienta avalikust sündmuste API-st üritused automaatselt PostgreSQL-i tõmmata ja muudatuste korral käivitada staatilise lehe atomaarse uuesti ehitamise. Lisa `.env.members` faili:
+
+```dotenv
+FIENTA_ORGANIZER_ID=25435
+FIENTA_SYNC_INTERVAL_SECS=900
+FIENTA_SYNC_EXCLUDE_IDS=178210
+```
+
+- `FIENTA_ORGANIZER_ID` lubab sünkroniseerimise (`https://fienta.com/o/<id>`).
+- `FIENTA_SYNC_INTERVAL_SECS` määrab taustakontrolli intervalli sekundites (vaikimisi `900` = 15 min; `0` keelab taimeri, jättes käsitsi sünkroniseerimise alles).
+- Seadistatud liikmekaart (`FIENTA_EVENT_ID`), `FIENTA_SYNC_EXCLUDE_IDS` ID-d, annetused, VIP-kaardid ja üle 14 päeva kestvad kirjed jäetakse automaatselt vahele.
+- Olemasolevate ürituste käsitsi täiendatud tekstid, lõpuajad, esinejad ja kaaned säilivad; uuendatakse ainult piletihindu/saadavust, puuduvaid tõlkeid/kaasi ning muutunud algusaegu või staatust.
+- Administraatorid saavad olekut vaadata ja sünkroniseerimise kohe käivitada lehel `/admin/` nupu **«Синхр. Fienta»** kaudu (`GET` / `POST /api/admin/fienta-sync`).
+
 Liikmete, avalduste, sessioonide ja sisselogimiskoodide andmeid hoitakse PostgreSQL-is (`DATABASE_URL`). Teenus töötab eraldi süsteemikasutaja all. Varundamiseks kasuta `pg_dump`. Enne ürituse või piletitüübi vahetamist kontrolli kehtivaid kaarte: automaatne kontroll hõlmab ainult seadistatud üritust ja piletit.
 
 Kohalikuks arenduseks kasuta eraldi projektikoopiat ja määra `MEMBER_ORIGIN=http://localhost:5173`. Käivita Rusti server käsuga `cargo run --manifest-path backend/Cargo.toml` (või `npm run admin`) pordil 3842 ja teises terminalis `npm run dev`. Vite suunab `/api/member/*` päringud kohalikule serverile. Tootmismasinas on see port töötava teenuse kasutuses. Caddy suunab sama eesliite kohalikule backendile, säilitades `Origin` päise. `/api/admin/members` jaoks on vaja eraldi administraatorisessiooni.

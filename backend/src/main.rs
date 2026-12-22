@@ -4,7 +4,7 @@ use std::{io::Write, net::SocketAddr, path::PathBuf};
 
 use dara_service::{init_tracing, shutdown_signal};
 use gantclub_backend::{
-    build_app,
+    build_app_with_sync,
     config::{current_env_map, load_admin_config_from, load_member_env_from},
     db::{connect_pool, init_schema},
     store::ContentStore,
@@ -31,7 +31,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let listener = TcpListener::bind(bind_addr).await?;
     let bound_port = listener.local_addr()?.port();
 
-    let app = build_app(config, &member_env, store, pool, root_dir, bound_port, None);
+    let (app, fienta_sync) =
+        build_app_with_sync(config, &member_env, store, pool, root_dir, bound_port, None);
+    fienta_sync.spawn_background();
     println!("GANT Club Admin listening on http://127.0.0.1:{bound_port}/admin/");
     let _ = std::io::stdout().flush();
 

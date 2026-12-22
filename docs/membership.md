@@ -74,6 +74,22 @@ One purchase adds six calendar months in Tallinn time. Remaining days are preser
 
 ## Storage and Verification
 
+### Automatic Event Sync from Fienta
+
+The Rust backend can automatically pull public events from Fienta's Public Events API into PostgreSQL and trigger an atomic static rebuild when changes occur. Configure `.env.members`:
+
+```dotenv
+FIENTA_ORGANIZER_ID=25435
+FIENTA_SYNC_INTERVAL_SECS=900
+FIENTA_SYNC_EXCLUDE_IDS=178210
+```
+
+- `FIENTA_ORGANIZER_ID` enables sync (from `https://fienta.com/o/<id>`).
+- `FIENTA_SYNC_INTERVAL_SECS` sets the background interval in seconds (default `900` = 15 min; `0` disables the timer while keeping manual sync).
+- The configured membership card (`FIENTA_EVENT_ID`), IDs in `FIENTA_SYNC_EXCLUDE_IDS`, donations, VIP cards, and entries longer than 14 days are skipped automatically.
+- Existing events preserve manually curated copy, end times, speakers, and covers; only ticket offers, missing translations/covers, and changed start dates/statuses update.
+- Administrators can check status or trigger an immediate sync in `/admin/` via **«Синхр. Fienta»** (`GET` / `POST /api/admin/fienta-sync`).
+
 Members, applications, sessions, and login codes are stored in PostgreSQL (`DATABASE_URL`). The service runs as a dedicated system user. Use `pg_dump` for backups. Before switching events or ticket types, review active cards first: automatic verification only covers the configured event and ticket.
 
 For local development, use a separate copy of the project with `MEMBER_ORIGIN=http://localhost:5173`. Run the Rust server with `cargo run --manifest-path backend/Cargo.toml` (or `npm run admin`) on port 3842 and `npm run dev` in another terminal. Vite proxies `/api/member/*` requests to the local backend. On the production host, port 3842 is occupied by the live service. Caddy proxies the same prefix to the local backend while preserving the `Origin` header. A separate admin session is required for `/api/admin/members`.

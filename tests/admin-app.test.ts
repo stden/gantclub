@@ -155,6 +155,7 @@ function buildMockEnv(options: { omitOptionalEls?: boolean } = {}) {
       'btn-members-refresh', 'btn-members-prev', 'btn-members-next',
       'articles-modal', 'articles-list', 'articles-summary', 'articles-filter', 'article-form',
       'btn-articles-open', 'btn-articles-close', 'btn-articles-new', 'btn-article-delete',
+      'btn-fienta-sync',
       'art-id', 'art-title', 'art-slug', 'art-kind', 'art-status', 'art-published',
       'art-author', 'art-tags', 'art-summary', 'art-body', 'art-source-url',
     );
@@ -1003,4 +1004,86 @@ test('articles manager supports load, filter, create, edit, delete, validation, 
   await tick();
   await g('btn-article-delete').dispatch('click');
   await tick();
+});
+
+test('admin Fienta sync button toggles from workspace status and handles changed, unchanged, and error responses', async () => {
+  const tick = () => new Promise((resolve) => setImmediate(resolve));
+  const mock = buildMockEnv();
+  const get = (id: string) => mock.byId.get(id)!;
+  const fientaBtn = get('btn-fienta-sync');
+  mock.setFetch(async (url, init) => {
+    if (url === '/api/admin/me') return { ok: true, status: 200, json: async () => ({ authenticated: true }) };
+    if (url === '/api/admin/events') {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          events: [],
+          venues: [],
+          backups: [],
+          version: 'v1',
+          publishState: { status: 'idle' },
+          fientaSync: { enabled: true },
+        }),
+      };
+    }
+    if (url === '/api/admin/fienta-sync' && init?.method === 'POST') {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          report: { changed: true, added: 1, updated: 0 },
+          events: [],
+          venues: [],
+          version: 'v2',
+          publishState: { status: 'building' },
+        }),
+      };
+    }
+    return { ok: true, status: 200, json: async () => ({ publishState: { status: 'building' } }) };
+  });
+  await createAdminApp(mock.env).init();
+  await tick();
+  assert.equal(fientaBtn.hidden, false);
+  await fientaBtn.dispatch('click');
+  await tick();
+  assert.equal(fientaBtn.disabled, false);
+
+  // Changed response with added=0, updated=1 (covers fallback branch)
+  mock.setFetch(async () => ({
+    ok: true,
+    status: 200,
+    json: async () => ({
+      report: { changed: true, added: 0, updated: 1 },
+      events: [],
+      venues: [],
+      version: 'v3',
+      publishState: { status: 'building' },
+    }),
+  }));
+  await fientaBtn.dispatch('click');
+  await tick();
+  assert.equal(fientaBtn.disabled, false);
+
+  // Unchanged response with empty fallback fields
+  mock.setFetch(async () => ({ ok: true, status: 200, json: async () => ({}) }));
+  await fientaBtn.dispatch('click');
+  await tick();
+  assert.equal(fientaBtn.disabled, false);
+
+  // Error response
+  mock.setFetch(async () => ({ ok: false, status: 502, json: async () => ({ error: 'Fienta down' }) }));
+  await fientaBtn.dispatch('click');
+  await tick();
+  assert.equal(fientaBtn.disabled, false);
+
+  // Disabled state hides button
+  const mockOff = buildMockEnv();
+  mockOff.setFetch(async (url) => {
+    if (url === '/api/admin/me') return { ok: true, status: 200, json: async () => ({ authenticated: true }) };
+    return { ok: true, status: 200, json: async () => ({ events: [], venues: [], backups: [], fientaSync: { enabled: false } }) };
+  });
+  await createAdminApp(mockOff.env).init();
+  await tick();
+  assert.equal(mockOff.byId.get('btn-fienta-sync')!.hidden, true);
 });

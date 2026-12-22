@@ -391,6 +391,7 @@ impl ContentStore {
                 .unwrap_or_else(std::sync::PoisonError::into_inner);
             match res {
                 Ok(log) => {
+                    tracing::info!(duration_ms, "Static site rebuild succeeded");
                     inner.state = PublishState {
                         status: "success".to_string(),
                         started_at: Some(started_at),
@@ -401,6 +402,7 @@ impl ContentStore {
                     };
                 }
                 Err(err) => {
+                    tracing::warn!(duration_ms, error = %err, "Static site rebuild failed");
                     inner.state = PublishState {
                         status: "error".to_string(),
                         started_at: Some(started_at),
@@ -866,9 +868,29 @@ impl ContentStore {
         let bytes = STANDARD
             .decode(b64)
             .map_err(|_| StoreError::bad_request("Invalid base64 image payload"))?;
+        self.save_image_bytes(&bytes, ext, filename_hint).await
+    }
+
+    pub async fn save_image_bytes(
+        &self,
+        bytes: &[u8],
+        ext: &str,
+        filename_hint: Option<&str>,
+    ) -> Result<UploadedImage, StoreError> {
         if bytes.is_empty() || bytes.len() > MAX_UPLOAD_BYTES {
             return Err(StoreError::bad_request("Image exceeds 8 MB limit"));
         }
+        let safe_ext = match ext.trim().to_ascii_lowercase().as_str() {
+            "jpg" | "jpeg" => "jpeg",
+            "png" => "png",
+            "webp" => "webp",
+            "avif" => "avif",
+            _ => {
+                return Err(StoreError::bad_request(
+                    "Unsupported image format; use JPEG, PNG, WebP, or AVIF",
+                ))
+            }
+        };
 
         tokio::fs::create_dir_all(&self.upload_dir).await?;
         let base_raw = filename_hint.unwrap_or("cover").to_lowercase();
@@ -889,9 +911,9 @@ impl ContentStore {
         let stamp = &Uuid::new_v4().simple().to_string()[..8];
         let out_name = format!("{slug_base}-{stamp}.webp");
         let out_path = self.upload_dir.join(&out_name);
-        let tmp_path = std::env::temp_dir().join(format!("gant-upload-{stamp}.{ext}"));
+        let tmp_path = std::env::temp_dir().join(format!("gant-upload-{stamp}.{safe_ext}"));
 
-        tokio::fs::write(&tmp_path, &bytes).await?;
+        tokio::fs::write(&tmp_path, bytes).await?;
         let res = convert_image_to_webp(&tmp_path, &out_path).await;
         let _ = tokio::fs::remove_file(&tmp_path).await;
         let (width, height) = res?;
