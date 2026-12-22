@@ -487,9 +487,11 @@ async fn missing_mutation_targets_are_reported_without_changing_catalogs() {
     ] {
         assert!(call(&app, true, name, args).await.is_err(), "{name}");
     }
-    assert!(call(&app, false, "parse_announcement", json!({"text": "  "}))
-        .await
-        .is_err());
+    assert!(
+        call(&app, false, "parse_announcement", json!({"text": "  "}))
+            .await
+            .is_err()
+    );
     let unchanged = call(&app, false, "get_event", json!({"slug": "test-item"}))
         .await
         .unwrap();

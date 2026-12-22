@@ -287,8 +287,7 @@ async fn invalid_member_requests_are_rejected_before_an_application_is_created()
 async fn unavailable_email_transport_returns_retryable_status_without_session() {
     let pool = test_pool().await;
     let env = MemberEnv::from_map(Default::default());
-    let sender: SendCodeFn =
-        Arc::new(|_, _| Box::pin(async { Err("fixture unavailable".into()) }));
+    let sender: SendCodeFn = Arc::new(|_, _| Box::pin(async { Err("fixture unavailable".into()) }));
     let app = member_router(MemberService::new(pool.clone(), &env, Some(sender)));
     let (headers, reply) = send(
         &app,
@@ -302,12 +301,11 @@ async fn unavailable_email_transport_returns_retryable_status_without_session() 
         reply["error"],
         "Не удалось отправить код. Попробуйте позже."
     );
-    let hashes: i64 = sqlx::query_scalar(
-        "SELECT COUNT(*) FROM member_email_codes WHERE code_hash IS NOT NULL",
-    )
-    .fetch_one(&pool)
-    .await
-    .unwrap();
+    let hashes: i64 =
+        sqlx::query_scalar("SELECT COUNT(*) FROM member_email_codes WHERE code_hash IS NOT NULL")
+            .fetch_one(&pool)
+            .await
+            .unwrap();
     assert_eq!(hashes, 0);
     assert!(session(&app, "").await["profile"].is_null());
 }
