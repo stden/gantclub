@@ -80,6 +80,7 @@ a:hover { text-decoration: underline; }
 }
 .brand-link { display: inline-flex; align-items: center; gap: 10px; color: #ffffff; min-block-size: 44px; }
 .brand-link:hover { text-decoration: none; }
+.brand-logo { border-radius: 9px; background: #ffffff; border: 1px solid rgba(246, 208, 114, 0.35); object-fit: contain; flex: 0 0 auto; }
 .brand-lockup strong { display: block; font-size: 16px; line-height: 1.05; letter-spacing: 0.02em; }
 .brand-lockup span { display: block; font-size: 12px; color: #f6d276; }
 .topbar-status { margin-inline-end: auto; }

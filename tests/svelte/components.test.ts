@@ -101,10 +101,11 @@ const sampleEvent: ClubEvent = {
   ],
 };
 
-test('Wordmark renders accessible SVG emblem and English lockup', () => {
+test('Wordmark renders accessible logo emblem and English lockup', () => {
   const { body } = render(Wordmark, { props: {} });
   assert.ok(body.includes('class="brand-emblem" aria-hidden="true"'));
-  assert.ok(body.includes('<svg'));
+  assert.ok(body.includes('/images/logo-mark.webp'));
+  assert.ok(body.includes('class="brand-logo"'));
   assert.ok(body.includes('lang="en"'));
   assert.ok(body.includes('GANT'));
   assert.ok(body.includes('Discussion Club'));
