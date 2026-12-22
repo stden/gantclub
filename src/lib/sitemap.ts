@@ -107,8 +107,8 @@ export function buildSitemapXml(
       priority: '1.0',
       images: [
         {
-          url: absoluteUrl('/images/gant-cosmic-hero.webp'),
-          title: 'Вечерняя встреча GANT Discussion Club при свечах на фоне звёздного неба',
+          url: absoluteUrl('/images/hero-tallinn-evening.webp'),
+          title: 'Вечерняя встреча GANT Discussion Club в Таллинне',
         },
       ],
     },

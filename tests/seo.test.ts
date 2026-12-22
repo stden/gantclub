@@ -127,7 +127,7 @@ test('sitemap returns every canonical site and event URL once with valid metadat
     assert.match(day, /^\d{4}-\d{2}-\d{2}$/);
   }
   assert.ok(xml.includes('xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"'));
-  assert.ok(xml.includes(`${siteOrigin}/images/gant-cosmic-hero.webp`));
+  assert.ok(xml.includes(`${siteOrigin}/images/hero-tallinn-evening.webp`));
   assert.ok(listed.includes(`${siteOrigin}/en/`));
   assert.ok(listed.includes(`${siteOrigin}/et/`));
   assert.ok(!listed.includes(`${siteOrigin}/sitemap/`));

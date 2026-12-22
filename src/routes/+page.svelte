@@ -1,18 +1,41 @@
 <script lang="ts">
-  import { ArrowDown, ArrowRight, ArrowUpRight, MapPin } from '@lucide/svelte';
+  import { ArrowDown, ArrowRight, ArrowUpRight, Calendar, MapPin } from '@lucide/svelte';
   import EventCard from '../lib/components/EventCard.svelte';
   import PageMeta from '../lib/components/PageMeta.svelte';
   import UpcomingEmpty from '../lib/components/UpcomingEmpty.svelte';
   import VenuesMap from '../lib/components/VenuesMap.svelte';
-  import { getClubVenues, getSchedule, telegramUrl, type ClubEvent } from '../lib/events';
+  import {
+    eventPath,
+    formatTicketPrice,
+    getClubVenues,
+    getEventDateParts,
+    getSchedule,
+    getTicketOffer,
+    telegramUrl,
+    type ClubEvent,
+  } from '../lib/events';
   import { getSiteClock } from '../lib/site-clock';
-  import { eventListSchema, homeAlternates, organizationSchema, sitePages, websiteSchema } from '../lib/site';
+  import {
+    buildTicketUrl,
+    eventListSchema,
+    homeAlternates,
+    organizationSchema,
+    sitePages,
+    websiteSchema,
+  } from '../lib/site';
   import './homepage.css';
 
   let { data }: { data: { events: ClubEvent[] } } = $props();
   const now = getSiteClock();
   let schedule = $derived(getSchedule(now(), data.events));
   let featured = $derived(schedule.upcoming[0]);
+  let featuredDate = $derived(featured ? getEventDateParts(featured) : null);
+  let featuredOffer = $derived(featured ? getTicketOffer(featured, now()) : undefined);
+  let featuredVenue = $derived(
+    featured
+      ? ([featured.venue?.name, featured.venue?.streetAddress].filter(Boolean).join(', ') || 'Таллинн')
+      : '',
+  );
   let venues = $derived(getClubVenues(data.events, now()));
 </script>
 
@@ -32,62 +55,104 @@
   <link
     rel="preload"
     as="image"
-    href="/images/gant-cosmic-hero-660.webp"
-    imagesrcset="/images/gant-cosmic-hero-480.webp 480w, /images/gant-cosmic-hero-660.webp 660w, /images/gant-cosmic-hero-800.webp 800w, /images/gant-cosmic-hero.webp 1248w"
-    imagesizes="(max-width: 759px) calc(100vw - 40px), (max-width: 1330px) 52vw, 660px"
+    href="/images/hero-tallinn-evening-1200.webp"
+    imagesrcset="/images/hero-tallinn-evening-480.webp 480w, /images/hero-tallinn-evening-800.webp 800w, /images/hero-tallinn-evening-1200.webp 1200w, /images/hero-tallinn-evening.webp 1600w"
+    imagesizes="100vw"
     fetchpriority="high"
   />
 </svelte:head>
 
 <div class="hero-stage">
+  <div class="hero-backdrop" aria-hidden="true">
+    <img
+      class="hero-photo"
+      src="/images/hero-tallinn-evening.webp"
+      srcset="/images/hero-tallinn-evening-480.webp 480w, /images/hero-tallinn-evening-800.webp 800w, /images/hero-tallinn-evening-1200.webp 1200w, /images/hero-tallinn-evening.webp 1600w"
+      sizes="100vw"
+      alt=""
+      width="1600"
+      height="900"
+      fetchpriority="high"
+    />
+    <div class="hero-scrim"></div>
+  </div>
+
   <section class="shell hero" aria-labelledby="hero-title">
-    <div class="hero-content">
-      <p class="eyebrow hero-kicker">
-        <span class="hero-star" aria-hidden="true">✦</span>
-        <span lang="en">GANT Discussion Club</span> · Таллинн
-      </p>
-      <h1 id="hero-title"><span>Дискуссионный</span> <span>клуб <em>в Таллинне</em></span></h1>
-      <p class="hero-slogan">Хороший разговор меняет всё.</p>
-      <p class="hero-description">
-        Камерные вечерние встречи о культуре, отношениях, технологиях и личном опыте — для тех, кто ценит живой диалог, атмосферу и интересных собеседников.
-      </p>
+    <div class="hero-center">
+      <p class="hero-eyebrow">Дискуссионный клуб в Таллинне</p>
+      <h1 id="hero-title"><span>Хороший разговор</span> <em>меняет всё.</em></h1>
+      <p class="hero-subtitle">Вечерние встречи о культуре, отношениях и жизни.</p>
       <div class="hero-actions">
-        <a class="button button-gold" href="#events">
-          Ближайшие мероприятия <ArrowDown size={18} aria-hidden="true" />
+        <a class="button button-gold hero-cta" href="#events">
+          Выбрать встречу <ArrowDown size={17} aria-hidden="true" />
         </a>
         <a class="text-link hero-secondary-link" href="/account/">
-          Вступить в клуб <ArrowRight size={16} aria-hidden="true" />
+          Вступить в клуб <ArrowUpRight size={16} aria-hidden="true" />
         </a>
       </div>
     </div>
 
-    <div class="hero-visual">
-      <div class="hero-frame">
-        <img
-          class="hero-photo"
-          src="/images/gant-cosmic-hero.webp"
-          srcset="/images/gant-cosmic-hero-480.webp 480w, /images/gant-cosmic-hero-660.webp 660w, /images/gant-cosmic-hero-800.webp 800w, /images/gant-cosmic-hero.webp 1248w"
-          sizes="(max-width: 759px) calc(100vw - 40px), (max-width: 1330px) 52vw, 660px"
-          alt="Вечерняя встреча GANT Discussion Club при свечах на фоне звёздного неба"
-          width="1248"
-          height="832"
-          fetchpriority="high"
-        />
-        <div class="hero-crest" aria-hidden="true">
-          <svg viewBox="0 0 64 64" width="34" height="34" focusable="false">
-            <circle cx="32" cy="36" r="20" fill="#1b49c4" />
-            <path d="M14.2 44.5A20 20 0 0 0 49.8 44.5A22.5 22.5 0 0 1 14.2 44.5Z" fill="#f5c644" />
-            <polygon
-              points="32,3 35.4,21.5 49,13.5 38.6,26.2 57,30 38.2,32.6 44,44 32,34.8 20,44 25.8,32.6 7,30 25.4,26.2 15,13.5 28.6,21.5"
-              fill="#fff8dc"
-            />
-          </svg>
-          <div class="hero-crest__text" lang="en">
-            <strong>GANT</strong>
-            <span>Discussion Club</span>
+    {#if featured && featuredDate}
+      <article class="hero-ticket" aria-label={`Ближайшая встреча: ${featured.title}`}>
+        <a class="hero-ticket__media" href={eventPath(featured.slug)} tabindex="-1" aria-hidden="true">
+          <img
+            src={featured.image?.url ?? '/images/club-table.webp'}
+            alt=""
+            width={featured.image?.width ?? 1050}
+            height={featured.image?.height ?? 788}
+            loading="eager"
+            decoding="async"
+          />
+        </a>
+        <div class="hero-ticket__body">
+          <p class="hero-ticket__kicker">Ближайшая встреча</p>
+          <h2 class="hero-ticket__title"><a href={eventPath(featured.slug)}>{featured.title}</a></h2>
+          <div class="hero-ticket__meta">
+            <span><Calendar size={16} aria-hidden="true" /> {featuredDate.day} {featuredDate.month} · {featured.startDate.slice(11, 16)}</span>
+            <span><MapPin size={16} aria-hidden="true" /> {featuredVenue}</span>
           </div>
         </div>
-      </div>
+        <div class="hero-ticket__cta">
+          {#if featuredOffer && featuredOffer.price > 0}
+            <a
+              class="button hero-ticket__button"
+              href={buildTicketUrl(featuredOffer.url, featured.slug)}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Купить билет за {formatTicketPrice(featuredOffer)} <ArrowUpRight size={17} aria-hidden="true" />
+            </a>
+          {:else if featuredOffer}
+            <a
+              class="button hero-ticket__button"
+              href={buildTicketUrl(featuredOffer.url, featured.slug)}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Бесплатная регистрация <ArrowUpRight size={17} aria-hidden="true" />
+            </a>
+          {:else if featured.registrationUrl}
+            <a
+              class="button hero-ticket__button"
+              href={featured.registrationUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Записаться <ArrowUpRight size={17} aria-hidden="true" />
+            </a>
+          {:else}
+            <a class="button hero-ticket__button" href={eventPath(featured.slug)}>
+              Подробнее <ArrowRight size={17} aria-hidden="true" />
+            </a>
+          {/if}
+        </div>
+      </article>
+    {/if}
+
+    <div class="hero-footer-link">
+      <a class="text-link hero-all-link" href={sitePages.events}>
+        Вся афиша <ArrowUpRight size={16} aria-hidden="true" />
+      </a>
     </div>
   </section>
 </div>

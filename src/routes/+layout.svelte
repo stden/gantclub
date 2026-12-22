@@ -6,12 +6,20 @@
   import '@fontsource/golos-text/latin-400.css';
   import '@fontsource/golos-text/cyrillic-600.css';
   import '@fontsource/golos-text/latin-600.css';
+  import '@fontsource/playfair-display/cyrillic-600.css';
+  import '@fontsource/playfair-display/latin-600.css';
+  import '@fontsource/playfair-display/cyrillic-500-italic.css';
+  import '@fontsource/playfair-display/latin-500-italic.css';
   import bodyCyrillic400 from '@fontsource/golos-text/files/golos-text-cyrillic-400-normal.woff2?url';
   import bodyLatin400 from '@fontsource/golos-text/files/golos-text-latin-400-normal.woff2?url';
   import bodyCyrillic600 from '@fontsource/golos-text/files/golos-text-cyrillic-600-normal.woff2?url';
   import bodyLatin600 from '@fontsource/golos-text/files/golos-text-latin-600-normal.woff2?url';
   import headingCyrillic800 from '@fontsource/manrope/files/manrope-cyrillic-800-normal.woff2?url';
   import headingLatin800 from '@fontsource/manrope/files/manrope-latin-800-normal.woff2?url';
+  import serifCyrillic600 from '@fontsource/playfair-display/files/playfair-display-cyrillic-600-normal.woff2?url';
+  import serifLatin600 from '@fontsource/playfair-display/files/playfair-display-latin-600-normal.woff2?url';
+  import serifCyrillic500Italic from '@fontsource/playfair-display/files/playfair-display-cyrillic-500-italic.woff2?url';
+  import serifLatin500Italic from '@fontsource/playfair-display/files/playfair-display-latin-500-italic.woff2?url';
   import { setSiteClock } from '../lib/site-clock';
   import SiteHeader from '../lib/components/SiteHeader.svelte';
   import SiteFooter from '../lib/components/SiteFooter.svelte';
@@ -44,6 +52,10 @@
   <link rel="preload" href={bodyLatin600} as="font" type="font/woff2" crossorigin="anonymous" />
   <link rel="preload" href={headingCyrillic800} as="font" type="font/woff2" crossorigin="anonymous" />
   <link rel="preload" href={headingLatin800} as="font" type="font/woff2" crossorigin="anonymous" />
+  <link rel="preload" href={serifCyrillic600} as="font" type="font/woff2" crossorigin="anonymous" />
+  <link rel="preload" href={serifLatin600} as="font" type="font/woff2" crossorigin="anonymous" />
+  <link rel="preload" href={serifCyrillic500Italic} as="font" type="font/woff2" crossorigin="anonymous" />
+  <link rel="preload" href={serifLatin500Italic} as="font" type="font/woff2" crossorigin="anonymous" />
   <link rel="alternate" type="application/rss+xml" title="GANT Club — афиша встреч в Таллинне" href="https://gantclub.ee/rss.xml" />
 </svelte:head>
 
