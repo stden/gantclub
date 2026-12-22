@@ -5,7 +5,7 @@
   import VenuesMap from '../../lib/components/VenuesMap.svelte';
   import { contactEmail, contactPhone, getClubVenues, telegramUrl, type ClubEvent } from '../../lib/events';
   import { getSiteClock } from '../../lib/site-clock';
-  import { breadcrumbsSchema, sitePages } from '../../lib/site';
+  import { breadcrumbsSchema, clubFounder, clubTechDirector, sitePages } from '../../lib/site';
 
   let { data }: { data: { events: ClubEvent[] } } = $props();
   const now = getSiteClock();
@@ -43,6 +43,14 @@
       <a class="text-link" href={phoneHref}>{contactPhone}</a>
     </section>
   </div>
+
+  <section class="detail-block" style="margin-block-start: 14px;" aria-labelledby="team-title">
+    <h2 id="team-title">Команда клуба</h2>
+    <dl class="detail-list">
+      <div><dt>Основатель</dt><dd>{clubFounder.name} — {clubFounder.role}</dd></div>
+      <div><dt>{clubTechDirector.responsibility}</dt><dd>{clubTechDirector.name} — {clubTechDirector.role}</dd></div>
+    </dl>
+  </section>
 
   {#if venues.length > 0}
     <section class="venues-page-section" id="venues" aria-labelledby="contacts-venues-title">

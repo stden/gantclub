@@ -142,6 +142,7 @@ test('SiteFooter renders club contacts, 3-language switcher, and sitemap link', 
   assert.ok(body.includes('href="/" hreflang="ru" lang="ru">RU</a>'));
   assert.ok(body.includes('href="/en/" hreflang="en" lang="en">EN</a>'));
   assert.ok(body.includes('href="/sitemap/"'));
+  assert.ok(body.includes('Разработка и техническая поддержка — Денис Степулёнок, Технический директор'));
 });
 
 test('EventCard handles standard ticketed, featured Telegram, and compact completed variants', () => {
@@ -214,6 +215,10 @@ test('About page renders club philosophy, dialogue principles, and 15 discussion
   assert.ok(body.includes('href="https://t.me/GantClub"'));
   assert.ok(body.includes('20 € за полгода'));
   assert.ok(body.includes('приоритетная посадка'));
+  assert.ok(body.includes('Станислав Круз — CEO и главный организатор'));
+  assert.ok(body.includes('Разработка и техническая поддержка'));
+  assert.ok(body.includes('Денис Степулёнок'));
+  assert.ok(body.includes('Технический директор'));
 });
 
 test('inline SVG icons and AboutPage structured data render cleanly without dynamic Lucide wrappers', () => {

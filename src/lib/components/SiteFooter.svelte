@@ -1,7 +1,7 @@
 <script lang="ts">
   import { ArrowUpRight } from '@lucide/svelte';
   import { contactEmail, contactPhone, telegramUrl } from '../events';
-  import { languageSwitcher, sitePages } from '../site';
+  import { clubTechDirector, languageSwitcher, sitePages } from '../site';
   import Wordmark from './Wordmark.svelte';
 
   const phoneHref = `tel:${contactPhone.replace(/\s/g, '')}`;
@@ -28,6 +28,7 @@
         {/each}
         <a class="footer-sitemap-link" href={sitePages.sitemap}>Карта сайта</a>
         <a class="footer-sitemap-link" href="https://tbcest.eu/ru" target="_blank" rel="noopener">Партнёр: TBC EST</a>
+        <p>{clubTechDirector.responsibility} — {clubTechDirector.name}, {clubTechDirector.role}</p>
         <p>Таллинн, Эстония</p>
       </div>
     </div>

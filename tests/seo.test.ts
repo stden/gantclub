@@ -10,6 +10,7 @@ import {
   buildTicketUrl,
   clubFaq,
   clubFounder,
+  clubTechDirector,
   discussionIdeas,
   enClubFaq,
   etClubFaq,
@@ -186,7 +187,8 @@ test('llms-full.txt, rss.xml, Entity SEO fields, and hreflang alternates render 
   const fullRes = await getLlmsFull();
   assert.match(fullRes.headers.get('content-type') ?? '', /text\/plain/);
   const fullText = await fullRes.text();
-  assert.ok(fullText.includes(clubFounder.name));
+  assert.ok(fullText.includes('Станислав Круз — CEO и главный организатор'));
+  assert.ok(fullText.includes(clubTechDirector.name));
   assert.ok(fullText.includes('## Частые вопросы (FAQ)'));
   assert.ok(fullText.includes('https://gantclub.ee/api/mcp'));
 
@@ -294,6 +296,9 @@ test('llms-full.txt, rss.xml, Entity SEO fields, and hreflang alternates render 
 
   assert.equal(organizationSchema.alternateName, 'GANT Discussion Club');
   assert.equal(organizationSchema.founder.name, clubFounder.name);
+  assert.equal(organizationSchema.founder.jobTitle, clubFounder.role);
+  assert.equal(organizationSchema.member.name, clubTechDirector.name);
+  assert.equal(organizationSchema.member.jobTitle, clubTechDirector.role);
   assert.deepEqual(organizationSchema.knowsLanguage, ['ru', 'en', 'et']);
   assert.equal(homeAlternates.length, 4);
   assert.ok(enClubFaq.length >= 4);

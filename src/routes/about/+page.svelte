@@ -7,6 +7,7 @@
     clubFaq,
     clubFormats,
     clubFounder,
+    clubTechDirector,
     discussionIdeas,
     faqPageSchema,
     organizationSchema,
@@ -107,7 +108,8 @@
     <dl class="detail-list">
       <div><dt>Название</dt><dd>GANT Discussion Club (GANT Club)</dd></div>
       <div><dt>Город</dt><dd>Таллинн, Эстония (районы Kristiine, Kitseküla, Kalamaja, Rotermanni, Vanalinn)</dd></div>
-      <div><dt>Основатель</dt><dd>{clubFounder.name}</dd></div>
+      <div><dt>Основатель</dt><dd>{clubFounder.name} — {clubFounder.role}</dd></div>
+      <div><dt>{clubTechDirector.responsibility}</dt><dd>{clubTechDirector.name} — {clubTechDirector.role}</dd></div>
       <div><dt>Язык встреч</dt><dd>Русский (обзор клуба: <a class="text-link" href={sitePages.en} lang="en">English</a> · <a class="text-link" href={sitePages.et} lang="et">Eesti</a>)</dd></div>
       <div><dt>Билеты и запись</dt><dd>Обычно 10–25 € через Fienta или по записи в Telegram @GantClub</dd></div>
     </dl>

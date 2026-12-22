@@ -77,7 +77,8 @@
     <dl class="detail-list">
       <div><dt>Klubi</dt><dd>GANT Discussion Club (GANT Club)</dd></div>
       <div><dt>Linn</dt><dd>Tallinn, Eesti (Kristiine, Kitseküla, Kalamaja, Rotermanni, Vanalinn)</dd></div>
-      <div><dt>Asutaja</dt><dd>Stanislav Kruz</dd></div>
+      <div><dt>Asutaja</dt><dd>Stanislav Kruz — CEO ja peakorraldaja</dd></div>
+      <div><dt>Arendus ja tehniline tugi</dt><dd>Denis Stepulenok — Tehnikadirektor</dd></div>
       <div><dt>Töökeel</dt><dd>Vene keel (ülevaated: <a class="text-link" href={sitePages.home} lang="ru">Русский</a> ja <a class="text-link" href={sitePages.en} lang="en">English</a>)</dd></div>
       <div><dt>Piletid</dt><dd>Tavaliselt 10–25 € Fienta kaudu või registreerimine Telegramis @GantClub</dd></div>
     </dl>

@@ -17,7 +17,13 @@ export const sitePages = {
 
 export const clubFounder = {
   name: 'Станислав Круз',
-  role: 'Основатель дискуссионного клуба GANT',
+  role: 'CEO и главный организатор',
+} as const;
+
+export const clubTechDirector = {
+  name: 'Денис Степулёнок',
+  role: 'Технический директор',
+  responsibility: 'Разработка и техническая поддержка',
 } as const;
 
 export const homeAlternates = [
@@ -298,6 +304,11 @@ export const organizationSchema = {
     '@type': 'Person',
     name: clubFounder.name,
     jobTitle: clubFounder.role,
+  },
+  member: {
+    '@type': 'Person',
+    name: clubTechDirector.name,
+    jobTitle: clubTechDirector.role,
   },
   areaServed: { '@type': 'City', name: 'Tallinn' },
   knowsLanguage: ['ru', 'en', 'et'],
