@@ -176,7 +176,7 @@
       {:else if sub?.status === 'expired'}
         <p>Срок действия карты истёк {formatDate(sub.periodEnd)}.</p>
       {/if}
-      <p>Клубная карта на 6 месяцев. Без автоматических списаний.</p>
+      <p>Членские взносы за 6 месяцев. Приоритетная посадка на встречах клуба. Без автоматических списаний.</p>
       {#if account?.billingError}
         <p class="billing-note">Не удалось проверить данные Fienta. Попробуйте позже.</p>
       {:else if account?.billingEnabled}
@@ -209,6 +209,15 @@
     {#if !account && error}
       <button class="button button-outline" disabled={busy} onclick={() => run(load)}>Повторить загрузку</button>
     {:else if view === 'form'}
+      {#if !signedIn && account?.providers.includes('google')}
+        <div class="member-quick-auth">
+          <button type="button" class="button button-outline member-google-btn" disabled={busy} onclick={() => go('auth/google')}>
+            Зарегистрироваться через Google (Gmail) <ArrowRight size={17} aria-hidden="true" />
+          </button>
+          <p class="member-hint">Быстрая регистрация с аккаунтом Gmail — имя и email подставятся автоматически.</p>
+          <p class="member-divider" aria-hidden="true"><span>или заполните анкету вручную</span></p>
+        </div>
+      {/if}
       <form class="member-form" onsubmit={submit} method="post">
         {#if signedIn}
           <div class="member-top">

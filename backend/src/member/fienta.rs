@@ -18,7 +18,7 @@ use crate::{
     member::{availability::ticket_in_stock, email::normalize_email},
 };
 
-pub const CLUB_PLAN_AMOUNT_CENTS: i64 = 2_500;
+pub const CLUB_PLAN_AMOUNT_CENTS: i64 = 2_000;
 pub const CLUB_PLAN_CURRENCY: &str = "EUR";
 const FIENTA_ORIGIN: &str = "https://fienta.com";
 
@@ -518,9 +518,9 @@ mod tests {
     fn paid_order() -> Value {
         json!({
             "id": 111, "status": "COMPLETED", "event_id": 37, "event": {"id": 37},
-            "payment_source": "fienta", "currency": "EUR", "amount": "25.00",
-            "payment": {"currency": "EUR", "total": 2500}, "refunded_amount": 0,
-            "tickets": [{"price": 2500, "rows": [{"ticket_type": {"id": 56, "qty": 1}}]}],
+            "payment_source": "fienta", "currency": "EUR", "amount": "20.00",
+            "payment": {"currency": "EUR", "total": 2000}, "refunded_amount": 0,
+            "tickets": [{"price": 2000, "rows": [{"ticket_type": {"id": 56, "qty": 1}}]}],
             "buyer": {"email": "  Guest+Club@Example.org "},
             "completed_at": "2025-01-01T02:00:00+02:00"
         })
@@ -549,9 +549,9 @@ mod tests {
             ("/payment_source", json!("complimentary")),
             ("/currency", json!("USD")),
             ("/payment/currency", json!("USD")),
-            ("/payment/total", json!(2499)),
-            ("/amount", json!("25.000")),
-            ("/amount", json!("24.99")),
+            ("/payment/total", json!(1999)),
+            ("/amount", json!("20.000")),
+            ("/amount", json!("19.99")),
             ("/refunded_amount", json!("0.01")),
             ("/refunded_amount", Value::Null),
             ("/tickets", json!([])),
@@ -591,27 +591,27 @@ mod tests {
         assert_eq!(parse_pos_id(Some("999999".into())), Some(999_999));
 
         for valid in [
-            json!(25),
-            json!(25.0),
-            json!("25"),
-            json!("25.0"),
-            json!("25.00"),
+            json!(20),
+            json!(20.0),
+            json!("20"),
+            json!("20.0"),
+            json!("20.00"),
         ] {
-            assert!(matches_amount_val(&valid, 2500), "rejected {valid}");
+            assert!(matches_amount_val(&valid, 2000), "rejected {valid}");
         }
-        assert!(matches_amount_val(&json!(25.5), 2550));
-        assert!(matches_amount_val(&json!("25.5"), 2550));
+        assert!(matches_amount_val(&json!(20.5), 2050));
+        assert!(matches_amount_val(&json!("20.5"), 2050));
 
         for invalid in [
             json!(""),
             json!(".50"),
-            json!("25."),
-            json!("25.000"),
-            json!("25.1a"),
+            json!("20."),
+            json!("20.000"),
+            json!("20.1a"),
             json!(true),
             Value::Null,
         ] {
-            assert!(!matches_amount_val(&invalid, 2500), "accepted {invalid}");
+            assert!(!matches_amount_val(&invalid, 2000), "accepted {invalid}");
         }
     }
 }

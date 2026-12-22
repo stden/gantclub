@@ -44,6 +44,22 @@
 .member-stack .success-icon { color: #287348; }
 .member-providers { gap: 10px; }
 .member-providers .button { justify-content: space-between; }
+.member-quick-auth { display: grid; gap: 10px; margin-bottom: 18px; }
+.member-google-btn { width: 100%; justify-content: space-between; gap: 10px; text-align: left; }
+.member-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.member-divider::before, .member-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
 .member-body label { display: grid; gap: 6px; line-height: 1.35; font-size: 14px; font-weight: 600; }
 .member-body label b { color: #ae3427; }
 .member-body input {

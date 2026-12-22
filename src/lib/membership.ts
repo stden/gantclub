@@ -1,4 +1,4 @@
-export const clubPlan = { amount: 2500, currency: 'eur', interval: 'month', intervalCount: 6 } as const;
+export const clubPlan = { amount: 2000, currency: 'eur', interval: 'month', intervalCount: 6 } as const;
 
 export const memberFields = {
   name: { label: 'Имя и фамилия', max: 120, required: true, autocomplete: 'name', type: 'text' },

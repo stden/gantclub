@@ -212,6 +212,8 @@ test('About page renders club philosophy, dialogue principles, and 15 discussion
   assert.ok(body.includes('Культура, вкус и личные истории'));
   assert.ok(body.includes('href="/news/discussion-ideas/"'));
   assert.ok(body.includes('href="https://t.me/GantClub"'));
+  assert.ok(body.includes('20 € за полгода'));
+  assert.ok(body.includes('приоритетная посадка'));
 });
 
 test('inline SVG icons and AboutPage structured data render cleanly without dynamic Lucide wrappers', () => {

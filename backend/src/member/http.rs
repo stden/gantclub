@@ -719,7 +719,7 @@ mod tests {
             })))
             .mount(&server)
             .await;
-        let ticket_html = r#"<form id="cart"><div id="ticket-list"><div class="ticket" data-id="56" data-price="25.00" data-currency="€" data-price-qty="1" data-not-on-sale="0" data-requires-approval="0"><select name="qty[56]"><option value="1">1</option></select></div></div></form>"#;
+        let ticket_html = r#"<form id="cart"><div id="ticket-list"><div class="ticket" data-id="56" data-price="20.00" data-currency="€" data-price-qty="1" data-not-on-sale="0" data-requires-approval="0"><select name="qty[56]"><option value="1">1</option></select></div></div></form>"#;
         Mock::given(method("GET"))
             .and(path("/club"))
             .respond_with(ResponseTemplate::new(200).set_body_raw(ticket_html, "text/html"))

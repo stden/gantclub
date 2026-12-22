@@ -66,7 +66,8 @@ def test_public_application_and_personal_code(member_page, base_url):
     page, _, posts = member_page
     page.goto(f"{base_url}/account/")
     expect(page.locator("h1")).to_have_text("Заявка на участие в GANT Club")
-    expect(page.locator(".member-price")).to_contain_text("25 € на полгода")
+    expect(page.locator(".member-price")).to_contain_text("20 € на полгода")
+    expect(page.locator(".member-billing")).to_contain_text("Приоритетная посадка")
     send = page.get_by_role("button", name="Отправить", exact=True)
     expect(send).to_be_enabled()
     assert_fits(page)
@@ -166,6 +167,29 @@ def test_google_login_can_be_retried_after_cancellation(member_page, base_url):
     expect(email).to_have_value(PROFILE["email"])
     expect(email).not_to_be_editable()
     expect(page.get_by_role("button", name="Выйти")).to_be_enabled()
+    assert_fits(page)
+
+
+def test_google_registration_from_application_form(member_page, base_url):
+    page, session, posts = member_page
+    session.update(providers=["google"])
+    page.route("https://accounts.google.com/**", lambda route: route.fulfill(body="Google", content_type="text/html"))
+    page.goto(f"{base_url}/account/")
+    expect(page.locator("h1")).to_have_text("Заявка на участие в GANT Club")
+    register_btn = page.get_by_role("button", name="Зарегистрироваться через Google (Gmail)")
+    expect(register_btn).to_be_visible()
+    expect(register_btn).to_be_enabled()
+    assert_fits(page)
+    register_btn.click()
+    expect(page).to_have_url(GOOGLE_AUTH_URL)
+    assert posts == [("auth/google", {})]
+
+    session.update(profile=PROFILE)
+    page.goto(f"{base_url}/account/")
+    expect(page.locator("h1")).to_have_text("Личный кабинет")
+    email = page.locator('input[name="email"]')
+    expect(email).to_have_value(PROFILE["email"])
+    expect(email).not_to_be_editable()
     assert_fits(page)
 
 

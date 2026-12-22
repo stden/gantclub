@@ -7,7 +7,7 @@ use wiremock::{
     Mock, MockServer, ResponseTemplate,
 };
 
-const TICKET: &str = r#"<div class="ticket" data-id="56" data-price="25.00"
+const TICKET: &str = r#"<div class="ticket" data-id="56" data-price="20.00"
     data-currency="€" data-price-qty="1" data-not-on-sale="0" data-requires-approval="0">
     <select name="qty[56]"><option value="1">1</option></select>
 </div>"#;
@@ -91,7 +91,7 @@ async fn ambiguous_mispriced_or_restricted_tickets_are_unavailable() {
     for html in [
         TICKET.repeat(2),
         TICKET.replace("56", "561"),
-        TICKET.replace("25.00", "25.01"),
+        TICKET.replace("20.00", "20.01"),
         TICKET.replace('€', "$"),
         TICKET.replace("price-qty=\"1\"", "price-qty=\"2\""),
         TICKET.replace("not-on-sale=\"0\"", "not-on-sale=\"1\""),
@@ -137,7 +137,7 @@ async fn errors_are_retried_and_a_cached_plan_cannot_authorize_a_changed_price()
         let _available = ticket_page(TICKET).mount_as_scoped(&server).await;
         assert!(access.plan_available().await.unwrap());
     }
-    ticket_page(&TICKET.replace("25.00", "45.00"))
+    ticket_page(&TICKET.replace("20.00", "45.00"))
         .mount(&server)
         .await;
     assert_eq!(
@@ -191,7 +191,7 @@ async fn organizer_api_fetches_tickets_orders_and_enforces_renewal_window() {
             .respond_with(ResponseTemplate::new(200).set_body_json(json!({
                 "success": {"code": 200},
                 "data": [{
-                    "id": 56, "event_id": 37, "currency": "EUR", "price": "25.00",
+                    "id": 56, "event_id": 37, "currency": "EUR", "price": "20.00",
                     "is_donation": 0, "ticket_limit": 100, "tickets_sold": 1, "tickets_pending": 0,
                     "is_hidden": false, "visible_code": null,
                     "visible_start_utc": null, "visible_end_utc": null
@@ -207,23 +207,23 @@ async fn organizer_api_fetches_tickets_orders_and_enforces_renewal_window() {
                 "orders": [
                     {
                         "id": 1, "status": "COMPLETED", "event_id": 37, "event": {"id": 37},
-                        "payment_source": "fienta", "currency": "EUR", "amount": "25.00",
-                        "payment": {"currency": "EUR", "total": 2500}, "refunded_amount": 0,
-                        "tickets": [{"price": 2500, "rows": [{"ticket_type": {"id": 56, "qty": 1}}]}],
+                        "payment_source": "fienta", "currency": "EUR", "amount": "20.00",
+                        "payment": {"currency": "EUR", "total": 2000}, "refunded_amount": 0,
+                        "tickets": [{"price": 2000, "rows": [{"ticket_type": {"id": 56, "qty": 1}}]}],
                         "buyer": {"email": "active@example.org"}, "completed_at": recent_iso
                     },
                     {
                         "id": 2, "status": "COMPLETED", "event_id": 37, "event": {"id": 37},
-                        "payment_source": "fienta", "currency": "EUR", "amount": "25.00",
-                        "payment": {"currency": "EUR", "total": 2500}, "refunded_amount": 0,
-                        "tickets": [{"price": 2500, "rows": [{"ticket_type": {"id": 56, "qty": 1}}]}],
+                        "payment_source": "fienta", "currency": "EUR", "amount": "20.00",
+                        "payment": {"currency": "EUR", "total": 2000}, "refunded_amount": 0,
+                        "tickets": [{"price": 2000, "rows": [{"ticket_type": {"id": 56, "qty": 1}}]}],
                         "buyer": {"email": "expired@example.org"}, "completed_at": old_iso
                     },
                     {
                         "id": 3, "status": "COMPLETED", "event_id": 37, "event": {"id": 37},
-                        "payment_source": "fienta", "currency": "EUR", "amount": "25.00",
-                        "payment": {"currency": "EUR", "total": 2500}, "refunded_amount": 0,
-                        "tickets": [{"price": 2500, "rows": [{"ticket_type": {"id": 56, "qty": 1}}]}],
+                        "payment_source": "fienta", "currency": "EUR", "amount": "20.00",
+                        "payment": {"currency": "EUR", "total": 2000}, "refunded_amount": 0,
+                        "tickets": [{"price": 2000, "rows": [{"ticket_type": {"id": 56, "qty": 1}}]}],
                         "buyer": {"email": "soon@example.org"}, "completed_at": expiring_iso
                     }
                 ]
@@ -373,7 +373,7 @@ async fn organizer_api_fetches_tickets_orders_and_enforces_renewal_window() {
             .mount_as_scoped(&server)
             .await;
         let base_ticket = json!({
-            "id": 56, "event_id": 37, "currency": "EUR", "price": "25.00",
+            "id": 56, "event_id": 37, "currency": "EUR", "price": "20.00",
             "is_donation": 0, "ticket_limit": 10, "tickets_sold": 0, "tickets_pending": 0,
             "is_hidden": false, "visible_code": null,
             "visible_start_utc": null, "visible_end_utc": null
