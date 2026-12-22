@@ -25,13 +25,16 @@ import {
   sitePages,
 } from './site.ts';
 
+const XML_ESCAPE_MAP: Record<string, string> = {
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&apos;',
+};
+
 function escapeXml(value: string): string {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&apos;');
+  return value.replace(/[&<>"']/g, (ch) => XML_ESCAPE_MAP[ch]);
 }
 
 function formatEventMarkdown(event: ClubEvent, now: Date, includeProgram: boolean): string {
@@ -166,17 +169,18 @@ export function buildRssXml(
 ): string {
   const eventFeedItems = allEvents.map((event) => {
     const link = absoluteUrl(eventPath(event.slug));
+    const ts = Date.parse(event.startDate);
     const speakerInfo = event.speakers?.length
       ? ` · Спикер: ${event.speakers.map((s) => s.name).join(', ')}`
       : '';
     const summary = `${formatEventDate(event)}, ${formatEventTime(event)} · ${getVenueLabel(event)}${speakerInfo}. ${event.description}`;
     return {
-      ts: Date.parse(event.startDate),
+      ts,
       xml: `    <item>
       <title>${escapeXml(event.title)}</title>
       <link>${escapeXml(link)}</link>
       <guid isPermaLink="true">${escapeXml(link)}</guid>
-      <pubDate>${new Date(event.startDate).toUTCString()}</pubDate>
+      <pubDate>${new Date(ts).toUTCString()}</pubDate>
       <category>${escapeXml(event.category)}</category>
       <description>${escapeXml(summary)}</description>
     </item>`,
@@ -185,13 +189,14 @@ export function buildRssXml(
 
   const articleFeedItems = getPublishedArticles(allArticles).map((article) => {
     const link = absoluteUrl(articlePath(article.slug));
+    const ts = Date.parse(article.publishedAt);
     return {
-      ts: Date.parse(article.publishedAt),
+      ts,
       xml: `    <item>
       <title>${escapeXml(article.title)}</title>
       <link>${escapeXml(link)}</link>
       <guid isPermaLink="true">${escapeXml(link)}</guid>
-      <pubDate>${new Date(article.publishedAt).toUTCString()}</pubDate>
+      <pubDate>${new Date(ts).toUTCString()}</pubDate>
       <category>${escapeXml(articleKindLabels[article.kind])}</category>
       <description>${escapeXml(article.summary)}</description>
     </item>`,

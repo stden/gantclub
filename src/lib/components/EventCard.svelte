@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { ArrowUpRight, Clock3, MapPin } from '@lucide/svelte';
   import { eventPath, formatEventTime, formatTicketPrice, getEventDateParts, getTicketOffer, getVenueLabel, getEventStatus, type ClubEvent } from '../events';
   import { languageNames, statusLabels } from '../event-labels';
   import { buildTicketUrl } from '../site';
@@ -14,6 +13,12 @@
   let offer = $derived(getTicketOffer(event, now));
   let status = $derived(getEventStatus(event, now));
 </script>
+
+{#snippet arrowUpRight()}
+  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M7 7h10v10" /><path d="M7 17 17 7" />
+  </svg>
+{/snippet}
 
 <article class="event-card" class:featured={variant === 'featured'} class:compact={variant === 'compact'}>
   {#if event.image && variant !== 'compact'}
@@ -36,8 +41,8 @@
     {#if variant !== 'compact'}
       <p class="event-card-description">{event.description}</p>
       <div class="event-card-meta">
-        <span><Clock3 size={16} aria-hidden="true" /> {formatEventTime(event)}</span>
-        <span><MapPin size={16} aria-hidden="true" /> {getVenueLabel(event)}</span>
+        <span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="M12 6v6h4" /></svg> {formatEventTime(event)}</span>
+        <span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" /><circle cx="12" cy="10" r="3" /></svg> {getVenueLabel(event)}</span>
       </div>
       {#if event.speakers?.length || event.languages?.length}
         <p class="event-card-context">
@@ -66,7 +71,7 @@
         rel="noopener noreferrer"
         aria-label={`Билеты на Fienta — ${event.title}`}
       >
-        Билеты{variant !== 'compact' ? ' на Fienta' : ''} <ArrowUpRight size={17} aria-hidden="true" />
+        Билеты{variant !== 'compact' ? ' на Fienta' : ''} {@render arrowUpRight()}
       </a>
       <span class="event-card-price">{event.ticketNote ? 'от ' : ''}{formatTicketPrice(offer)}</span>
     </div>
@@ -79,7 +84,7 @@
         rel="noopener noreferrer"
         aria-label={`Запись в Telegram — ${event.title}`}
       >
-        Запись{variant !== 'compact' ? ' в Telegram' : ''} <ArrowUpRight size={17} aria-hidden="true" />
+        Запись{variant !== 'compact' ? ' в Telegram' : ''} {@render arrowUpRight()}
       </a>
     </div>
   {/if}

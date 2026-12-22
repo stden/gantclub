@@ -106,6 +106,9 @@ pub fn parse_cookie(cookie_header: &str, target: &str) -> Option<String> {
         };
         if k.trim() == target {
             let raw = v.trim();
+            if !raw.contains(['%', '+']) {
+                return Some(raw.to_string());
+            }
             return Some(urlencoding_decode(raw));
         }
     }

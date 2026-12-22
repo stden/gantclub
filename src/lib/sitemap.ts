@@ -1,5 +1,5 @@
 import { articlePath, getPublishedArticles, type ClubArticle } from './articles.ts';
-import { eventPath, eventTimezone, getEventStatus, type ClubEvent } from './events.ts';
+import { eventPath, getEventStatus, tallinnCalendarDay, type ClubEvent } from './events.ts';
 import { absoluteUrl, sitePages } from './site.ts';
 
 interface SitemapImage {
@@ -15,25 +15,20 @@ interface SitemapUrlEntry {
   images?: readonly SitemapImage[];
 }
 
-const isoDayFormatter = new Intl.DateTimeFormat('sv-SE', {
-  timeZone: eventTimezone,
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
-});
+const XML_ESCAPE_MAP: Record<string, string> = {
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&apos;',
+};
 
 function escapeXml(value: string): string {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&apos;');
+  return value.replace(/[&<>"']/g, (ch) => XML_ESCAPE_MAP[ch]);
 }
 
 function eventLastMod(event: ClubEvent, releaseDay: string): string {
-  const referenceIso = event.endDate ?? event.startDate;
-  const eventDay = isoDayFormatter.format(new Date(referenceIso));
+  const eventDay = (event.endDate ?? event.startDate).slice(0, 10);
   // Never emit a future <lastmod>; cap at current release date in Europe/Tallinn.
   return eventDay <= releaseDay ? eventDay : releaseDay;
 }
@@ -61,7 +56,7 @@ export function buildSitemapXml(
   now: Date = new Date(),
   allArticles: readonly ClubArticle[] = [],
 ): string {
-  const releaseDay = isoDayFormatter.format(now);
+  const releaseDay = tallinnCalendarDay(now);
 
   const eventEntries: SitemapUrlEntry[] = allEvents.map((event) => {
     const status = getEventStatus(event, now);
@@ -79,7 +74,7 @@ export function buildSitemapXml(
 
   const publishedArticles = getPublishedArticles(allArticles);
   const articleEntries: SitemapUrlEntry[] = publishedArticles.map((article) => {
-    const articleDay = isoDayFormatter.format(new Date(article.updatedAt ?? article.publishedAt));
+    const articleDay = tallinnCalendarDay(new Date(article.updatedAt ?? article.publishedAt));
     return {
       loc: absoluteUrl(articlePath(article.slug)),
       lastmod: articleDay <= releaseDay ? articleDay : releaseDay,

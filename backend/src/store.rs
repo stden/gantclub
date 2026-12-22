@@ -3,7 +3,7 @@
 use std::{
     collections::HashSet,
     path::{Path, PathBuf},
-    sync::{Arc, Mutex},
+    sync::{Arc, LazyLock, Mutex},
     time::{Duration, SystemTime},
 };
 
@@ -162,14 +162,27 @@ fn compute_version(raw: &str) -> String {
     hex::encode(digest)[..16].to_string()
 }
 
-fn is_valid_events_backup_name(name: &str) -> bool {
+static EVENTS_BACKUP_RE: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"^events-\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z\.json$")
-        .is_ok_and(|re| re.is_match(name))
+        .expect("static events backup regex")
+});
+static ARTICLES_BACKUP_RE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"^articles-\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z\.json$")
+        .expect("static articles backup regex")
+});
+static DATA_IMAGE_RE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"^data:image/(jpeg|jpg|png|webp|avif);base64,([A-Za-z0-9+/=]+)$")
+        .expect("static data image regex")
+});
+static FILE_EXT_RE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"\.[a-z0-9]+$").expect("static file extension regex"));
+
+fn is_valid_events_backup_name(name: &str) -> bool {
+    EVENTS_BACKUP_RE.is_match(name)
 }
 
 fn is_valid_articles_backup_name(name: &str) -> bool {
-    Regex::new(r"^articles-\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z\.json$")
-        .is_ok_and(|re| re.is_match(name))
+    ARTICLES_BACKUP_RE.is_match(name)
 }
 
 fn make_backup_filename(prefix: &str) -> String {
@@ -840,9 +853,7 @@ impl ContentStore {
         data_url: &str,
         filename_hint: Option<&str>,
     ) -> Result<UploadedImage, StoreError> {
-        let re = Regex::new(r"^data:image/(jpeg|jpg|png|webp|avif);base64,([A-Za-z0-9+/=]+)$")
-            .map_err(|_| StoreError::bad_request("Internal regex error"))?;
-        let caps = re.captures(data_url).ok_or_else(|| {
+        let caps = DATA_IMAGE_RE.captures(data_url).ok_or_else(|| {
             StoreError::bad_request("Unsupported image format; use JPEG, PNG, WebP, or AVIF")
         })?;
         let raw_ext = caps.get(1).map_or("png", |m| m.as_str()).to_lowercase();
@@ -861,9 +872,7 @@ impl ContentStore {
 
         tokio::fs::create_dir_all(&self.upload_dir).await?;
         let base_raw = filename_hint.unwrap_or("cover").to_lowercase();
-        let base_stem = Regex::new(r"\.[a-z0-9]+$")
-            .map(|r| r.replace(&base_raw, "").to_string())
-            .unwrap_or(base_raw);
+        let base_stem = FILE_EXT_RE.replace(&base_raw, "").into_owned();
         let slug_base: String = base_stem
             .chars()
             .map(|c| if c.is_ascii_alphanumeric() { c } else { '-' })

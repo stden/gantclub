@@ -4,7 +4,6 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
 use rand::RngExt;
-use regex::Regex;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use sqlx::{PgPool, Row};
@@ -181,15 +180,29 @@ pub fn profile_from(
             ));
         }
     }
-    let digits: String = phone.chars().filter(char::is_ascii_digit).collect();
-    if !(6..=15).contains(&digits.len())
-        || !Regex::new(r"^\+?[\d ().-]+$").is_ok_and(|r| r.is_match(&phone))
-    {
+    let phone_body = phone.strip_prefix('+').unwrap_or(&phone);
+    let mut digit_count = 0usize;
+    let phone_chars_ok = !phone_body.is_empty()
+        && phone_body.bytes().all(|b| {
+            if b.is_ascii_digit() {
+                digit_count += 1;
+                true
+            } else {
+                matches!(b, b' ' | b'(' | b')' | b'.' | b'-')
+            }
+        });
+    if !phone_chars_ok || !(6..=15).contains(&digit_count) {
         return Err(MemberError::new(400, "Проверьте номер телефона."));
     }
     if !telegram.is_empty() {
         let stripped = telegram.trim_start_matches('@');
-        if !Regex::new(r"^[a-zA-Z][a-zA-Z0-9_]{4,31}$").is_ok_and(|r| r.is_match(stripped)) {
+        let bytes = stripped.as_bytes();
+        let valid_tg = (5..=32).contains(&bytes.len())
+            && bytes[0].is_ascii_alphabetic()
+            && bytes[1..]
+                .iter()
+                .all(|b| b.is_ascii_alphanumeric() || *b == b'_');
+        if !valid_tg {
             return Err(MemberError::new(400, "Проверьте ник в Telegram."));
         }
         telegram = format!("@{stripped}");

@@ -1,10 +1,58 @@
 //! Russian event announcement text parser.
 
+use std::{borrow::Cow, sync::LazyLock};
+
 use regex::Regex;
 use serde_json::{json, Value};
 use url::Url;
 
 use crate::models::{slugify_russian, to_tallinn_iso, EventVenue, TELEGRAM_URL};
+
+static MD_LINK_RE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"\[([^\]]+)\]\((https?://[^\s)]+)\)").expect("static md regex"));
+static BARE_URL_RE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"https?://[^\s)\]]+").expect("static url regex"));
+static INLINE_BULLET_RE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"([.!?])\s*[-–—]\s+").expect("static bullet regex"));
+static VENUE_PLACE_RE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(
+        r"(?i)Место:\s*([^\n]+?)(?:\s+(?:Формат|Входной|Билет|Дата|Время|Дополнительная)|\n|$)",
+    )
+    .expect("static venue regex")
+});
+static AI_WORD_RE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"(?i)(?:^|[^\p{L}])ии(?:$|[^\p{L}])").expect("static ai word regex")
+});
+static SKIP_HEADER_RE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"(?i)^DISCUSSION CLUB GANT(?:\s+представляет|\s+—\s+пространство.*)?$")
+        .expect("static skip header regex")
+});
+static META_HEAD_RE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"(?i)^(?:Дата|Время|Место|Спикер|Главный спикер|О чём|Для кого|Формат)")
+        .expect("static meta head regex")
+});
+static DATE_RE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"(?i)(\d{1,2})\s+(января|февраля|марта|апреля|мая|июня|июля|августа|сентября|октября|ноября|декабря)\s+(\d{4})")
+        .expect("static date regex")
+});
+static TIME_RE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"(?:Время:\s*|\|\s*|в\s+)?(\d{1,2})[.:](\d{2})(?:\s*[-–—]\s*(\d{1,2})[.:](\d{2}))?")
+        .expect("static time regex")
+});
+static PRICE_RE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"(?i)(?:Входной\s+билет|Билет|Стоимость)[^\d\n]{0,20}(\d+(?:[.,]\d+)?)\s*(?:€|eur)")
+        .expect("static price regex")
+});
+static DAY_PRICE_RE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"(?i)в день мероприятия\s*(\d+(?:[.,]\d+)?)\s*(?:€|eur)")
+        .expect("static day price regex")
+});
+static SPEAKER_RE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"(?i)^(?:Главный\s+)?спикер(?:\s+вечера)?\s*[—–:-]?\s*(.*)$")
+        .expect("static speaker regex")
+});
+static NUMBERED_RE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"^(\d+\.\s+.+)$").expect("static numbered regex"));
 
 fn ru_month_number(name: &str) -> Option<&'static str> {
     match name.to_lowercase().as_str() {
@@ -24,6 +72,10 @@ fn ru_month_number(name: &str) -> Option<&'static str> {
     }
 }
 
+fn is_tracking_param(k: &str) -> bool {
+    k.starts_with("utm_") || matches!(k, "fbclid" | "h" | "__tn__" | "__cft__[0]" | "c[0]")
+}
+
 /// Strip Facebook redirect wrappers and UTM/tracking query parameters.
 #[must_use]
 pub fn clean_tracking_url(raw_url: &str) -> String {
@@ -38,15 +90,12 @@ pub fn clean_tracking_url(raw_url: &str) -> String {
             }
         }
     }
+    if !url.query_pairs().any(|(k, _)| is_tracking_param(&k)) {
+        return url.into();
+    }
     let kept: Vec<(String, String)> = url
         .query_pairs()
-        .filter(|(k, _)| {
-            !k.starts_with("utm_")
-                && !matches!(
-                    k.as_ref(),
-                    "fbclid" | "h" | "__tn__" | "__cft__[0]" | "c[0]"
-                )
-        })
+        .filter(|(k, _)| !is_tracking_param(k))
         .map(|(k, v)| (k.into_owned(), v.into_owned()))
         .collect();
     url.set_query(None);
@@ -56,16 +105,21 @@ pub fn clean_tracking_url(raw_url: &str) -> String {
             qp.append_pair(&k, &v);
         }
     }
-    url.to_string()
+    url.into()
 }
 
 fn to_sentence_case_if_shouty(line: &str) -> String {
-    let letters: Vec<char> = line.chars().filter(|c| c.is_alphabetic()).collect();
-    if letters.is_empty() {
-        return line.to_string();
+    let mut letter_count = 0usize;
+    let mut upper_count = 0usize;
+    for c in line.chars() {
+        if c.is_alphabetic() {
+            letter_count += 1;
+            if c.is_uppercase() {
+                upper_count += 1;
+            }
+        }
     }
-    let upper_count = letters.iter().filter(|c| c.is_uppercase()).count();
-    if (upper_count as f64) / (letters.len() as f64) < 0.75 {
+    if letter_count == 0 || (upper_count as f64) / (letter_count as f64) < 0.75 {
         return line.to_string();
     }
     let mut seen_word = false;
@@ -106,44 +160,44 @@ fn to_sentence_case_if_shouty(line: &str) -> String {
 
 fn extract_urls(text: &str) -> (Option<String>, Option<String>, String) {
     let mut urls = Vec::new();
-    let md_re = Regex::new(r"\[([^\]]+)\]\((https?://[^\s)]+)\)").expect("static md regex");
-    let bare_re = Regex::new(r"https?://[^\s)\]]+").expect("static url regex");
+    let after_md: Cow<'_, str> = MD_LINK_RE.replace_all(text, |caps: &regex::Captures<'_>| {
+        if let Some(m) = caps.get(2) {
+            urls.push(clean_tracking_url(m.as_str()));
+        }
+        ""
+    });
 
-    let after_md = md_re
-        .replace_all(text, |caps: &regex::Captures<'_>| {
-            if let Some(m) = caps.get(2) {
-                urls.push(clean_tracking_url(m.as_str()));
-            }
-            ""
-        })
-        .to_string();
-
-    let cleaned = bare_re
-        .replace_all(&after_md, |caps: &regex::Captures<'_>| {
+    let cleaned = BARE_URL_RE
+        .replace_all(after_md.as_ref(), |caps: &regex::Captures<'_>| {
             urls.push(clean_tracking_url(&caps[0]));
             ""
         })
-        .to_string();
+        .into_owned();
 
-    let fienta_url = urls.iter().find(|u| {
-        Url::parse(u)
-            .ok()
-            .and_then(|p| p.host_str().map(|h| h.contains("fienta.com")))
-            .unwrap_or(false)
-    });
-    let tg_url = urls.iter().find(|u| {
-        Url::parse(u)
-            .ok()
-            .and_then(|p| p.host_str().map(|h| h == "t.me" || h.ends_with(".t.me")))
-            .unwrap_or(false)
-    });
+    let mut fienta_url = None;
+    let mut tg_url = None;
+    for u in urls {
+        if fienta_url.is_some() && tg_url.is_some() {
+            break;
+        }
+        let Ok(parsed) = Url::parse(&u) else {
+            continue;
+        };
+        let Some(host) = parsed.host_str() else {
+            continue;
+        };
+        if fienta_url.is_none() && host.contains("fienta.com") {
+            fienta_url = Some(u);
+        } else if tg_url.is_none() && (host == "t.me" || host.ends_with(".t.me")) {
+            tg_url = Some(u);
+        }
+    }
 
-    (fienta_url.cloned(), tg_url.cloned(), cleaned)
+    (fienta_url, tg_url, cleaned)
 }
 
 fn split_inline_bullets(raw: &str) -> Vec<String> {
-    let re = Regex::new(r"([.!?])\s*[-–—]\s+").expect("static bullet regex");
-    let norm = re.replace_all(raw.trim(), "$1\n- ").to_string();
+    let norm = INLINE_BULLET_RE.replace_all(raw.trim(), "$1\n- ");
     norm.lines()
         .map(|line| {
             line.trim_start_matches(['•', '*', '-', '–', '—'])
@@ -170,11 +224,7 @@ fn match_venue(meta_text: &str, preset_venues: &[EventVenue]) -> Option<EventVen
             }
         }
     }
-    let re = Regex::new(
-        r"(?i)Место:\s*([^\n]+?)(?:\s+(?:Формат|Входной|Билет|Дата|Время|Дополнительная)|\n|$)",
-    )
-    .ok()?;
-    let caps = re.captures(meta_text)?;
+    let caps = VENUE_PLACE_RE.captures(meta_text)?;
     let raw_place = caps
         .get(1)?
         .as_str()
@@ -194,7 +244,7 @@ fn infer_category(text: &str) -> &'static str {
         || lower.contains("chatgpt")
         || lower.contains("нейросет")
         || lower.contains("it-индустри")
-        || Regex::new(r"(?i)(?:^|[^\p{L}])ии(?:$|[^\p{L}])").is_ok_and(|re| re.is_match(&lower))
+        || AI_WORD_RE.is_match(&lower)
     {
         return "Технологии";
     }
@@ -247,20 +297,16 @@ pub fn parse_announcement_text(raw_text: &str, preset_venues: &[EventVenue]) -> 
         .trim();
     let (fienta_url, parsed_tg_url, cleaned_text) = extract_urls(pre);
 
-    let skip_re =
-        Regex::new(r"(?i)^DISCUSSION CLUB GANT(?:\s+представляет|\s+—\s+пространство.*)?$").ok();
     let raw_lines: Vec<String> = cleaned_text
         .lines()
         .map(|l| l.trim().to_string())
-        .filter(|l| !l.is_empty() && !skip_re.as_ref().is_some_and(|re| re.is_match(l)))
+        .filter(|l| !l.is_empty() && !SKIP_HEADER_RE.is_match(l))
         .collect();
 
-    let meta_head_re =
-        Regex::new(r"(?i)^(?:Дата|Время|Место|Спикер|Главный спикер|О чём|Для кого|Формат)").ok();
     let mut title_lines = Vec::new();
     let mut body_start = 0usize;
     for (i, line) in raw_lines.iter().take(3).enumerate() {
-        let is_meta = meta_head_re.as_ref().is_some_and(|re| re.is_match(line));
+        let is_meta = META_HEAD_RE.is_match(line);
         if line.chars().count() <= 95
             && !is_meta
             && (i == 0 || (line.chars().count() <= 65 && !line.ends_with('.')))
@@ -285,22 +331,13 @@ pub fn parse_announcement_text(raw_text: &str, preset_venues: &[EventVenue]) -> 
             .to_string()
     };
 
-    let date_re = Regex::new(
-        r"(?i)(\d{1,2})\s+(января|февраля|марта|апреля|мая|июня|июля|августа|сентября|октября|ноября|декабря)\s+(\d{4})",
-    )
-    .ok();
-    let time_re = Regex::new(
-        r"(?:Время:\s*|\|\s*|в\s+)?(\d{1,2})[.:](\d{2})(?:\s*[-–—]\s*(\d{1,2})[.:](\d{2}))?",
-    )
-    .ok();
-
     let mut start_date = None;
     let mut end_date = None;
-    if let Some(dc) = date_re.as_ref().and_then(|re| re.captures(pre)) {
+    if let Some(dc) = DATE_RE.captures(pre) {
         if let Some(month) = ru_month_number(&dc[2]) {
             let day = format!("{:02}", dc[1].parse::<u32>().unwrap_or(1));
             let date_iso = format!("{}-{month}-{day}", &dc[3]);
-            if let Some(tc) = time_re.as_ref().and_then(|re| re.captures(pre)) {
+            if let Some(tc) = TIME_RE.captures(pre) {
                 let sh = format!("{:02}", tc[1].parse::<u32>().unwrap_or(19));
                 let start_time = format!("{sh}:{}", &tc[2]);
                 start_date = to_tallinn_iso(&date_iso, &start_time);
@@ -314,24 +351,15 @@ pub fn parse_announcement_text(raw_text: &str, preset_venues: &[EventVenue]) -> 
         }
     }
 
-    let price_re = Regex::new(
-        r"(?i)(?:Входной\s+билет|Билет|Стоимость)[^\d\n]{0,20}(\d+(?:[.,]\d+)?)\s*(?:€|eur)",
-    )
-    .ok();
-    let day_price_re = Regex::new(r"(?i)в день мероприятия\s*(\d+(?:[.,]\d+)?)\s*(?:€|eur)").ok();
-    let ticket_note = day_price_re
-        .as_ref()
-        .and_then(|re| re.captures(pre))
-        .map(|c| {
-            format!(
-                "В день мероприятия билет стоит {} €.",
-                c[1].replace(',', ".")
-            )
-        });
+    let ticket_note = DAY_PRICE_RE.captures(pre).map(|c| {
+        format!(
+            "В день мероприятия билет стоит {} €.",
+            c[1].replace(',', ".")
+        )
+    });
     let offers = fienta_url.map(|url| {
-        let price: f64 = price_re
-            .as_ref()
-            .and_then(|re| re.captures(pre))
+        let price: f64 = PRICE_RE
+            .captures(pre)
             .and_then(|c| c[1].replace(',', ".").parse().ok())
             .unwrap_or(0.0);
         vec![json!({
@@ -373,8 +401,6 @@ pub fn parse_announcement_text(raw_text: &str, preset_venues: &[EventVenue]) -> 
     let mut registration_note: Option<String> = None;
     let mut speakers: Vec<Value> = Vec::new();
 
-    let speaker_re = Regex::new(r"(?i)^(?:Главный\s+)?спикер(?:\s+вечера)?\s*[—–:-]?\s*(.*)$").ok();
-    let numbered_re = Regex::new(r"^(\d+\.\s+.+)$").ok();
     let mut mode = ParseMode::Intro;
 
     for line in raw_lines.iter().skip(body_start) {
@@ -382,7 +408,7 @@ pub fn parse_announcement_text(raw_text: &str, preset_venues: &[EventVenue]) -> 
         if lower.starts_with("дата:")
             || lower.starts_with("время:")
             || lower.starts_with("место:")
-            || date_re.as_ref().is_some_and(|re| re.is_match(line))
+            || DATE_RE.is_match(line)
         {
             mode = ParseMode::Meta;
         }
@@ -411,7 +437,7 @@ pub fn parse_announcement_text(raw_text: &str, preset_venues: &[EventVenue]) -> 
             mode = ParseMode::Meta;
             continue;
         }
-        if let Some(caps) = speaker_re.as_ref().and_then(|re| re.captures(line)) {
+        if let Some(caps) = SPEAKER_RE.captures(line) {
             let stripped = caps[1].trim();
             if let Some((name, role)) = stripped.split_once('.') {
                 let role_clean = role.trim().trim_end_matches('.');
@@ -458,7 +484,7 @@ pub fn parse_announcement_text(raw_text: &str, preset_venues: &[EventVenue]) -> 
             continue;
         }
         if matches!(mode, ParseMode::Topics | ParseMode::TopicSections) {
-            if let Some(caps) = numbered_re.as_ref().and_then(|re| re.captures(line)) {
+            if let Some(caps) = NUMBERED_RE.captures(line) {
                 mode = ParseMode::TopicSections;
                 topic_sections.push((caps[1].trim().to_string(), Vec::new()));
                 continue;

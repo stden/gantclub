@@ -1,7 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { page } from '$app/state';
-  import { ArrowRight, CircleUserRound, Menu, X } from '@lucide/svelte';
   import {
     accountLabelByLocale,
     getNavigationForLocale,
@@ -43,6 +42,12 @@
 
 <svelte:window onkeydown={closeOnEscape} />
 
+{#snippet arrowRight()}
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M5 12h14" /><path d="m12 5 7 7-7 7" />
+  </svg>
+{/snippet}
+
 <header class="site-header" id="top">
   <div class="shell header-inner">
     <a class="brand" href={sitePages.home} aria-label="GANT Discussion Club — главная"><Wordmark /></a>
@@ -70,14 +75,24 @@
       </nav>
       <a class="button button-outline header-action" href="/account/" aria-label="Личный кабинет и анкета"
         aria-current={page.url.pathname === '/account/' ? 'page' : undefined}>
-        <CircleUserRound size={20} aria-hidden="true" /> <span>{accountLabel}</span>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M17.925 20.056a6 6 0 0 0-11.851.001" /><circle cx="12" cy="11" r="4" /><circle cx="12" cy="12" r="10" />
+        </svg> <span>{accountLabel}</span>
       </a>
     </div>
     <details class="mobile-menu" bind:this={menu} onfocusout={closeOutsideMenu}>
       <summary class="menu-toggle" bind:this={summary}>
         <span class="sr-only">Меню</span>
-        <span class="menu-open-icon"><Menu size={24} aria-hidden="true" /></span>
-        <span class="menu-close-icon"><X size={24} aria-hidden="true" /></span>
+        <span class="menu-open-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 5h16" /><path d="M4 12h16" /><path d="M4 19h16" />
+          </svg>
+        </span>
+        <span class="menu-close-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18" /><path d="m6 6 12 12" />
+          </svg>
+        </span>
       </summary>
       <nav class="mobile-nav" aria-label="Основная навигация">
         <div class="mobile-lang-switcher" role="group" aria-label="Language switcher">
@@ -94,10 +109,10 @@
             </a>
           {/each}
         </div>
-        <a href="/account/" onclick={closeMenu}>{accountLabel} <ArrowRight size={18} aria-hidden="true" /></a>
+        <a href="/account/" onclick={closeMenu}>{accountLabel} {@render arrowRight()}</a>
         {#each navigation as item (item.href)}
           <a href={item.href} aria-current={page.url.pathname === item.href ? 'page' : undefined} onclick={closeMenu}>
-            {item.label} <ArrowRight size={18} aria-hidden="true" />
+            {item.label} {@render arrowRight()}
           </a>
         {/each}
       </nav>

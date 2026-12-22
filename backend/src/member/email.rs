@@ -13,7 +13,6 @@ use lettre::{
     AsyncTransport, Message, Tokio1Executor,
 };
 use rand::RngExt;
-use regex::Regex;
 use sha2::{Digest, Sha256};
 use sqlx::{PgPool, Row};
 use thiserror::Error;
@@ -50,6 +49,52 @@ fn now_ms() -> i64 {
         .unwrap_or(0)
 }
 
+fn is_valid_local(local: &str) -> bool {
+    let bytes = local.as_bytes();
+    if bytes.is_empty() || bytes[0] == b'.' || bytes[bytes.len() - 1] == b'.' {
+        return false;
+    }
+    let mut prev_dot = false;
+    for &b in bytes {
+        if b == b'.' {
+            if prev_dot {
+                return false;
+            }
+            prev_dot = true;
+        } else if b.is_ascii_alphanumeric() || matches!(b, b'_' | b'+' | b'\'' | b'-') {
+            prev_dot = false;
+        } else {
+            return false;
+        }
+    }
+    true
+}
+
+fn is_valid_label(label: &str) -> bool {
+    let bytes = label.as_bytes();
+    if bytes.is_empty() || bytes.len() > 63 {
+        return false;
+    }
+    if !bytes[0].is_ascii_alphanumeric() || !bytes[bytes.len() - 1].is_ascii_alphanumeric() {
+        return false;
+    }
+    bytes
+        .iter()
+        .all(|b| b.is_ascii_alphanumeric() || *b == b'-')
+}
+
+fn is_valid_tld(tld: &str) -> bool {
+    let bytes = tld.as_bytes();
+    if bytes.len() >= 2 && bytes.iter().all(u8::is_ascii_alphabetic) {
+        return true;
+    }
+    bytes.len() > 4
+        && bytes[..4].eq_ignore_ascii_case(b"xn--")
+        && bytes[4..]
+            .iter()
+            .all(|b| b.is_ascii_alphanumeric() || *b == b'-')
+}
+
 /// Normalize and validate a single RFC-like email address.
 #[must_use]
 pub fn normalize_email(input: &str) -> Option<String> {
@@ -61,27 +106,22 @@ pub fn normalize_email(input: &str) -> Option<String> {
         return None;
     }
     let (local, domain) = email.split_once('@')?;
-    if domain.contains('@') || local.is_empty() || local.len() > 64 {
+    if domain.contains('@') || local.is_empty() || local.len() > 64 || !is_valid_local(local) {
         return None;
     }
-    let local_ok =
-        Regex::new(r"(?i)^[a-z0-9_+'-]+(?:\.[a-z0-9_+'-]+)*$").is_ok_and(|re| re.is_match(local));
-    if !local_ok {
+    let mut count = 0usize;
+    let mut last = "";
+    for label in domain.split('.') {
+        if !is_valid_label(label) {
+            return None;
+        }
+        count += 1;
+        last = label;
+    }
+    if count < 2 || !is_valid_tld(last) {
         return None;
     }
-    let labels: Vec<&str> = domain.split('.').collect();
-    if labels.len() < 2 {
-        return None;
-    }
-    let label_re = Regex::new(r"(?i)^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$").ok()?;
-    if !labels.iter().all(|p| label_re.is_match(p)) {
-        return None;
-    }
-    let tld_re = Regex::new(r"(?i)^(?:[a-z]{2,}|xn--[a-z0-9-]+)$").ok()?;
-    if !tld_re.is_match(labels.last()?) {
-        return None;
-    }
-    Some(email.to_lowercase())
+    Some(email.to_ascii_lowercase())
 }
 
 fn binding_hash(binding: &str) -> Vec<u8> {

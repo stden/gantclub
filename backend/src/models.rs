@@ -1,11 +1,10 @@
 //! Domain models, validation, sanitization, Tallinn timezone formatting, and calendar builders.
 
-use std::collections::HashSet;
+use std::{collections::HashSet, fmt::Write as _};
 
 use chrono::{DateTime, Datelike, Duration, FixedOffset, Timelike, Utc};
 use chrono_tz::Europe::Tallinn;
 use dara_sanitize::validate_safe_href;
-use regex::Regex;
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 use url::Url;
@@ -585,18 +584,41 @@ pub fn parse_iso_datetime(raw: &str) -> Option<DateTime<FixedOffset>> {
     DateTime::parse_from_rfc3339(raw.trim()).ok()
 }
 
+fn parse_ascii_digits(bytes: &[u8]) -> Option<u32> {
+    let mut value = 0u32;
+    for &b in bytes {
+        if !b.is_ascii_digit() {
+            return None;
+        }
+        value = value * 10 + u32::from(b - b'0');
+    }
+    Some(value)
+}
+
 /// Resolve a local `YYYY-MM-DD` and `HH:MM` wall-clock time in `Europe/Tallinn` to RFC 3339.
 pub fn to_tallinn_iso(date_str: &str, time_str: &str) -> Option<String> {
-    let d_re = Regex::new(r"^(\d{4})-(\d{2})-(\d{2})$").ok()?;
-    let t_re = Regex::new(r"^(\d{2}):(\d{2})(?::(\d{2}))?$").ok()?;
-    let dc = d_re.captures(date_str)?;
-    let tc = t_re.captures(time_str)?;
-    let year: i32 = dc.get(1)?.as_str().parse().ok()?;
-    let month: u32 = dc.get(2)?.as_str().parse().ok()?;
-    let day: u32 = dc.get(3)?.as_str().parse().ok()?;
-    let hour: u32 = tc.get(1)?.as_str().parse().ok()?;
-    let min: u32 = tc.get(2)?.as_str().parse().ok()?;
-    let sec: u32 = tc.get(3).and_then(|m| m.as_str().parse().ok()).unwrap_or(0);
+    let d = date_str.as_bytes();
+    if d.len() != 10 || d[4] != b'-' || d[7] != b'-' {
+        return None;
+    }
+    let year = i32::try_from(parse_ascii_digits(&d[0..4])?).ok()?;
+    let month = parse_ascii_digits(&d[5..7])?;
+    let day = parse_ascii_digits(&d[8..10])?;
+
+    let t = time_str.as_bytes();
+    let (hour, min, sec) = match t.len() {
+        5 if t[2] == b':' => (
+            parse_ascii_digits(&t[0..2])?,
+            parse_ascii_digits(&t[3..5])?,
+            0,
+        ),
+        8 if t[2] == b':' && t[5] == b':' => (
+            parse_ascii_digits(&t[0..2])?,
+            parse_ascii_digits(&t[3..5])?,
+            parse_ascii_digits(&t[6..8])?,
+        ),
+        _ => return None,
+    };
     let naive = chrono::NaiveDate::from_ymd_opt(year, month, day)?.and_hms_opt(hour, min, sec)?;
     let dt = naive.and_local_timezone(Tallinn).single()?;
     Some(dt.to_rfc3339_opts(chrono::SecondsFormat::Secs, false))
@@ -755,17 +777,30 @@ pub fn build_ticket_url(raw: &str, slug: &str) -> String {
     parsed.to_string()
 }
 
-fn escape_ics(input: &str) -> String {
-    input
-        .replace('\\', "\\\\")
-        .replace(';', "\\;")
-        .replace(',', "\\,")
-        .replace('\r', "")
-        .replace('\n', "\\n")
+fn push_escaped_ics(out: &mut String, input: &str) {
+    for ch in input.chars() {
+        match ch {
+            '\\' => out.push_str("\\\\"),
+            ';' => out.push_str("\\;"),
+            ',' => out.push_str("\\,"),
+            '\r' => {}
+            '\n' => out.push_str("\\n"),
+            c => out.push(c),
+        }
+    }
 }
 
-fn format_ics_utc(dt: DateTime<Utc>) -> String {
-    dt.format("%Y%m%dT%H%M%SZ").to_string()
+fn write_ics_utc(out: &mut String, dt: DateTime<Utc>) {
+    let _ = write!(
+        out,
+        "{:04}{:02}{:02}T{:02}{:02}{:02}Z",
+        dt.year(),
+        dt.month(),
+        dt.day(),
+        dt.hour(),
+        dt.minute(),
+        dt.second()
+    );
 }
 
 /// Build an RFC 5545 `.ics` calendar document for an event.
@@ -780,29 +815,27 @@ pub fn build_event_ics(ev: &EventRecord) -> String {
         .and_then(parse_iso_datetime)
         .map(|d| d.with_timezone(&Utc))
         .unwrap_or_else(|| start + Duration::hours(2));
-    let uid = format!("{}@gantclub.ee", ev.id);
-    let url = format!("{SITE_ORIGIN}/events/{}/", ev.slug);
-    let location = format!("{}, Таллинн", venue_label(ev));
-
-    [
-        "BEGIN:VCALENDAR",
-        "VERSION:2.0",
-        "PRODID:-//GANT Club//Events//RU",
-        "CALSCALE:GREGORIAN",
-        "BEGIN:VEVENT",
-        &format!("UID:{uid}"),
-        &format!("DTSTAMP:{}", format_ics_utc(start)),
-        &format!("DTSTART:{}", format_ics_utc(start)),
-        &format!("DTEND:{}", format_ics_utc(end)),
-        &format!("SUMMARY:{}", escape_ics(&ev.title.localize("ru"))),
-        &format!("DESCRIPTION:{}", escape_ics(&ev.description.localize("ru"))),
-        &format!("LOCATION:{}", escape_ics(&location)),
-        &format!("URL:{url}"),
-        "END:VEVENT",
-        "END:VCALENDAR",
-        "",
-    ]
-    .join("\r\n")
+    let mut out = String::with_capacity(512);
+    out.push_str("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//GANT Club//Events//RU\r\nCALSCALE:GREGORIAN\r\nBEGIN:VEVENT\r\nUID:");
+    out.push_str(&ev.id);
+    out.push_str("@gantclub.ee\r\nDTSTAMP:");
+    write_ics_utc(&mut out, start);
+    out.push_str("\r\nDTSTART:");
+    write_ics_utc(&mut out, start);
+    out.push_str("\r\nDTEND:");
+    write_ics_utc(&mut out, end);
+    out.push_str("\r\nSUMMARY:");
+    push_escaped_ics(&mut out, &ev.title.localize("ru"));
+    out.push_str("\r\nDESCRIPTION:");
+    push_escaped_ics(&mut out, &ev.description.localize("ru"));
+    out.push_str("\r\nLOCATION:");
+    push_escaped_ics(&mut out, &venue_label(ev));
+    out.push_str("\\, Таллинн\r\nURL:");
+    out.push_str(SITE_ORIGIN);
+    out.push_str("/events/");
+    out.push_str(&ev.slug);
+    out.push_str("/\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n");
+    out
 }
 
 /// Build a Google Calendar template URL for an event.
@@ -817,25 +850,31 @@ pub fn build_google_calendar_url(ev: &EventRecord) -> String {
         .and_then(parse_iso_datetime)
         .map(|d| d.with_timezone(&Utc))
         .unwrap_or_else(|| start + Duration::hours(2));
-    let mut url =
-        Url::parse("https://calendar.google.com/calendar/render").expect("static valid URL");
-    url.query_pairs_mut()
-        .append_pair("action", "TEMPLATE")
+    let mut dates = String::with_capacity(33);
+    write_ics_utc(&mut dates, start);
+    dates.push('/');
+    write_ics_utc(&mut dates, end);
+    let location = format!("{}, Таллинн", venue_label(ev));
+    let mut ser = url::form_urlencoded::Serializer::new(String::from(
+        "https://calendar.google.com/calendar/render?",
+    ));
+    ser.append_pair("action", "TEMPLATE")
         .append_pair("text", &ev.title.localize("ru"))
-        .append_pair(
-            "dates",
-            &format!("{}/{}", format_ics_utc(start), format_ics_utc(end)),
-        )
+        .append_pair("dates", &dates)
         .append_pair("details", &ev.description.localize("ru"))
-        .append_pair("location", &format!("{}, Таллинн", venue_label(ev)));
-    url.to_string()
+        .append_pair("location", &location);
+    ser.finish()
 }
 
 /// Parse raw event-announcement text into an article/event slug (Cyrillic transliteration).
 #[must_use]
 pub fn slugify_russian(input: &str) -> String {
-    let mut out = String::new();
-    for ch in input.trim().to_lowercase().chars() {
+    let mut out = String::with_capacity(input.len().min(64));
+    let mut prev_dash = true;
+    for ch in input.trim().chars().flat_map(char::to_lowercase) {
+        if out.len() >= 64 {
+            break;
+        }
         let mapped = match ch {
             'а' => "a",
             'б' => "b",
@@ -871,22 +910,31 @@ pub fn slugify_russian(input: &str) -> String {
             'я' => "ya",
             c if c.is_ascii_alphanumeric() => {
                 out.push(c);
+                prev_dash = false;
                 continue;
             }
-            _ => "-",
+            _ => {
+                if !prev_dash {
+                    out.push('-');
+                    prev_dash = true;
+                }
+                continue;
+            }
         };
-        out.push_str(mapped);
+        if !mapped.is_empty() {
+            out.push_str(mapped);
+            prev_dash = false;
+        }
     }
-    let collapsed = out
-        .split('-')
-        .filter(|p| !p.is_empty())
-        .collect::<Vec<_>>()
-        .join("-");
-    let trimmed: String = collapsed.chars().take(64).collect();
-    let trimmed = trimmed.trim_end_matches('-');
-    if trimmed.is_empty() {
+    if out.len() > 64 {
+        out.truncate(64);
+    }
+    while out.ends_with('-') {
+        out.pop();
+    }
+    if out.is_empty() {
         "event".to_string()
     } else {
-        trimmed.to_string()
+        out
     }
 }

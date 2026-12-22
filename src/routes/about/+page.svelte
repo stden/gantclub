@@ -1,5 +1,4 @@
-<script lang="ts">
-  import { ArrowRight } from '@lucide/svelte';
+<script module lang="ts">
   import Breadcrumbs from '../../lib/components/Breadcrumbs.svelte';
   import PageMeta from '../../lib/components/PageMeta.svelte';
   import { telegramUrl } from '../../lib/events';
@@ -18,6 +17,7 @@
     { name: 'Главная', path: sitePages.home },
     { name: 'О клубе', path: sitePages.about },
   ];
+  const aboutStructuredData = [organizationSchema, breadcrumbsSchema(breadcrumbs), faqPageSchema(clubFaq)];
 
   const eveningSteps = [
     {
@@ -77,9 +77,15 @@
   ];
 </script>
 
+{#snippet arrowRight()}
+  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M5 12h14" /><path d="m12 5 7 7-7 7" />
+  </svg>
+{/snippet}
+
 <PageMeta title="О дискуссионном клубе в Таллинне — GANT Club"
   description="Идея и философия дискуссионного клуба GANT Club в Таллинне: как проходят встречи, принципы диалога, форматы и участие."
-  path={sitePages.about} structuredData={[organizationSchema, breadcrumbsSchema(breadcrumbs), faqPageSchema(clubFaq)]} />
+  path={sitePages.about} structuredData={aboutStructuredData} />
 
 <div class="shell content-page">
   <div class="page-intro">
@@ -170,8 +176,8 @@
       {/each}
     </dl>
     <div class="page-links">
-      <a class="text-link" href="/news/discussion-ideas/">Полная подборка из 15 тем <ArrowRight size={17} aria-hidden="true" /></a>
-      <a class="text-link" href={telegramUrl}>Предложить свою тему в Telegram <ArrowRight size={17} aria-hidden="true" /></a>
+      <a class="text-link" href="/news/discussion-ideas/">Полная подборка из 15 тем {@render arrowRight()}</a>
+      <a class="text-link" href={telegramUrl}>Предложить свою тему в Telegram {@render arrowRight()}</a>
     </div>
   </section>
 
@@ -184,9 +190,9 @@
       <li>Приходите послушать разговор, задать вопрос спикеру или поделиться своей историей.</li>
     </ol>
     <div class="page-links">
-      <a class="button button-primary" href={sitePages.events}>Посмотреть афишу <ArrowRight size={17} aria-hidden="true" /></a>
-      <a class="text-link" href="/news/idea-of-discussion-club/">Подробная статья об идее клуба <ArrowRight size={17} aria-hidden="true" /></a>
-      <a class="text-link" href={sitePages.contacts}>Связаться с клубом <ArrowRight size={17} aria-hidden="true" /></a>
+      <a class="button button-primary" href={sitePages.events}>Посмотреть афишу {@render arrowRight()}</a>
+      <a class="text-link" href="/news/idea-of-discussion-club/">Подробная статья об идее клуба {@render arrowRight()}</a>
+      <a class="text-link" href={sitePages.contacts}>Связаться с клубом {@render arrowRight()}</a>
     </div>
   </section>
 

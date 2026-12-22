@@ -78,30 +78,52 @@ export function localizeText(text: LocalizedText, locale: Locale = 'ru'): string
   return [text[locale], text.ru, text.en, text.et].find((variant) => variant?.trim())?.trim() ?? '';
 }
 
-const dateOptions = { timeZone: eventTimezone, day: 'numeric', month: 'long' } as const;
-const dateFormatter = new Intl.DateTimeFormat('ru-RU', { ...dateOptions, year: 'numeric' });
-const weekdayFormatter = new Intl.DateTimeFormat('ru-RU', { ...dateOptions, year: 'numeric', weekday: 'long' });
-const shortDateFormatter = new Intl.DateTimeFormat('ru-RU', dateOptions);
-const timeFormatter = new Intl.DateTimeFormat('ru-RU', {
-  timeZone: eventTimezone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
-});
-const dateTimeParts = new Intl.DateTimeFormat('en-GB', {
-  timeZone: eventTimezone,
-  year: 'numeric', month: '2-digit', day: '2-digit',
-  hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
-  timeZoneName: 'longOffset',
-});
-const calendarDay = new Intl.DateTimeFormat('sv-SE', { timeZone: eventTimezone, year: 'numeric', month: '2-digit', day: '2-digit' });
 const priceFormatter = new Intl.NumberFormat('ru-RU', { style: 'currency', currency: 'EUR', minimumFractionDigits: 0 });
+const TALLINN_ISO_RE = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})\+0([23]):00$/;
+const RECORD_KEY_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const RU_MONTHS_GENITIVE = [
+  'января', 'февраля', 'марта', 'апреля', 'мая', 'июня',
+  'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря',
+] as const;
+const RU_WEEKDAYS = [
+  'воскресенье', 'понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота',
+] as const;
+
+function tallinnOffsetHours(utcMs: number, year: number): number {
+  const dstStart = Date.UTC(year, 2, 31 - new Date(Date.UTC(year, 2, 31)).getUTCDay(), 1, 0, 0);
+  const dstEnd = Date.UTC(year, 9, 31 - new Date(Date.UTC(year, 9, 31)).getUTCDay(), 1, 0, 0);
+  return utcMs >= dstStart && utcMs < dstEnd ? 3 : 2;
+}
+
+export function tallinnCalendarDay(date: Date): string {
+  const utcMs = date.getTime();
+  const local = new Date(utcMs + tallinnOffsetHours(utcMs, date.getUTCFullYear()) * 3_600_000);
+  return `${local.getUTCFullYear()}-${String(local.getUTCMonth() + 1).padStart(2, '0')}-${String(local.getUTCDate()).padStart(2, '0')}`;
+}
 
 function isTallinnDateTime(value: string) {
-  const timestamp = Date.parse(value);
-  if (!Number.isFinite(timestamp)) return false;
-
-  const { year, month, day, hour, minute, second, timeZoneName } = Object.fromEntries(
-    dateTimeParts.formatToParts(timestamp).map(({ type, value: part }) => [type, part]),
-  );
-  return value === `${year}-${month}-${day}T${hour}:${minute}:${second}${timeZoneName.replace('GMT', '')}`;
+  const match = TALLINN_ISO_RE.exec(value);
+  if (!match) return false;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const hour = Number(match[4]);
+  const minute = Number(match[5]);
+  const second = Number(match[6]);
+  const offsetHours = Number(match[7]);
+  const check = new Date(Date.UTC(year, month - 1, day, hour, minute, second));
+  if (
+    (check.getUTCFullYear() ^ year)
+    | (check.getUTCMonth() ^ (month - 1))
+    | (check.getUTCDate() ^ day)
+    | (check.getUTCHours() ^ hour)
+    | (check.getUTCMinutes() ^ minute)
+    | (check.getUTCSeconds() ^ second)
+  ) {
+    return false;
+  }
+  const utcMs = check.getTime() - offsetHours * 3_600_000;
+  return tallinnOffsetHours(utcMs, year) === offsetHours;
 }
 
 function isHttpsUrl(value: string) {
@@ -113,15 +135,14 @@ function isHttpsUrl(value: string) {
 }
 
 export function validateEvents(records: readonly ClubEvent[]) {
-  const recordKey = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
   const ids = new Set<string>();
   const slugs = new Set<string>();
   for (const event of records) {
     if (event.id !== undefined) {
-      if (!recordKey.test(event.id) || ids.has(event.id)) throw new Error(`Invalid or duplicate event id: ${event.id}`);
+      if (!RECORD_KEY_RE.test(event.id) || ids.has(event.id)) throw new Error(`Invalid or duplicate event id: ${event.id}`);
       ids.add(event.id);
     }
-    if (!recordKey.test(event.slug) || slugs.has(event.slug)) {
+    if (!RECORD_KEY_RE.test(event.slug) || slugs.has(event.slug)) {
       throw new Error(`Invalid or duplicate event slug: ${event.slug}`);
     }
     slugs.add(event.slug);
@@ -180,7 +201,7 @@ function isPast(event: ClubEvent, now: Date) {
   if (event.status === 'completed') return true;
   if (event.endDate) return now.getTime() >= Date.parse(event.endDate);
   // Without an advertised end time, keep the event listed through its Tallinn calendar day.
-  return calendarDay.format(now) > calendarDay.format(Date.parse(event.startDate));
+  return tallinnCalendarDay(now) > event.startDate.slice(0, 10);
 }
 
 export function partitionSchedule(records: readonly ClubEvent[], now: Date): { upcoming: ClubEvent[]; past: ClubEvent[] } {
@@ -219,23 +240,35 @@ export function eventPath(slug: string) {
 }
 
 export function formatEventDate(event: ClubEvent, withWeekday = false) {
-  return (withWeekday ? weekdayFormatter : dateFormatter).format(Date.parse(event.startDate));
+  const iso = event.startDate;
+  const year = Number(iso.slice(0, 4));
+  const month = Number(iso.slice(5, 7));
+  const day = Number(iso.slice(8, 10));
+  const base = `${day} ${RU_MONTHS_GENITIVE[month - 1]} ${year} г.`;
+  if (!withWeekday) return base;
+  const weekday = RU_WEEKDAYS[new Date(Date.UTC(year, month - 1, day)).getUTCDay()];
+  return `${weekday}, ${base}`;
 }
 
 export function getEventDateParts(event: ClubEvent) {
-  return Object.fromEntries(dateFormatter.formatToParts(Date.parse(event.startDate)).map(({ type, value }) => [type, value]));
+  const iso = event.startDate;
+  return {
+    day: String(Number(iso.slice(8, 10))),
+    month: RU_MONTHS_GENITIVE[Number(iso.slice(5, 7)) - 1],
+    year: iso.slice(0, 4),
+  };
 }
 
 export function formatEventTime(event: ClubEvent) {
-  const start = Date.parse(event.startDate);
-  const startTime = timeFormatter.format(start);
+  const startTime = event.startDate.slice(11, 16);
   if (!event.endDate) return startTime;
 
-  const end = Date.parse(event.endDate);
-  const endTime = timeFormatter.format(end);
-  if (calendarDay.format(start) === calendarDay.format(end)) return `${startTime}–${endTime}`;
+  const endTime = event.endDate.slice(11, 16);
+  if (event.startDate.slice(0, 10) === event.endDate.slice(0, 10)) return `${startTime}–${endTime}`;
   // The card and detail page already show the starting date next to the time.
-  return `${startTime} — ${shortDateFormatter.format(end)}, ${endTime}`;
+  const endDay = Number(event.endDate.slice(8, 10));
+  const endMonth = RU_MONTHS_GENITIVE[Number(event.endDate.slice(5, 7)) - 1];
+  return `${startTime} — ${endDay} ${endMonth}, ${endTime}`;
 }
 
 export function formatTicketPrice(offer: TicketOffer) {

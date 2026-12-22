@@ -266,7 +266,7 @@ export const socialImage: SocialImage = {
 };
 
 export function absoluteUrl(path: string): string {
-  return new URL(path, siteOrigin).href;
+  return path.startsWith('/') ? `${siteOrigin}${path}` : new URL(path, siteOrigin).href;
 }
 
 const schemaContext = 'https://schema.org';
@@ -357,6 +357,7 @@ export function eventListSchema(items: readonly ClubEvent[]) {
 }
 
 export function buildTicketUrl(url: string, slug: string): string {
+  if (!url.includes('fienta.com')) return url;
   const parsed = new URL(url);
   if (parsed.hostname === 'fienta.com' && !parsed.searchParams.has('utm_source')) {
     parsed.searchParams.set('utm_source', 'gantclub.ee');

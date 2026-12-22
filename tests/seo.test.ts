@@ -4,6 +4,7 @@ import { loadSiteCatalog } from '../server/db.ts';
 import { eventPath, type ClubEvent } from '../src/lib/events.ts';
 import { resolveTestDatabaseUrl } from './pg-test-helper.ts';
 import {
+  absoluteUrl,
   breadcrumbsSchema,
   buildEventPageTitle,
   buildTicketUrl,
@@ -307,6 +308,7 @@ test('buildTicketUrl, faqPageSchema, eventListSchema, and venue name fallback wo
   );
   assert.equal(buildTicketUrl(fientaUrl, 'other'), fientaUrl);
   assert.equal(buildTicketUrl('https://example.com/tickets', 'slug'), 'https://example.com/tickets');
+  assert.equal(absoluteUrl('https://example.com/path'), 'https://example.com/path');
 
   const faqSchema = faqPageSchema(clubFaq);
   assert.equal(faqSchema['@type'], 'FAQPage');
@@ -342,6 +344,12 @@ test('eventSchema includes GeoCoordinates, image, speakers, and SvelteKit server
 
   const customXml = buildSitemapXml([fullEvent], beforeStart);
   assert.ok(customXml.includes(`<image:loc>${siteOrigin}/images/test.webp</image:loc>`));
+
+  const escapedXml = buildSitemapXml(
+    [{ ...fullEvent, image: { ...fullEvent.image!, alt: 'A & B', url: '/images/test.webp', width: 800, height: 600 }, title: 'A & B <C> "D" \'E\'' }],
+    beforeStart,
+  );
+  assert.ok(escapedXml.includes('<image:title>A &amp; B &lt;C&gt; &quot;D&quot; &apos;E&apos;</image:title>'));
 
   const layoutData = await loadLayout();
   assert.ok(Number.isFinite(layoutData.initialTime) && layoutData.initialTime > 0);

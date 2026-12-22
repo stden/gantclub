@@ -1,6 +1,10 @@
 //! Fienta organizer API client and public checkout HTML scraper.
 
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::{
+    borrow::Cow,
+    sync::LazyLock,
+    time::{Duration, SystemTime, UNIX_EPOCH},
+};
 
 use chrono::DateTime;
 use dara_http_client::HttpClientConfig;
@@ -17,6 +21,11 @@ use crate::{
 pub const CLUB_PLAN_AMOUNT_CENTS: i64 = 2_500;
 pub const CLUB_PLAN_CURRENCY: &str = "EUR";
 const FIENTA_ORIGIN: &str = "https://fienta.com";
+
+static FIENTA_EVENT_URL_RE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"^https://fienta\.com/(?:[a-z]{2}/)?[a-z0-9][a-z0-9_-]*$")
+        .expect("static fienta url regex")
+});
 
 #[derive(Debug, Clone)]
 pub struct FientaOrder {
@@ -73,7 +82,9 @@ pub fn fienta_payment_url(event_url: &str, ticket_id: i64, email: &str) -> Strin
 
 fn parse_pos_id(raw: Option<String>) -> Option<i64> {
     let s = raw?;
-    if !Regex::new(r"^[1-9]\d*$").is_ok_and(|re| re.is_match(&s)) {
+    let bytes = s.as_bytes();
+    if bytes.is_empty() || !matches!(bytes[0], b'1'..=b'9') || !bytes.iter().all(u8::is_ascii_digit)
+    {
         return None;
     }
     let val: i64 = s.parse().ok()?;
@@ -81,12 +92,21 @@ fn parse_pos_id(raw: Option<String>) -> Option<i64> {
 }
 
 fn matches_amount_val(val: &serde_json::Value, cents: i64) -> bool {
-    let s = match val {
-        serde_json::Value::String(st) => st.clone(),
-        serde_json::Value::Number(n) => n.to_string(),
+    let s: Cow<'_, str> = match val {
+        serde_json::Value::String(st) => Cow::Borrowed(st.as_str()),
+        serde_json::Value::Number(n) => Cow::Owned(n.to_string()),
         _ => return false,
     };
-    if !Regex::new(r"^\d+(?:\.\d{1,2})?$").is_ok_and(|re| re.is_match(&s)) {
+    let valid_format = match s.split_once('.') {
+        Some((whole, frac)) => {
+            !whole.is_empty()
+                && (1..=2).contains(&frac.len())
+                && whole.bytes().all(|b| b.is_ascii_digit())
+                && frac.bytes().all(|b| b.is_ascii_digit())
+        }
+        None => !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit()),
+    };
+    if !valid_format {
         return false;
     }
     s.parse::<f64>()
@@ -225,9 +245,7 @@ impl FientaClient {
             });
         }
         let event_url = env.get("FIENTA_EVENT_URL")?;
-        if !Regex::new(r"^https://fienta\.com/(?:[a-z]{2}/)?[a-z0-9][a-z0-9_-]*$")
-            .is_ok_and(|re| re.is_match(&event_url))
-        {
+        if !FIENTA_EVENT_URL_RE.is_match(&event_url) {
             return None;
         }
         Some(Self::Public {
