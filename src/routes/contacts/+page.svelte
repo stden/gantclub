@@ -32,6 +32,7 @@
   <div class="contact-methods">
     <section class="detail-block" aria-labelledby="telegram-title">
       <h2 id="telegram-title">Telegram</h2>
+      <p class="sitemap-note" style="margin-block-end: 10px;">260+ участников: анонсы, обсуждения кино и книг, фотоотчёты и запись на камерные встречи.</p>
       <a class="button button-primary" href={telegramUrl}>Открыть @GantClub <ArrowUpRight size={17} aria-hidden="true" /></a>
     </section>
     <section class="detail-block" aria-labelledby="email-title">

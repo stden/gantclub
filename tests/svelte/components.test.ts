@@ -246,6 +246,9 @@ test('About page renders club philosophy, dialogue principles, and 15 discussion
   const { body, head } = render(AboutPage, { props: {} });
   assert.ok(head.includes('<title>О дискуссионном клубе в Таллинне — GANT Club</title>'));
   assert.ok(body.includes('<h1>О клубе GANT</h1>'));
+  assert.ok(body.includes('Форматы встреч и направления'));
+  assert.ok(body.includes('Киновечера и камерные форматы'));
+  assert.ok(body.includes('Сообщество в Telegram @GantClub'));
   assert.ok(body.includes('Как устроен типичный вечер GANT Club'));
   assert.ok(body.includes('Принципы и культура диалога'));
   assert.ok(body.includes('Идеи дискуссий для будущих встреч'));

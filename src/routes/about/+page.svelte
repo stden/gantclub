@@ -122,12 +122,23 @@
       alt="Иллюстрация: чашки и блокнот на столе у окна с видом на Таллинн"
       width="1050" height="788" decoding="async" />
     <div>
-      <h2 id="formats-title">Три тематических направления</h2>
+      <h2 id="formats-title">Форматы встреч и направления</h2>
       <dl class="detail-list">
         {#each clubFormats as format (format.title)}
           <div><dt>{format.title}</dt><dd>{format.summary}</dd></div>
         {/each}
       </dl>
+    </div>
+  </section>
+
+  <section class="detail-block" aria-labelledby="telegram-community-title">
+    <h2 id="telegram-community-title">Сообщество в Telegram @GantClub</h2>
+    <div class="concept-prose">
+      <p>Между встречами клубная жизнь продолжается в открытом Telegram-сообществе @GantClub — более 260 участников из Таллинна и окрестностей.</p>
+      <p>Внутри работает отдельная ветка анонсов и ранней записи, публикуются фотоотчёты прошедших вечеров, идут обсуждения кино и сериалов (киноклуб с показом «Шоу Трумана» на Техника 1, сериал «Основание / Foundation»), живые споры об искусственном интеллекте и книгах. Там же можно предложить свою тему или присоединиться к новым экспериментальным форматам — например, к встрече «Без слов».</p>
+    </div>
+    <div class="page-links">
+      <a class="text-link" href={telegramUrl} target="_blank" rel="noopener noreferrer">Присоединиться к @GantClub {@render arrowRight()}</a>
     </div>
   </section>
 
