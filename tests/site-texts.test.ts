@@ -6,6 +6,7 @@ test('resolveSiteText prefers non-empty overrides and falls back to locale defau
   assert.equal(resolveSiteText(undefined, 'hero.eyebrow', 'ru'), DEFAULT_SITE_TEXTS['hero.eyebrow'].ru);
   assert.equal(resolveSiteText({}, 'hero.eyebrow', 'en'), 'Discussion club in Tallinn');
   assert.equal(resolveSiteText({}, 'hero.eyebrow', 'et'), 'Aruteluklubi Tallinnas');
+  assert.equal(resolveSiteText({}, 'hero.eyebrow', 'uk'), 'Дискусійний клуб у Таллінні');
   assert.equal(
     resolveSiteText({ 'hero.eyebrow': { en: '  Tallinn Salon  ' } }, 'hero.eyebrow', 'en'),
     'Tallinn Salon',

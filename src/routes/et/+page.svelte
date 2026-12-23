@@ -89,7 +89,7 @@
       <div><dt>Linn</dt><dd>Tallinn, Eesti (Kristiine, Kitseküla, Kalamaja, Rotermanni, Vanalinn)</dd></div>
       <div><dt>Asutaja</dt><dd>Stanislav Kruz — CEO ja peakorraldaja</dd></div>
       <div><dt>Arendus ja tehniline tugi</dt><dd>Denis Stepulenok — Tehnikadirektor</dd></div>
-      <div><dt>Töökeel</dt><dd>Vene keel (ülevaated: <a class="text-link" href={sitePages.home} lang="ru">Русский</a> ja <a class="text-link" href={sitePages.en} lang="en">English</a>)</dd></div>
+      <div><dt>Töökeel</dt><dd>Vene keel (ülevaated: <a class="text-link" href={sitePages.home} lang="ru">Русский</a>, <a class="text-link" href={sitePages.en} lang="en">English</a> ja <a class="text-link" href={sitePages.uk} lang="uk">Українська</a>)</dd></div>
       <div><dt>Piletid</dt><dd>Tavaliselt 10–25 € Fienta kaudu või registreerimine Telegramis @GantClub</dd></div>
     </dl>
   </section>
@@ -141,7 +141,7 @@
 
   {#if venues.length > 0}
     <section class="detail-block" style="margin-block-start: 22px;" aria-labelledby="et-venues-title">
-      <h2 id="et-venues-title">Toimumiskohad Tallinnas</h2>
+      <h2 id="et-venues-title">{t('overview.venuesHeading')}</h2>
       <dl class="detail-list">
         {#each venues as venue (venue.key)}
           <div>
@@ -164,7 +164,7 @@
   {/if}
 
   <section class="detail-block faq-section" id="faq" aria-labelledby="et-faq-title">
-    <h2 id="et-faq-title">Korduma kippuvad küsimused</h2>
+    <h2 id="et-faq-title">{t('overview.faqHeading')}</h2>
     <div class="faq-list">
       {#each etClubFaq as item (item.question)}
         <details class="faq-item">

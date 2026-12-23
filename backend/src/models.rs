@@ -30,6 +30,8 @@ pub struct LocalizedText {
     pub en: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub et: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub uk: Option<String>,
 }
 
 impl LocalizedText {
@@ -39,6 +41,7 @@ impl LocalizedText {
             ru: clean_opt(self.ru),
             en: clean_opt(self.en),
             et: clean_opt(self.et),
+            uk: clean_opt(self.uk),
         }
     }
 
@@ -47,9 +50,10 @@ impl LocalizedText {
         let first = match locale {
             "en" => &self.en,
             "et" => &self.et,
+            "uk" => &self.uk,
             _ => &self.ru,
         };
-        [first, &self.ru, &self.en, &self.et]
+        [first, &self.ru, &self.en, &self.et, &self.uk]
             .into_iter()
             .filter_map(|v| v.as_deref())
             .map(str::trim)

@@ -27,6 +27,7 @@
     { href: sitePages.contacts, label: 'Контакты', note: 'Telegram, электронная почта и телефон' },
     { href: sitePages.en, label: 'English overview', note: 'Summary, schedule and FAQ in English' },
     { href: sitePages.et, label: 'Eesti ülevaade', note: 'Klubi ülevaade ja kava eesti keeles' },
+    { href: sitePages.uk, label: 'Український огляд', note: 'Огляд клубу, розклад і FAQ українською' },
   ];
 
   const machineIndexes = [

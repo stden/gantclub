@@ -34,7 +34,7 @@
   }
 
   onMount(() => {
-    const desktop = window.matchMedia('(min-width: 1020px)');
+    const desktop = window.matchMedia('(min-width: 1080px)');
     desktop.addEventListener('change', closeMenu);
     return () => desktop.removeEventListener('change', closeMenu);
   });

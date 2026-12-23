@@ -1,6 +1,6 @@
 export type EventStatus = 'scheduled' | 'cancelled' | 'postponed' | 'rescheduled' | 'completed';
 export type EventDisplayStatus = 'upcoming' | 'registration-open' | 'sold-out' | 'cancelled' | 'postponed' | 'in-progress' | 'completed';
-export type Locale = 'ru' | 'en' | 'et';
+export type Locale = 'ru' | 'en' | 'et' | 'uk';
 export type LocalizedText = Partial<Record<Locale, string>>;
 
 export interface TicketOffer {
@@ -75,7 +75,7 @@ export const contactPhone = '+372 5352 0479';
 export const telegramUrl = 'https://t.me/GantClub';
 
 export function localizeText(text: LocalizedText, locale: Locale = 'ru'): string {
-  return [text[locale], text.ru, text.en, text.et].find((variant) => variant?.trim())?.trim() ?? '';
+  return [text[locale], text.ru, text.en, text.et, text.uk].find((variant) => variant?.trim())?.trim() ?? '';
 }
 
 const priceFormatter = new Intl.NumberFormat('ru-RU', { style: 'currency', currency: 'EUR', minimumFractionDigits: 0 });
@@ -276,7 +276,7 @@ export function formatTicketPrice(offer: TicketOffer) {
 }
 
 export function getVenueLabel(event: ClubEvent, locale: Locale = 'ru') {
-  const city = { ru: 'Таллинн', en: 'Tallinn', et: 'Tallinn' }[locale];
+  const city = { ru: 'Таллинн', en: 'Tallinn', et: 'Tallinn', uk: 'Таллінн' }[locale];
   return [event.venue?.name, event.venue?.streetAddress, city].filter(Boolean).join(', ');
 }
 
@@ -334,6 +334,51 @@ export function buildClubVenues(records: readonly ClubEvent[], now: Date): ClubV
     if (aNext !== bNext) return aNext - bNext;
     return b.pastEvents.length - a.pastEvents.length;
   });
+}
+
+export interface EventTopicGroup {
+  topic: string;
+  slug: string;
+  events: ClubEvent[];
+}
+
+const CYRILLIC_TO_LATIN: Record<string, string> = {
+  а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'yo', ж: 'zh', з: 'z',
+  и: 'i', й: 'y', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r',
+  с: 's', т: 't', у: 'u', ф: 'f', х: 'h', ц: 'ts', ч: 'ch', ш: 'sh', щ: 'sch',
+  ъ: '', ы: 'y', ь: '', э: 'e', ю: 'yu', я: 'ya',
+};
+
+function toTopicSlug(topic: string, fallbackIndex: number): string {
+  const transliterated = [...topic.toLowerCase()]
+    .map((ch) => CYRILLIC_TO_LATIN[ch] ?? ch)
+    .join('')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  return transliterated ? `topic-${transliterated}` : `topic-${fallbackIndex}`;
+}
+
+export function groupEventsByTopic(events: readonly ClubEvent[]): EventTopicGroup[] {
+  const byTopic = new Map<string, ClubEvent[]>();
+  for (const event of events) {
+    const topic = event.category.trim() || 'Дискуссия';
+    const bucket = byTopic.get(topic);
+    if (bucket) {
+      bucket.push(event);
+    } else {
+      byTopic.set(topic, [event]);
+    }
+  }
+  return [...byTopic.entries()]
+    .sort(([topicA, listA], [topicB, listB]) => {
+      if (listB.length !== listA.length) return listB.length - listA.length;
+      return topicA.localeCompare(topicB, 'ru');
+    })
+    .map(([topic, groupEvents], index) => ({
+      topic,
+      slug: toTopicSlug(topic, index),
+      events: groupEvents,
+    }));
 }
 
 export function getClubVenues(records: readonly ClubEvent[], now: Date): ClubVenueSummary[] {

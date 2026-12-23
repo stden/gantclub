@@ -6,7 +6,7 @@
     description: string;
     path: string;
     noindex?: boolean;
-    locale?: 'ru_EE' | 'en_US' | 'et_EE';
+    locale?: 'ru_EE' | 'en_US' | 'et_EE' | 'uk_UA';
     alternates?: readonly { hreflang: string; path: string }[];
     image?: SocialImage;
     structuredData?: object | readonly object[];

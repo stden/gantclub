@@ -308,15 +308,24 @@ fn remaining_model_fallbacks_status_labels_and_validation_edges() {
         ru: None,
         en: Some("Hello".into()),
         et: None,
+        uk: None,
     };
     assert_eq!(en_only.localize("en"), "Hello");
     let et_only = LocalizedText {
         ru: None,
         en: None,
         et: Some("Tere".into()),
+        uk: None,
     };
     assert_eq!(et_only.localize("et"), "Tere");
     assert_eq!(et_only.localize("ru"), "Tere");
+    let uk_only = LocalizedText {
+        ru: None,
+        en: None,
+        et: None,
+        uk: Some("Привіт".into()),
+    };
+    assert_eq!(uk_only.localize("uk"), "Привіт");
     assert_eq!(LocalizedText::default().localize("ru"), "");
 
     // Missing id/slug sanitization errors

@@ -111,7 +111,7 @@ export function buildLlmsFullTxt(
     `- Город: Таллинн, Эстония`,
     `- Основатель: ${clubFounder.name} — ${clubFounder.role}`,
     `- ${clubTechDirector.responsibility}: ${clubTechDirector.name} — ${clubTechDirector.role}`,
-    `- Основной язык встреч: русский (обзорные страницы: [RU](${absoluteUrl(sitePages.home)}), [EN](${absoluteUrl(sitePages.en)}), [ET](${absoluteUrl(sitePages.et)}))`,
+    `- Основной язык встреч: русский (обзорные страницы: [RU](${absoluteUrl(sitePages.home)}), [EN](${absoluteUrl(sitePages.en)}), [ET](${absoluteUrl(sitePages.et)}), [UK](${absoluteUrl(sitePages.uk)}))`,
     `- Контакты: Telegram ${telegramUrl} | Email: ${contactEmail} | Тел.: ${contactPhone}`,
     `- Индексы и API: [llms.txt](${absoluteUrl('/llms.txt')}) | [RSS](${absoluteUrl('/rss.xml')}) | [Sitemap](${absoluteUrl('/sitemap.xml')}) | MCP: ${absoluteUrl('/api/mcp')}`,
     '',

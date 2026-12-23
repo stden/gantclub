@@ -42,6 +42,259 @@ const SKIP_TITLE_KEYWORDS: &[&str] = &[
     "абонемент",
 ];
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum EventTopic {
+    Psychology,
+    CultureArt,
+    BusinessFinance,
+    Relationships,
+    SocietyClub,
+    TravelRelocation,
+    PartiesClub,
+    TechScience,
+    GamesImprov,
+}
+
+impl EventTopic {
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Psychology => "Психология и саморазвитие",
+            Self::CultureArt => "Культура и искусство",
+            Self::BusinessFinance => "Бизнес, карьера и финансы",
+            Self::Relationships => "Отношения и семья",
+            Self::SocietyClub => "Общество и открытые дискуссии",
+            Self::TravelRelocation => "Путешествия и релокация",
+            Self::PartiesClub => "Вечеринки и клубные встречи",
+            Self::TechScience => "Технологии и наука",
+            Self::GamesImprov => "Игры и импровизация",
+        }
+    }
+}
+
+static TOPIC_RULES: LazyLock<Vec<(EventTopic, Vec<Regex>)>> = LazyLock::new(|| {
+    let compile = |patterns: &[&str]| -> Vec<Regex> {
+        patterns
+            .iter()
+            .map(|p| Regex::new(p).expect("static topic regex"))
+            .collect()
+    };
+    vec![
+        (
+            EventTopic::PartiesClub,
+            compile(&[
+                r"\bparty\b",
+                r"вечеринк",
+                r"halloween",
+                r"afterparty",
+                r"итоговая встреча",
+                r"семейный день",
+                r"летний день",
+                r"день у моря",
+                r"epic fail",
+            ]),
+        ),
+        (
+            EventTopic::GamesImprov,
+            compile(&[
+                r"импровизац",
+                r"мафия",
+                r"шахмат",
+                r"codenames",
+                r"жизнь как игра",
+            ]),
+        ),
+        (
+            EventTopic::TravelRelocation,
+            compile(&[
+                r"путешеств",
+                r"яхт",
+                r"морск",
+                r"открой для себя море",
+                r"найссаар",
+                r"релокац",
+                r"новая страна",
+                r"южная корея",
+            ]),
+        ),
+        (
+            EventTopic::TechScience,
+            compile(&[
+                r"искусственн\w*\s+интеллект",
+                r"нейросет",
+                r"\bии\b",
+                r"\bai\b",
+                r"атомн\w*\s+энергет",
+                r"\bастрономи",
+                r"зв[её]зд",
+                r"нейробиолог",
+            ]),
+        ),
+        (
+            EventTopic::BusinessFinance,
+            compile(&[
+                r"бизнес",
+                r"карьер",
+                r"рынок труда",
+                r"рынке труда",
+                r"этот рынок",
+                r"гарантирует работу",
+                r"финанс",
+                r"инвестир",
+                r"мошенник",
+                r"крипто",
+                r"недвижим",
+                r"продаж",
+                r"маркетинг",
+                r"личный бренд",
+                r"блогинг",
+                r"экономик",
+                r"автомобил",
+                r"проекты.*реализоват",
+                r"telegram-канал",
+                r"заработ",
+                r"выступления",
+            ]),
+        ),
+        (
+            EventTopic::Relationships,
+            compile(&[
+                r"отношения",
+                r"отношений",
+                r"отношениях",
+                r"рынок любви",
+                r"любов",
+                r"мужчин",
+                r"мужск",
+                r"женщин",
+                r"знакомств",
+                r"семейн",
+                r"примирени",
+                r"поколени",
+                r"реб[её]нок",
+                r"притяжен",
+                r"этикет",
+            ]),
+        ),
+        (
+            EventTopic::CultureArt,
+            compile(&[
+                r"искусств",
+                r"культур",
+                r"творчеств",
+                r"творческий вечер",
+                r"живопис",
+                r"gallery",
+                r"фотограф",
+                r"литератур",
+                r"спектакл",
+                r"театр",
+                r"музык",
+                r"танц",
+                r"аромат",
+                r"духи",
+                r"парфюм",
+                r"вкуса",
+                r"гастрономи",
+                r"радио",
+                r"обустройств",
+                r"короли и игрушки",
+                r"kuningad",
+                r"две палитры",
+                r"татами",
+            ]),
+        ),
+        (
+            EventTopic::Psychology,
+            compile(&[
+                r"психолог",
+                r"психосоматик",
+                r"психическ",
+                r"эмоциональн\w*\s+интеллект",
+                r"осознанн",
+                r"саморазвит",
+                r"кризис",
+                r"тревожност",
+                r"зависимост",
+                r"одиночеств",
+                r"счасть",
+                r"сила мечты",
+                r"мышлени",
+                r"сознани",
+                r"мозг",
+                r"голос.*дыхани",
+                r"энергия",
+                r"призвани",
+                r"дизайн человека",
+                r"human design",
+                r"перезагрузк",
+                r"встреча с собой",
+                r"красоты.*теле",
+                r"гармоничн",
+                r"ушедшие поезда",
+                r"эффективност",
+                r"правда или ложь",
+                r"спортсообществ",
+                r"стрельб",
+                r"последний раунд",
+            ]),
+        ),
+        (
+            EventTopic::SocietyClub,
+            compile(&[
+                r"политич",
+                r"геополитик",
+                r"школ",
+                r"образован",
+                r"религ",
+                r"журналистик",
+                r"английский язык",
+                r"живые истории",
+                r"обычные истории",
+                r"дискуссионн",
+            ]),
+        ),
+    ]
+});
+
+fn has_cyrillic(s: &str) -> bool {
+    s.chars().any(|c| ('\u{0400}'..='\u{04FF}').contains(&c))
+}
+
+/// Classify a Fienta event into one of the unified GANT Club discussion topics.
+#[must_use]
+pub fn classify_event_topic(
+    title: &str,
+    description: &str,
+    fienta_categories: &[String],
+) -> EventTopic {
+    let t = title.to_lowercase();
+    for (topic, patterns) in TOPIC_RULES.iter() {
+        if patterns.iter().any(|re| re.is_match(&t)) {
+            return *topic;
+        }
+    }
+    let d = description.to_lowercase();
+    for (topic, patterns) in TOPIC_RULES.iter() {
+        if *topic == EventTopic::SocietyClub {
+            continue;
+        }
+        if patterns.iter().any(|re| re.is_match(&d)) {
+            return *topic;
+        }
+    }
+    for cat in fienta_categories {
+        match cat.trim().to_ascii_lowercase().as_str() {
+            "music" | "party" => return EventTopic::PartiesClub,
+            "theatre" | "art" | "culture" => return EventTopic::CultureArt,
+            "business" => return EventTopic::BusinessFinance,
+            "psychology" | "spirituality" => return EventTopic::Psychology,
+            _ => {}
+        }
+    }
+    EventTopic::SocietyClub
+}
+
 static FIENTA_URL_SLUG_RE: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"^/(?:(?:ru|et|en)/)?([a-z0-9][a-z0-9_-]*)/?$").expect("static fienta slug regex")
 });
@@ -564,6 +817,21 @@ fn merge_localized_events(
             );
         let et = et_by_id.get(&ru.id);
         let en = en_by_id.get(&ru.id);
+        let mut ru_title = clean_non_empty(Some(ru.title));
+        let mut ru_desc = clean_non_empty(ru.description);
+        let et_title = et.and_then(|e| clean_non_empty(Some(e.title.clone())));
+        let et_desc = et.and_then(|e| clean_non_empty(e.description.clone()));
+        if let Some(ref et_t) = et_title {
+            let ru_t = ru_title.as_deref().unwrap_or_default();
+            let is_stale_clone =
+                ru_t.to_lowercase().contains("голос, энергия, дыхание") || !has_cyrillic(ru_t);
+            if is_stale_clone && has_cyrillic(et_t) && et_t != ru_t {
+                ru_title = Some(et_t.clone());
+                if et_desc.is_some() {
+                    ru_desc = et_desc.clone();
+                }
+            }
+        }
         let url_ru = clean_non_empty(Some(ru.url.clone()));
         let buy_url = clean_non_empty(ru.buy_tickets_url.clone())
             .or_else(|| url_ru.clone())
@@ -590,14 +858,16 @@ fn merge_localized_events(
             postal_code: clean_non_empty(ru.address_postal_code),
             categories: ru.categories,
             title: LocalizedText {
-                ru: clean_non_empty(Some(ru.title)),
-                et: et.and_then(|e| clean_non_empty(Some(e.title.clone()))),
+                ru: ru_title,
+                et: et_title,
                 en: en.and_then(|e| clean_non_empty(Some(e.title.clone()))),
+                uk: None,
             },
             description_html: LocalizedText {
-                ru: clean_non_empty(ru.description),
-                et: et.and_then(|e| clean_non_empty(e.description.clone())),
+                ru: ru_desc,
+                et: et_desc,
                 en: en.and_then(|e| clean_non_empty(e.description.clone())),
+                uk: None,
             },
             url: buy_url,
             url_ru,
@@ -628,12 +898,14 @@ fn should_skip_fienta_event(item: &MergedFientaEvent, exclude_ids: &HashSet<i64>
             return true;
         }
     }
-    if let (Some(start), Some(end)) = (
-        parse_iso_datetime(&item.start_iso),
-        item.end_iso.as_deref().and_then(parse_iso_datetime),
-    ) {
-        if (end - start).num_days() > MAX_EVENT_DURATION_DAYS {
-            return true;
+    if !is_sales_ended(item) {
+        if let (Some(start), Some(end)) = (
+            parse_iso_datetime(&item.start_iso),
+            item.end_iso.as_deref().and_then(parse_iso_datetime),
+        ) {
+            if (end - start).num_days() > MAX_EVENT_DURATION_DAYS {
+                return true;
+            }
         }
     }
     false
@@ -661,6 +933,24 @@ fn find_matching_event_index(events: &[EventRecord], item: &MergedFientaEvent) -
         }) {
             return Some(idx);
         }
+    }
+    let fi_marker = format!("/fi-{}", item.id);
+    let item_start = parse_iso_datetime(&item.start_iso);
+    if let Some(idx) = events.iter().position(|e| {
+        if e.id.starts_with("fienta-") {
+            return false;
+        }
+        let fi_match = e
+            .source_url
+            .as_deref()
+            .is_some_and(|u| u.contains(&fi_marker));
+        let start_match = match (item_start, parse_iso_datetime(&e.start_date)) {
+            (Some(a), Some(b)) => a == b,
+            _ => false,
+        };
+        fi_match || start_match
+    }) {
+        return Some(idx);
     }
     if !is_sales_ended(item) {
         if let Some(ref series) = item.series_id {
@@ -817,12 +1107,21 @@ fn build_new_event(
         _ => "scheduled".to_string(),
     };
 
+    let safe_end_date = item.end_iso.clone().filter(|end| {
+        match (parse_iso_datetime(&item.start_iso), parse_iso_datetime(end)) {
+            (Some(s), Some(e)) => (e - s).num_days() <= 7,
+            _ => true,
+        }
+    });
+
     EventRecord {
         id: format!("fienta-{}", item.id),
         slug: slug.to_string(),
         start_date: item.start_iso.clone(),
         status,
-        category: map_fienta_category(&item.categories),
+        category: classify_event_topic(&ru_title, &ru_desc, &item.categories)
+            .as_str()
+            .to_string(),
         title: LocalizedText {
             ru: Some(ru_title),
             et: item
@@ -837,13 +1136,15 @@ fn build_new_event(
                 .as_deref()
                 .map(strip_legal_entities)
                 .filter(|s| !s.is_empty()),
+            uk: None,
         },
         description: LocalizedText {
             ru: Some(ru_desc),
             et: et_desc.filter(|s| !s.is_empty()),
             en: en_desc.filter(|s| !s.is_empty()),
+            uk: None,
         },
-        end_date: item.end_iso.clone(),
+        end_date: safe_end_date,
         previous_start_date: None,
         paragraphs: (!ru_paras.is_empty()).then_some(ru_paras),
         topics_title: None,
@@ -1326,6 +1627,7 @@ mod tests {
                 ru: Some("Different title".into()),
                 et: Some("CHRISTMAS PARTY".into()),
                 en: Some("Christmas Party".into()),
+                uk: None,
             },
             description_html: LocalizedText::default(),
             url: "https://fienta.com/et/christmas-party-2029".into(),
@@ -1593,6 +1895,7 @@ mod tests {
             ru: None,
             en: Some("<p>Long enough English description paragraph.</p>".into()),
             et: Some("<p>Piisavalt pikk eestikeelne kirjeldus.</p>".into()),
+            uk: None,
         };
         upd.event_status = "postponed".into();
         assert!(merge_existing_event(&mut target, &upd));
@@ -1712,6 +2015,101 @@ mod tests {
             "English as a language"
         );
         assert_eq!(strip_legal_entities("Sa saadad CV"), "Sa saadad CV");
+
+        // Topic classification covers nuanced Russian titles and avoids false positives
+        assert_eq!(
+            classify_event_topic(
+                "Дискуссионный вечер \"Гастрономический экстаз с пользой для здоровья\"",
+                "",
+                &[]
+            ),
+            EventTopic::CultureArt
+        );
+        assert_eq!(
+            classify_event_topic(
+                "Дискуссионный вечер «Осознанность и отношение к себе»",
+                "",
+                &[]
+            ),
+            EventTopic::Psychology
+        );
+        assert_eq!(
+            classify_event_topic(
+                "Эмоциональный интеллект — ключ к осознанному общению",
+                "",
+                &[]
+            ),
+            EventTopic::Psychology
+        );
+        assert_eq!(
+            classify_event_topic("Практический вечер «Астрономия под звёздами»", "", &[]),
+            EventTopic::TechScience
+        );
+        assert_eq!(
+            classify_event_topic("CHRISTMAS PARTY", "", &[]),
+            EventTopic::PartiesClub
+        );
+        assert_eq!(
+            classify_event_topic("Дискуссия о жизни", "", &["music".into()]),
+            EventTopic::PartiesClub
+        );
+        assert_eq!(
+            classify_event_topic("Вечер без ключевых слов", "", &[]),
+            EventTopic::SocietyClub
+        );
+
+        // Stale cloned RU titles fall back to Cyrillic ET title/description
+        let stale_ru = RawFientaEvent {
+            id: 146079,
+            title: "Голос, энергия, дыхание - Дискуссионный вечер клуба GANT".into(),
+            description: Some("<p>Старый шаблон</p>".into()),
+            starts_at: Some("2025-09-07 18:00:00".into()),
+            starts_at_utc: None,
+            ends_at: Some("2025-10-07 20:00:00".into()),
+            ends_at_utc: None,
+            event_status: Some("scheduled".into()),
+            sale_status: Some("salesEnded".into()),
+            attendance_mode: None,
+            venue: None,
+            address: None,
+            address_postal_code: None,
+            url: "https://fienta.com/ru/vecher-kluba-gant-146079".into(),
+            buy_tickets_url: None,
+            image_url: None,
+            series_id: Some("vecher-kluba-gant".into()),
+            categories: vec![],
+            price_from_string: None,
+        };
+        let real_et = RawFientaEvent {
+            title: "Гастрономический экстаз с пользой для здоровья".into(),
+            description: Some("<p>Реальное описание вечера</p>".into()),
+            url: "https://fienta.com/et/vecher-kluba-gant-146079".into(),
+            ..stale_ru.clone()
+        };
+        let fixed = merge_localized_events(vec![stale_ru], vec![real_et], vec![]);
+        assert_eq!(fixed.len(), 1);
+        assert_eq!(
+            fixed[0].title.ru.as_deref(),
+            Some("Гастрономический экстаз с пользой для здоровья")
+        );
+        assert_eq!(
+            fixed[0].description_html.ru.as_deref(),
+            Some("<p>Реальное описание вечера</p>")
+        );
+        // Ended events with month-typo end dates are kept, and >7d end_date is cleared
+        assert!(!should_skip_fienta_event(&fixed[0], &HashSet::new()));
+        let fixed_ev = build_new_event(&fixed[0], "gastro", &[], None);
+        assert!(fixed_ev.end_date.is_none());
+        assert_eq!(fixed_ev.category, EventTopic::CultureArt.as_str());
+
+        // Donate and VIP club card entries are skipped
+        let mut donate = fixed[0].clone();
+        donate.sale_status = "onSale".into();
+        donate.end_iso = None;
+        donate.title.ru = Some("Gant club donate".into());
+        assert!(should_skip_fienta_event(&donate, &HashSet::new()));
+        donate.title.ru = Some("Gant club Vip Cub Card".into());
+        assert!(should_skip_fienta_event(&donate, &HashSet::new()));
 
         let pool = sqlx::postgres::PgPoolOptions::new()
             .connect_lazy("postgres://localhost/unused")

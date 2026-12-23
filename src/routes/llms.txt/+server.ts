@@ -25,6 +25,7 @@ export async function GET(): Promise<Response> {
 - [Контакты](${absoluteUrl(sitePages.contacts)})
 - [English overview](${absoluteUrl(sitePages.en)})
 - [Eesti ülevaade](${absoluteUrl(sitePages.et)})
+- [Український огляд](${absoluteUrl(sitePages.uk)})
 - [Официальный Telegram](${telegramUrl}): анонсы клуба.
 
 ## Полный контекст и ленты

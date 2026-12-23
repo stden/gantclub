@@ -26,6 +26,7 @@ import {
   serializeJsonLd,
   siteOrigin,
   sitePages,
+  ukClubFaq,
   websiteSchema,
 } from '../src/lib/site.ts';
 import { articlePath, getPublishedArticles, type ClubArticle } from '../src/lib/articles.ts';
@@ -130,6 +131,7 @@ test('sitemap returns every canonical site and event URL once with valid metadat
   assert.ok(xml.includes(`${siteOrigin}/images/hero-tallinn-evening.webp`));
   assert.ok(listed.includes(`${siteOrigin}/en/`));
   assert.ok(listed.includes(`${siteOrigin}/et/`));
+  assert.ok(listed.includes(`${siteOrigin}/uk/`));
   assert.ok(!listed.includes(`${siteOrigin}/sitemap/`));
 
   const emptyXml = buildSitemapXml([], beforeStart);
@@ -285,13 +287,16 @@ test('llms-full.txt, rss.xml, Entity SEO fields, and hreflang alternates render 
   assert.ok(sitemapWithArticles.includes(`${siteOrigin}/news/recent-article/`));
   assert.ok(sitemapWithArticles.includes(`${siteOrigin}/news/future-article/`));
 
-  assert.deepEqual(languageSwitcher.map((item) => item.label), ['ET', 'RU', 'EN']);
+  assert.deepEqual(languageSwitcher.map((item) => item.label), ['ET', 'RU', 'EN', 'UK']);
   assert.equal(resolveLocaleFromPath('/et'), 'et');
   assert.equal(resolveLocaleFromPath('/et/'), 'et');
   assert.equal(resolveLocaleFromPath('/en/about'), 'en');
+  assert.equal(resolveLocaleFromPath('/uk'), 'uk');
+  assert.equal(resolveLocaleFromPath('/uk/'), 'uk');
   assert.equal(resolveLocaleFromPath('/events/'), 'ru');
   assert.equal(getNavigationForLocale('et')[0].label, 'Kava');
   assert.equal(getNavigationForLocale('en')[0].label, 'Events');
+  assert.equal(getNavigationForLocale('uk')[0].label, 'Афіша');
   assert.equal(getNavigationForLocale('ru')[0].label, 'Афиша');
 
   assert.equal(organizationSchema.alternateName, 'GANT Discussion Club');
@@ -299,10 +304,11 @@ test('llms-full.txt, rss.xml, Entity SEO fields, and hreflang alternates render 
   assert.equal(organizationSchema.founder.jobTitle, clubFounder.role);
   assert.equal(organizationSchema.member.name, clubTechDirector.name);
   assert.equal(organizationSchema.member.jobTitle, clubTechDirector.role);
-  assert.deepEqual(organizationSchema.knowsLanguage, ['ru', 'en', 'et']);
-  assert.equal(homeAlternates.length, 4);
+  assert.deepEqual(organizationSchema.knowsLanguage, ['ru', 'en', 'et', 'uk']);
+  assert.equal(homeAlternates.length, 5);
   assert.ok(enClubFaq.length >= 4);
   assert.ok(etClubFaq.length >= 4);
+  assert.ok(ukClubFaq.length >= 4);
 });
 
 test('buildTicketUrl, faqPageSchema, eventListSchema, and venue name fallback work properly', () => {
@@ -413,7 +419,7 @@ test('resolveEventEndDate and buildEventPageTitle cover explicit, offset, UTC, s
   );
 });
 
-test('hooks.server handle sets html lang attribute for ru, en, and et routes', async () => {
+test('hooks.server handle sets html lang attribute for ru, en, et, and uk routes', async () => {
   const cases: Array<[string, string]> = [
     ['/', 'ru'],
     ['/events/love-market', 'ru'],
@@ -421,6 +427,8 @@ test('hooks.server handle sets html lang attribute for ru, en, and et routes', a
     ['/en/events', 'en'],
     ['/et', 'et'],
     ['/et/events', 'et'],
+    ['/uk', 'uk'],
+    ['/uk/events', 'uk'],
   ];
 
   for (const [pathname, expectedLang] of cases) {

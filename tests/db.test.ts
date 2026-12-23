@@ -99,9 +99,9 @@ test('openDatabase validates schema name, supports transactions with rollback, a
 
   assert.deepEqual(await readSiteTexts(handle.db), {});
   await handle.db.query(
-    "INSERT INTO site_texts (key, ru, en, et) VALUES ('hero.eyebrow', 'Клуб', 'Club', 'Klubi')",
+    "INSERT INTO site_texts (key, ru, en, et, uk) VALUES ('hero.eyebrow', 'Клуб', 'Club', 'Klubi', 'Клуб УК')",
   );
   assert.deepEqual(await readSiteTexts(handle.db), {
-    'hero.eyebrow': { ru: 'Клуб', en: 'Club', et: 'Klubi' },
+    'hero.eyebrow': { ru: 'Клуб', en: 'Club', et: 'Klubi', uk: 'Клуб УК' },
   });
 });

@@ -617,7 +617,7 @@ async fn site_texts_mcp_crud_filters_and_resource() {
         &app,
         true,
         "update_site_text",
-        json!({"key": "hero.eyebrow", "et": "Tallinna salongiklubi"}),
+        json!({"key": "hero.eyebrow", "et": "Tallinna salongiklubi", "uk": "Талліннський салонний клуб"}),
     )
     .await
     .unwrap();

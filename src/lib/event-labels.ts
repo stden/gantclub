@@ -10,4 +10,4 @@ export const statusLabels = {
   completed: 'Завершено',
 } satisfies Record<ReturnType<typeof getEventStatus>, string>;
 
-export const languageNames = { ru: 'Русский', et: 'Эстонский', en: 'Английский' };
+export const languageNames = { ru: 'Русский', et: 'Эстонский', en: 'Английский', uk: 'Украинский' };

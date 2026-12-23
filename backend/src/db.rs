@@ -112,8 +112,10 @@ const SCHEMA_STATEMENTS: &[&str] = &[
         ru TEXT NOT NULL DEFAULT '',
         en TEXT NOT NULL DEFAULT '',
         et TEXT NOT NULL DEFAULT '',
+        uk TEXT NOT NULL DEFAULT '',
         updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
     )",
+    r"ALTER TABLE site_texts ADD COLUMN IF NOT EXISTS uk TEXT NOT NULL DEFAULT ''",
 ];
 
 fn extract_search_path(raw_url: &str) -> Option<String> {

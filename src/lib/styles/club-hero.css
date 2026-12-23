@@ -96,7 +96,7 @@
 }
 
 .hero-subtitle {
-  max-inline-size: 48ch;
+  max-inline-size: 56ch;
   margin-inline: auto;
   margin-block-start: clamp(14px, 2vw, 20px);
   color: #edf1f8;

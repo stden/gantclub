@@ -800,7 +800,7 @@ impl ContentStore {
 
     pub async fn read_site_texts(&self) -> Result<Vec<SiteTextEntry>, StoreError> {
         let rows = sqlx::query(
-            "SELECT key, ru, en, et, updated_at::text AS updated_at FROM site_texts ORDER BY key ASC",
+            "SELECT key, ru, en, et, uk, updated_at::text AS updated_at FROM site_texts ORDER BY key ASC",
         )
         .fetch_all(&self.pool)
         .await?;
@@ -812,6 +812,7 @@ impl ContentStore {
                     ru: r.get("ru"),
                     en: r.get("en"),
                     et: r.get("et"),
+                    uk: r.get("uk"),
                     updated_at: r.get("updated_at"),
                 },
             );
@@ -836,47 +837,51 @@ impl ContentStore {
         ru: Option<&str>,
         en: Option<&str>,
         et: Option<&str>,
+        uk: Option<&str>,
     ) -> Result<SiteTextEntry, StoreError> {
         if !is_valid_text_key(key) {
             return Err(StoreError::bad_request("Invalid site text key"));
         }
-        if ru.is_none() && en.is_none() && et.is_none() {
+        if ru.is_none() && en.is_none() && et.is_none() && uk.is_none() {
             return Err(StoreError::bad_request(
-                "Provide at least one locale value (ru, en, or et)",
+                "Provide at least one locale value (ru, en, et, or uk)",
             ));
         }
-        for val in [ru, en, et].into_iter().flatten() {
+        for val in [ru, en, et, uk].into_iter().flatten() {
             if val.chars().count() > MAX_SITE_TEXT_LEN {
                 return Err(StoreError::bad_request(
                     "Site text exceeds maximum length (4000 chars)",
                 ));
             }
         }
-        let existing = sqlx::query("SELECT ru, en, et FROM site_texts WHERE key = $1")
+        let existing = sqlx::query("SELECT ru, en, et, uk FROM site_texts WHERE key = $1")
             .bind(key)
             .fetch_optional(&self.pool)
             .await?;
-        let (prev_ru, prev_en, prev_et) = existing.map_or_else(
-            || (String::new(), String::new(), String::new()),
-            |r| (r.get("ru"), r.get("en"), r.get("et")),
+        let (prev_ru, prev_en, prev_et, prev_uk) = existing.map_or_else(
+            || (String::new(), String::new(), String::new(), String::new()),
+            |r| (r.get("ru"), r.get("en"), r.get("et"), r.get("uk")),
         );
         let next_ru = ru.map_or(prev_ru, |v| v.trim().to_string());
         let next_en = en.map_or(prev_en, |v| v.trim().to_string());
         let next_et = et.map_or(prev_et, |v| v.trim().to_string());
+        let next_uk = uk.map_or(prev_uk, |v| v.trim().to_string());
 
         sqlx::query(
-            "INSERT INTO site_texts (key, ru, en, et, updated_at)
-             VALUES ($1, $2, $3, $4, now())
+            "INSERT INTO site_texts (key, ru, en, et, uk, updated_at)
+             VALUES ($1, $2, $3, $4, $5, now())
              ON CONFLICT (key) DO UPDATE SET
                ru = EXCLUDED.ru,
                en = EXCLUDED.en,
                et = EXCLUDED.et,
+               uk = EXCLUDED.uk,
                updated_at = now()",
         )
         .bind(key)
         .bind(&next_ru)
         .bind(&next_en)
         .bind(&next_et)
+        .bind(&next_uk)
         .execute(&self.pool)
         .await?;
         self.trigger_rebuild();

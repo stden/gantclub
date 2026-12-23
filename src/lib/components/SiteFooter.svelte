@@ -30,7 +30,7 @@
       </div>
     </div>
     <div class="footer-bottom">
-      <a class="brand" href={activeLocale === 'en' ? sitePages.en : activeLocale === 'et' ? sitePages.et : sitePages.home} aria-label="GANT Discussion Club">
+      <a class="brand" href={activeLocale === 'en' ? sitePages.en : activeLocale === 'et' ? sitePages.et : activeLocale === 'uk' ? sitePages.uk : sitePages.home} aria-label="GANT Discussion Club">
         <Wordmark />
       </a>
       <div class="footer-meta">

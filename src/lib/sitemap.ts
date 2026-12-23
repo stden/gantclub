@@ -129,6 +129,7 @@ export function buildSitemapXml(
     [sitePages.contacts]: { lastmod: STATIC_PAGES_LASTMOD, changefreq: 'monthly', priority: '0.7' },
     [sitePages.en]: { lastmod: scheduleLastMod, changefreq: 'weekly', priority: '0.8' },
     [sitePages.et]: { lastmod: scheduleLastMod, changefreq: 'weekly', priority: '0.8' },
+    [sitePages.uk]: { lastmod: scheduleLastMod, changefreq: 'weekly', priority: '0.8' },
   };
 
   const staticPaths: readonly SitemapStaticPath[] = [
@@ -140,6 +141,7 @@ export function buildSitemapXml(
     sitePages.contacts,
     sitePages.en,
     sitePages.et,
+    sitePages.uk,
   ];
 
   const staticEntries: SitemapUrlEntry[] = staticPaths.map((path) => {

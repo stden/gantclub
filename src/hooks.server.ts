@@ -6,7 +6,9 @@ export const handle: Handle = async ({ event, resolve }) => {
     ? 'en'
     : path === '/et' || path.startsWith('/et/')
       ? 'et'
-      : 'ru';
+      : path === '/uk' || path.startsWith('/uk/')
+        ? 'uk'
+        : 'ru';
 
   return resolve(event, {
     transformPageChunk: ({ html }) => html.replace('<html lang="ru">', `<html lang="${lang}">`),

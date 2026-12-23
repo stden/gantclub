@@ -14,6 +14,7 @@ import {
   getTicketOffer,
   getVenueKey,
   getVenueLabel,
+  groupEventsByTopic,
   localizeText,
   normalizeEventRecords,
   partitionSchedule,
@@ -223,6 +224,7 @@ test('toTallinnIsoDateTime formats seconds, validates input patterns, and getClu
   assert.equal(languageNames.ru, 'Русский');
   assert.equal(languageNames.et, 'Эстонский');
   assert.equal(languageNames.en, 'Английский');
+  assert.equal(languageNames.uk, 'Украинский');
   assert.equal(typeof getSiteClock, 'function');
   assert.equal(typeof setSiteClock, 'function');
   assert.equal(getVenueKey(undefined), undefined);
@@ -335,6 +337,7 @@ test('event metadata opens the exact map and a Tallinn calendar template for ove
     assert.equal(getVenueLabel(party, locale), 'IMO Lounge, Lootsi 6, Tallinn');
     assert.equal(new URL(getEventCalendarUrl(party, before, locale)!).searchParams.get('location'), 'IMO Lounge, Lootsi 6, Tallinn');
   }
+  assert.equal(getVenueLabel(party, 'uk'), 'IMO Lounge, Lootsi 6, Таллінн');
 
   const map = new URL(buildGoogleMapsUrl(party.venue)!);
   assert.equal(map.origin, 'https://www.google.com');
@@ -357,9 +360,32 @@ test('event metadata opens the exact map and a Tallinn calendar template for ove
   const rawLocalized = [{
     ...summerEvent,
     id: 'localized-1',
-    title: { ru: 'Заголовок', en: 'English Title', et: 'Eesti pealkiri' },
-    description: { ru: 'Описание', en: 'English Description', et: 'Eesti kirjeldus' },
+    title: { ru: 'Заголовок', en: 'English Title', et: 'Eesti pealkiri', uk: 'Український заголовок' },
+    description: { ru: 'Описание', en: 'English Description', et: 'Eesti kirjeldus', uk: 'Український опис' },
   }];
   assert.equal(normalizeEventRecords(rawLocalized, 'en')[0].title, 'English Title');
   assert.equal(normalizeEventRecords(rawLocalized, 'et')[0].description, 'Eesti kirjeldus');
+  assert.equal(normalizeEventRecords(rawLocalized, 'uk')[0].title, 'Український заголовок');
+});
+
+test('groupEventsByTopic groups by category, sorts by count then Russian label, and generates stable slugs', () => {
+  assert.deepEqual(groupEventsByTopic([]), []);
+
+  const grouped = groupEventsByTopic([
+    { ...summerEvent, slug: 'a', category: 'Культура и искусство' },
+    { ...summerEvent, slug: 'b', category: 'Бизнес, карьера и финансы' },
+    { ...summerEvent, slug: 'c', category: 'Культура и искусство' },
+    { ...summerEvent, slug: 'd', category: '   ' },
+    { ...summerEvent, slug: 'e', category: '!!!' },
+  ]);
+  assert.deepEqual(
+    grouped.map((g) => ({ topic: g.topic, count: g.events.length, slug: g.slug })),
+    [
+      { topic: 'Культура и искусство', count: 2, slug: 'topic-kultura-i-iskusstvo' },
+      { topic: '!!!', count: 1, slug: 'topic-1' },
+      { topic: 'Бизнес, карьера и финансы', count: 1, slug: 'topic-biznes-karera-i-finansy' },
+      { topic: 'Дискуссия', count: 1, slug: 'topic-diskussiya' },
+    ],
+  );
+  assert.deepEqual(grouped[0].events.map((e) => e.slug), ['a', 'c']);
 });

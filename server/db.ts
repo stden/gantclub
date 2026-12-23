@@ -38,7 +38,7 @@ export interface EventsCatalogPayload {
   articles?: ArticleRecord[];
 }
 
-export type SiteTextsMap = Record<string, { ru?: string; en?: string; et?: string }>;
+export type SiteTextsMap = Record<string, { ru?: string; en?: string; et?: string; uk?: string }>;
 
 export interface SiteCatalog {
   venues: EventVenue[];
@@ -155,8 +155,10 @@ CREATE TABLE IF NOT EXISTS site_texts (
   ru TEXT NOT NULL DEFAULT '',
   en TEXT NOT NULL DEFAULT '',
   et TEXT NOT NULL DEFAULT '',
+  uk TEXT NOT NULL DEFAULT '',
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+ALTER TABLE site_texts ADD COLUMN IF NOT EXISTS uk TEXT NOT NULL DEFAULT '';
 `;
 
 function readDatabaseUrlFromEnvFile(filePath: string): string | undefined {
@@ -241,13 +243,14 @@ interface SiteTextRow extends pg.QueryResultRow {
   ru: string;
   en: string;
   et: string;
+  uk: string;
 }
 
 export async function readSiteTexts(db: PgQueryable): Promise<SiteTextsMap> {
-  const res = await db.query<SiteTextRow>('SELECT key, ru, en, et FROM site_texts ORDER BY key ASC');
+  const res = await db.query<SiteTextRow>('SELECT key, ru, en, et, uk FROM site_texts ORDER BY key ASC');
   const map: SiteTextsMap = {};
   for (const row of res.rows) {
-    map[row.key] = { ru: row.ru, en: row.en, et: row.et };
+    map[row.key] = { ru: row.ru, en: row.en, et: row.et, uk: row.uk };
   }
   return map;
 }

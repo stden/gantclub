@@ -39,6 +39,11 @@
     day: 'numeric',
     month: 'long',
   });
+  const dateUk = new Intl.DateTimeFormat('uk-UA', {
+    timeZone: 'Europe/Tallinn',
+    day: 'numeric',
+    month: 'long',
+  });
 
   let t = $derived((key: Parameters<typeof resolveSiteText>[1]) => resolveSiteText(texts, key, locale));
   let featuredOffer = $derived(featured ? getTicketOffer(featured, now) : undefined);
@@ -51,6 +56,7 @@
     if (!featured) return '';
     if (locale === 'en') return `${dateEn.format(Date.parse(featured.startDate))} · ${featured.startDate.slice(11, 16)}`;
     if (locale === 'et') return `${dateEt.format(Date.parse(featured.startDate))} · ${featured.startDate.slice(11, 16)}`;
+    if (locale === 'uk') return `${dateUk.format(Date.parse(featured.startDate))} · ${featured.startDate.slice(11, 16)}`;
     const parts = getEventDateParts(featured);
     return `${parts.day} ${parts.month} · ${featured.startDate.slice(11, 16)}`;
   });

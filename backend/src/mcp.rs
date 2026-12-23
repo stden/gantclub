@@ -125,6 +125,7 @@ fn club_info_json() -> Value {
             "contacts": format!("{SITE_ORIGIN}/contacts/"),
             "en": format!("{SITE_ORIGIN}/en/"),
             "et": format!("{SITE_ORIGIN}/et/"),
+            "uk": format!("{SITE_ORIGIN}/uk/"),
             "sitemap": format!("{SITE_ORIGIN}/sitemap/"),
         },
         "feeds": {
@@ -139,8 +140,8 @@ fn club_info_json() -> Value {
             "email": CONTACT_EMAIL,
             "phone": CONTACT_PHONE,
         },
-        "languages": ["et", "ru", "en"],
-        "mission": "GANT Discussion Club — камерный дискуссионный и культурный клуб в Таллинне для глубоких и уважительных разговоров людей разных поколений, профессий и взглядов."
+        "languages": ["et", "ru", "en", "uk"],
+        "mission": "Дискуссионный клуб Gant в Таллинне — это живой форум идей, где встречаются разные поколения и мировоззрения. Здесь рождается диалог, происходит обмен знаниями и оттачивается искусство самовыражения."
     })
 }
 
@@ -1161,12 +1162,12 @@ pub fn build_mcp_server(store: ContentStore, mcp_admin_token: Option<&str>) -> A
         &admin_token,
         tool_def(
             "list_site_texts",
-            "List all editable GANT Club UI and page texts in RU, EN, and ET, with optional prefix and locale filters.",
+            "List all editable GANT Club UI and page texts in RU, EN, ET, and UK, with optional prefix and locale filters.",
             json!({
                 "type": "object",
                 "properties": {
                     "prefix": { "type": "string", "description": "Optional key prefix filter (e.g. 'hero.', 'home.', 'footer.')." },
-                    "locale": { "type": "string", "enum": ["ru", "en", "et"], "description": "Optional locale filter to return only a single value per key." }
+                    "locale": { "type": "string", "enum": ["ru", "en", "et", "uk"], "description": "Optional locale filter to return only a single value per key." }
                 },
                 "additionalProperties": false
             }),
@@ -1178,7 +1179,7 @@ pub fn build_mcp_server(store: ContentStore, mcp_admin_token: Option<&str>) -> A
                 let locale = match args.get("locale").and_then(Value::as_str) {
                     Some(raw) => match SiteLocale::parse(raw) {
                         Some(l) => Some(l),
-                        None => return Ok(ToolResult::error("Invalid locale: expected ru, en, or et")),
+                        None => return Ok(ToolResult::error("Invalid locale: expected ru, en, et, or uk")),
                     },
                     None => None,
                 };
@@ -1191,6 +1192,7 @@ pub fn build_mcp_server(store: ContentStore, mcp_admin_token: Option<&str>) -> A
                                 Some(SiteLocale::Ru) => json!({ "key": t.key, "value": t.ru, "overridden": t.overridden, "updatedAt": t.updated_at }),
                                 Some(SiteLocale::En) => json!({ "key": t.key, "value": t.en, "overridden": t.overridden, "updatedAt": t.updated_at }),
                                 Some(SiteLocale::Et) => json!({ "key": t.key, "value": t.et, "overridden": t.overridden, "updatedAt": t.updated_at }),
+                                Some(SiteLocale::Uk) => json!({ "key": t.key, "value": t.uk, "overridden": t.overridden, "updatedAt": t.updated_at }),
                                 None => json!(t),
                             })
                             .collect();
@@ -1211,7 +1213,7 @@ pub fn build_mcp_server(store: ContentStore, mcp_admin_token: Option<&str>) -> A
         &admin_token,
         tool_def(
             "get_site_text",
-            "Fetch a single editable site text entry in RU, EN, and ET by key.",
+            "Fetch a single editable site text entry in RU, EN, ET, and UK by key.",
             json!({
                 "type": "object",
                 "properties": {
@@ -1240,14 +1242,15 @@ pub fn build_mcp_server(store: ContentStore, mcp_admin_token: Option<&str>) -> A
         &admin_token,
         tool_def(
             "update_site_text",
-            "Create or update an editable site text entry in RU, EN, and/or ET and trigger a static rebuild (requires Bearer MCP_ADMIN_TOKEN).",
+            "Create or update an editable site text entry in RU, EN, ET, and/or UK and trigger a static rebuild (requires Bearer MCP_ADMIN_TOKEN).",
             json!({
                 "type": "object",
                 "properties": {
                     "key": { "type": "string" },
                     "ru": { "type": "string" },
                     "en": { "type": "string" },
-                    "et": { "type": "string" }
+                    "et": { "type": "string" },
+                    "uk": { "type": "string" }
                 },
                 "required": ["key"],
                 "additionalProperties": false
@@ -1260,7 +1263,8 @@ pub fn build_mcp_server(store: ContentStore, mcp_admin_token: Option<&str>) -> A
                 let ru = args.get("ru").and_then(Value::as_str);
                 let en = args.get("en").and_then(Value::as_str);
                 let et = args.get("et").and_then(Value::as_str);
-                match store.upsert_site_text(key, ru, en, et).await {
+                let uk = args.get("uk").and_then(Value::as_str);
+                match store.upsert_site_text(key, ru, en, et, uk).await {
                     Ok(text) => Ok(ToolResult::json(json!({ "text": text }))),
                     Err(e) => Ok(ToolResult::error(e.to_string())),
                 }
@@ -1301,12 +1305,12 @@ pub fn build_mcp_server(store: ContentStore, mcp_admin_token: Option<&str>) -> A
         (
             "gantclub://site/info",
             "GANT Club Overview",
-            "Club overview, mission, contacts, and ET/RU/EN pages.",
+            "Club overview, mission, contacts, and ET/RU/EN/UK pages.",
         ),
         (
             "gantclub://site/texts",
             "GANT Club Site Texts",
-            "All editable UI and page texts in RU, EN, and ET.",
+            "All editable UI and page texts in RU, EN, ET, and UK.",
         ),
         (
             "gantclub://events/schedule",

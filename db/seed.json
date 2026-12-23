@@ -58,12 +58,14 @@
       "title": {
         "ru": "Путешествия, о которых хочется рассказывать",
         "en": "Travel Stories Worth Telling",
-        "et": "Reisid, millest tahaks rääkida"
+        "et": "Reisid, millest tahaks rääkida",
+        "uk": "Подорожі, про які хочеться розповідати"
       },
       "description": {
         "ru": "Путешественница Ольга рассказала, как собирает маршруты авторских туров, а её попутчики поделились историями из поездок. Вместе обсудили, что остаётся в памяти после возвращения домой.",
         "en": "An evening of candid travel stories, unexpected turns, and the places that changed how we see the world.",
-        "et": "Õhtu ausatest reisilugudest, ootamatutest pööretest ja paikadest, mis muutsid meie maailmapilti."
+        "et": "Õhtu ausatest reisilugudest, ootamatutest pööretest ja paikadest, mis muutsid meie maailmapilti.",
+        "uk": "Мандрівниця Ольга розповіла, як складає маршрути авторських турів, а її супутники поділилися історіями з поїздок. Разом обговорили, що робить подорож по-справжньому незабутньою."
       },
       "endDate": "2026-11-23T20:00:00+02:00",
       "venue": {
@@ -97,12 +99,14 @@
       "title": {
         "ru": "ИИ и ваша карьера",
         "en": "AI and Your Career",
-        "et": "Tehisintellekt ja sinu karjäär"
+        "et": "Tehisintellekt ja sinu karjäär",
+        "uk": "ШІ та ваша кар’єра"
       },
       "description": {
         "ru": "Обсудили, как ИИ меняет рабочие задачи и какие навыки пригодятся в профессии. Участники поделились своими примерами и разобрали применение ИИ в работе с идеями и документами.",
-        "en": "How artificial intelligence is reshaping professions, which skills matter most, and how to stay relevant in Tallinn.",
-        "et": "Kuidas tehisintellekt muudab ameteid, millised oskused loevad enim ja kuidas tööturul püsida."
+        "en": "We discussed how AI is changing everyday work tasks and which skills matter most in modern careers. Participants shared real examples and practical ways to use AI tools.",
+        "et": "Arutasime, kuidas tehisintellekt muudab tööülesandeid ja millised oskused muutuvad erialas olulisemaks. Osalejad jagasid oma näiteid ja praktilist kogemust.",
+        "uk": "Обговорили, як ШІ змінює робочі завдання та які навички знадобляться у професії. Учасники поділилися власними прикладами та розібрали практичне застосування штучного інтелекту."
       },
       "endDate": "2026-11-25T20:30:00+02:00",
       "venue": {
@@ -124,12 +128,14 @@
       "title": {
         "ru": "Как распознать финансовых мошенников",
         "en": "How to Spot Financial Scammers",
-        "et": "Kuidas tunda ära finantspetturid"
+        "et": "Kuidas tunda ära finantspetturid",
+        "uk": "Як розпізнати фінансових шахраїв"
       },
       "description": {
         "ru": "Открытый разговор о том, как распознать обман, защитить свои деньги и куда обращаться за помощью. На встрече разбирали реальные ситуации, от телефонных звонков до поддельных инвестиционных платформ.",
         "en": "Real-life examples of modern financial scams, psychological triggers, and practical ways to protect your savings.",
-        "et": "Päriselulised näited kaasaegsetest petuskeemidest ja praktilised nipid oma raha kaitsmiseks."
+        "et": "Päriselulised näited kaasaegsetest petuskeemidest ja praktilised nipid oma raha kaitsmiseks.",
+        "uk": "Відкрита розмова про те, як розпізнати обман, захистити свої гроші та куди звертатися по допомогу. На зустрічі розбирали реальні ситуації та схеми шахрайства."
       },
       "endDate": "2026-12-03T20:00:00+02:00",
       "venue": {
@@ -161,12 +167,14 @@
       "title": {
         "ru": "Релокация. Новая страна, новая жизнь?",
         "en": "Relocation: New Country, New Life?",
-        "et": "Relokatsioon: uus riik, uus elu?"
+        "et": "Relokatsioon: uus riik, uus elu?",
+        "uk": "Релокація. Нова країна, нове життя?"
       },
       "description": {
         "ru": "Поговорим с Катрин Шейн о переезде, поиске своего круга и о том, когда новая страна становится домом. Обсудим, как справляться с ожиданиями от переезда и сохранять связь с близкими.",
         "en": "An honest conversation about moving abroad, building a new home, adapting to change, and finding your circle.",
-        "et": "Aus vestlus uude riiki kolimisest, kohanemisest, identiteedist ja oma kogukonna leidmisest."
+        "et": "Aus vestlus uude riiki kolimisest, kohanemisest, identiteedist ja oma kogukonna leidmisest.",
+        "uk": "Поговоримо з Катрін Шейн про переїзд, пошук свого кола та про те, коли нова країна стає домом. Обговоримо, як справлятися з очікуваннями та зберігати зв’язок із близькими."
       },
       "endDate": "2026-12-10T20:00:00+02:00",
       "speakers": [
@@ -196,12 +204,14 @@
       "title": {
         "ru": "Духи вне правил",
         "en": "Perfume Beyond Rules",
-        "et": "Parfüümid väljaspool reegleid"
+        "et": "Parfüümid väljaspool reegleid",
+        "uk": "Парфуми поза правилами"
       },
       "description": {
         "ru": "Попробуем ароматы независимых брендов и обсудим с парфюмером Александрой Линд, почему они вызывают разные эмоции. Она представит подборку с выставки нишевой парфюмерии Polaris Olfactive в Стокгольме.",
         "en": "An evening dedicated to niche perfumery, scent memory, and how fragrances express mood and character.",
-        "et": "Õhtu nišiparfümeeriast, lõhnamälust ja sellest, kuidas lõhnad väljendavad iseloomu."
+        "et": "Õhtu nišiparfümeeriast, lõhnamälust ja sellest, kuidas lõhnad väljendavad iseloomu.",
+        "uk": "Спробуємо аромати незалежних брендів і обговоримо з парфумеркою Олександрою Лінд, чому вони викликають різні емоції та як розкриваються на шкірі."
       },
       "endDate": "2026-12-16T21:00:00+02:00",
       "venue": {
@@ -236,12 +246,14 @@
       "title": {
         "ru": "Короли и игрушки",
         "en": "Street Art: Kings and Toys",
-        "et": "Tänavakunst: kuningad ja mänguasjad"
+        "et": "Tänavakunst: kuningad ja mänguasjad",
+        "uk": "Королі та іграшки"
       },
       "description": {
         "ru": "Андрей Кедрин расскажет, как устроена культура граффити и где проходит граница между уличным искусством и вандализмом. После лекции можно обсудить, как эта субкультура проявляется в Таллинне.",
         "en": "A talk about street art culture, hidden codes of the city, and the line between vandalism and gallery art.",
-        "et": "Vestlus tänavakunstikultuurist, linna peidetud koodidest ja piirist vandalismi ning kunsti vahel."
+        "et": "Vestlus tänavakunstikultuurist, linna peidetud koodidest ja piirist vandalismi ning kunsti vahel.",
+        "uk": "Андрій Кедрін розповість, як влаштована культура графіті та де проходить межа між вуличним мистецтвом і вандалізмом. Після лекції — відкрита розмова з учасниками."
       },
       "endDate": "2026-12-17T21:30:00+02:00",
       "venue": {
@@ -277,12 +289,14 @@
       "title": {
         "ru": "Искусственный интеллект: как стать нужным на рынке труда?",
         "en": "AI: How to Stay Needed on the Job Market?",
-        "et": "Tehisintellekt: kuidas jääda tööturul vajalikuks?"
+        "et": "Tehisintellekt: kuidas jääda tööturul vajalikuks?",
+        "uk": "Штучний інтелект: як стати потрібним на ринку праці?"
       },
       "description": {
         "ru": "На встрече с Денисом Степулёнком обсудим, как ChatGPT, Claude, Grok и Google Gemini меняют работу и какие навыки стоит развивать. Денис работает в IT с 1999 года, в том числе в Bolt Eesti, Oracle и Kuehne+Nagel.",
         "en": "A practical discussion on adapting your career, learning new tools, and building irreplaceable human value.",
-        "et": "Praktiline arutelu kohanemisest, uutest oskustest ja inimlikust väärtusest tööturul."
+        "et": "Praktiline arutelu kohanemisest, uutest oskustest ja inimlikust väärtusest tööturul.",
+        "uk": "На зустрічі з Денисом Степульонком обговоримо, як ChatGPT, Claude, Grok та Google Gemini змінюють роботу і які навички варто розвивати вже зараз."
       },
       "endDate": "2026-12-18T20:30:00+02:00",
       "paragraphs": [
@@ -369,12 +383,14 @@
       "title": {
         "ru": "На ушедшие поезда билеты не продаются?!",
         "en": "Are Tickets Sold for Missed Trains?!",
-        "et": "Kas lahkunud rongidele müüakse veel pileteid?!"
+        "et": "Kas lahkunud rongidele müüakse veel pileteid?!",
+        "uk": "На поїзди, що пішли, квитки не продаються?!"
       },
       "description": {
         "ru": "Разговор со Станиславом Крузом об упущенных шансах, страхе перемен и решениях, на которые трудно отважиться. Обсудим, как замечать возможности и чему учат сожаления о прошлом.",
         "en": "A thoughtful evening about second chances, missed opportunities, regret, and starting over at any age.",
-        "et": "Mõtlik õhtu uutest võimalustest, kaotatud šanssidest ja uuesti alustamisest igas vanuses."
+        "et": "Mõtlik õhtu uutest võimalustest, kaotatud šanssidest ja uuesti alustamisest igas vanuses.",
+        "uk": "Розмова зі Станіславом Крузом про втрачені шанси, страх змін та рішення, на які важко наважитися. Обговоримо, як помічати нові можливості."
       },
       "endDate": "2026-12-21T20:00:00+02:00",
       "venue": {
@@ -413,12 +429,14 @@
       "title": {
         "ru": "CHRISTMAS PARTY",
         "en": "CHRISTMAS PARTY",
-        "et": "CHRISTMAS PARTY"
+        "et": "CHRISTMAS PARTY",
+        "uk": "CHRISTMAS PARTY"
       },
       "description": {
         "ru": "Праздничная Christmas Party от GANT Discussion Club в IMO Lounge: дискотека с DJ, караоке, «Наш компакт-диск», конкурсы, розыгрыши подарков от партнёров каждые 30 минут, маскарадная атмосфера и скидка 20% на меню бара.",
         "en": "Festive winter evening with GANT Discussion Club in Tallinn: music, dancing, conversation, and holiday atmosphere at IMO Lounge.",
-        "et": "Pidulik talveõhtu GANT Discussion Clubiga Tallinnas: muusika, tants, vestlused ja pühademeeleolu IMO Lounge’is."
+        "et": "Pidulik talveõhtu GANT Discussion Clubiga Tallinnas: muusika, tants, vestlused ja pühademeeleolu IMO Lounge’is.",
+        "uk": "Святкова Christmas Party від GANT Discussion Club в IMO Lounge: дискотека з DJ, караоке, «Наш компакт-диск», конкурси, розіграші подарунків від партнерів щопівгодини, маскарадна атмосфера та знижка 20% на меню бару."
       },
       "endDate": "2026-12-24T02:00:00+02:00",
       "paragraphs": [
@@ -509,12 +527,14 @@
       "title": {
         "ru": "Рынок любви. Мужчины выходят из игры?",
         "en": "The Love Market: Are Men Opting Out?",
-        "et": "Armastuse turg. Kas mehed lahkuvad mängust?"
+        "et": "Armastuse turg. Kas mehed lahkuvad mängust?",
+        "uk": "Ринок кохання. Чоловіки виходять з гри?"
       },
       "description": {
         "ru": "Живой разговор со Станиславом Крузом о том, почему современные отношения всё больше напоминают рынок, как соцсети и бесконечный выбор влияют на близость и можно ли строить отношения без конкуренции и запасных вариантов.",
         "en": "A candid club discussion on modern relationships, dating apps, shifting expectations, and why trust feels harder to build.",
-        "et": "Aus klubivestlus tänapäeva suhetest, tutvumisrakendustest ja ootuste muutumisest."
+        "et": "Aus klubivestlus tänapäeva suhetest, tutvumisrakendustest ja ootuste muutumisest.",
+        "uk": "Жива розмова зі Станіславом Крузом про те, чому сучасні стосунки дедалі більше нагадують ринок, як соцмережі й нескінченний вибір впливають на близькість і чи можна будувати стосунки без конкуренції."
       },
       "paragraphs": [
         "Кажется, мы незаметно перешли в эпоху, когда отношения всё больше напоминают рынок: каждый выбирает, сравнивает, оценивает и ищет лучший вариант. Но всё меньше людей готовы остановиться и по-настоящему строить отношения.",

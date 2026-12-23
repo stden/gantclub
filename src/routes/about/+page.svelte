@@ -92,7 +92,7 @@
   <div class="page-intro">
     <Breadcrumbs items={breadcrumbs} />
     <h1>О клубе GANT</h1>
-    <p>Дискуссионный клуб в Таллинне, где встречаются люди разных поколений, профессий и взглядов. Пространство для честного, глубокого и уважительного разговора за общим столом.</p>
+    <p>Дискуссионный клуб Gant в Таллинне — это живой форум идей, где встречаются разные поколения и мировоззрения. Здесь рождается диалог, происходит обмен знаниями и оттачивается искусство самовыражения.</p>
   </div>
 
   <section class="detail-block" aria-labelledby="mission-title">
@@ -110,7 +110,7 @@
       <div><dt>Город</dt><dd>Таллинн, Эстония (районы Kristiine, Kitseküla, Kalamaja, Rotermanni, Vanalinn)</dd></div>
       <div><dt>Основатель</dt><dd>{clubFounder.name} — {clubFounder.role}</dd></div>
       <div><dt>{clubTechDirector.responsibility}</dt><dd>{clubTechDirector.name} — {clubTechDirector.role}</dd></div>
-      <div><dt>Язык встреч</dt><dd>Русский (обзор клуба: <a class="text-link" href={sitePages.en} lang="en">English</a> · <a class="text-link" href={sitePages.et} lang="et">Eesti</a>)</dd></div>
+      <div><dt>Язык встреч</dt><dd>Русский (обзор клуба: <a class="text-link" href={sitePages.en} lang="en">English</a> · <a class="text-link" href={sitePages.et} lang="et">Eesti</a> · <a class="text-link" href={sitePages.uk} lang="uk">Українська</a>)</dd></div>
       <div><dt>Билеты и запись</dt><dd>Обычно 10–25 € через Fienta или по записи в Telegram @GantClub</dd></div>
     </dl>
   </section>

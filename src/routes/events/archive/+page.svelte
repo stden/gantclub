@@ -1,9 +1,10 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
   import { ArrowRight, ArrowUpRight } from '@lucide/svelte';
   import Breadcrumbs from '../../../lib/components/Breadcrumbs.svelte';
   import EventCard from '../../../lib/components/EventCard.svelte';
   import PageMeta from '../../../lib/components/PageMeta.svelte';
-  import { getSchedule, telegramUrl, type ClubEvent } from '../../../lib/events';
+  import { getSchedule, groupEventsByTopic, telegramUrl, type ClubEvent } from '../../../lib/events';
   import { breadcrumbsSchema, sitePages } from '../../../lib/site';
   import { getSiteClock } from '../../../lib/site-clock';
 
@@ -14,7 +15,16 @@
     { name: 'Архив встреч', path: sitePages.archive },
   ];
   const now = getSiteClock();
+  let canFilter = $state(false);
+  let selectedTopic = $state('');
   let schedule = $derived(getSchedule(now(), data.events));
+  let topicGroups = $derived(groupEventsByTopic(schedule.past));
+  let activeTopic = $derived(topicGroups.some((g) => g.slug === selectedTopic) ? selectedTopic : '');
+  let visibleGroups = $derived(activeTopic
+    ? topicGroups.filter((g) => g.slug === activeTopic)
+    : topicGroups);
+
+  onMount(() => { canFilter = true; });
 </script>
 
 <PageMeta title="Архив встреч и лекций в Таллинне — GANT Club"
@@ -25,19 +35,51 @@
   <div class="page-intro">
     <Breadcrumbs items={breadcrumbs} />
     <h1>Архив встреч</h1>
-    <p>О чём говорили на прошлых встречах GANT Club.</p>
+    <p>О чём говорили на прошлых встречах GANT Club — события сгруппированы по темам.</p>
     <div class="page-links">
       <a class="text-link" href={sitePages.events}>Ближайшие встречи <ArrowRight size={17} aria-hidden="true" /></a>
       <a class="text-link" href={telegramUrl} target="_blank" rel="noopener noreferrer">Анонсы в Telegram <ArrowUpRight size={17} aria-hidden="true" /></a>
     </div>
   </div>
   <section aria-labelledby="archive-list-title">
-    <h2 class="sr-only" id="archive-list-title">Прошедшие встречи</h2>
-    <ul class="event-list compact-list">
-      {#each schedule.past as event (event.slug)}
-        <li><EventCard {event} now={now()} variant="compact" /></li>
-      {/each}
-    </ul>
+    <h2 class="sr-only" id="archive-list-title">Прошедшие встречи по темам</h2>
+    {#if topicGroups.length > 1}
+      <div class="topic-nav" role="group" aria-label="Фильтр по темам">
+        <button
+          type="button"
+          class={['topic-pill', { 'is-active': !activeTopic }]}
+          aria-pressed={!activeTopic}
+          disabled={!canFilter}
+          onclick={() => { selectedTopic = ''; }}
+        >
+          Все темы <span class="topic-count">{schedule.past.length}</span>
+        </button>
+        {#each topicGroups as group (group.slug)}
+          <button
+            type="button"
+            class={['topic-pill', { 'is-active': activeTopic === group.slug }]}
+            aria-pressed={activeTopic === group.slug}
+            disabled={!canFilter}
+            onclick={() => { selectedTopic = group.slug; }}
+          >
+            {group.topic} <span class="topic-count">{group.events.length}</span>
+          </button>
+        {/each}
+      </div>
+    {/if}
+    {#each visibleGroups as group (group.slug)}
+      <section class="archive-topic-group" id={group.slug} aria-labelledby={`${group.slug}-title`}>
+        <div class="archive-topic-header">
+          <h3 id={`${group.slug}-title`}>{group.topic}</h3>
+          <span class="topic-count">{group.events.length}</span>
+        </div>
+        <ul class="event-list compact-list">
+          {#each group.events as event (event.slug)}
+            <li><EventCard {event} now={now()} variant="compact" /></li>
+          {/each}
+        </ul>
+      </section>
+    {/each}
     <aside class="telegram-callout" aria-label="Анонсы клуба в Telegram">
       <div>
         <p class="eyebrow">Анонсы в Telegram</p>

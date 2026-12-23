@@ -12,6 +12,7 @@ export const sitePages = {
   contacts: '/contacts/',
   en: '/en/',
   et: '/et/',
+  uk: '/uk/',
   sitemap: '/sitemap/',
 } as const;
 
@@ -30,6 +31,7 @@ export const homeAlternates = [
   { hreflang: 'ru', path: sitePages.home },
   { hreflang: 'en', path: sitePages.en },
   { hreflang: 'et', path: sitePages.et },
+  { hreflang: 'uk', path: sitePages.uk },
   { hreflang: 'x-default', path: sitePages.home },
 ] as const;
 
@@ -45,12 +47,14 @@ export const languageSwitcher = [
   { code: 'et', label: 'ET', name: 'Eesti', href: sitePages.et },
   { code: 'ru', label: 'RU', name: 'Русский', href: sitePages.home },
   { code: 'en', label: 'EN', name: 'English', href: sitePages.en },
+  { code: 'uk', label: 'UK', name: 'Українська', href: sitePages.uk },
 ] as const;
 
 export const accountLabelByLocale: Record<Locale, string> = {
   et: 'Konto',
   ru: 'Кабинет',
   en: 'Account',
+  uk: 'Кабінет',
 };
 
 const navigationLabelsByLocale: Record<Locale, readonly { href: string; label: string }[]> = {
@@ -69,11 +73,19 @@ const navigationLabelsByLocale: Record<Locale, readonly { href: string; label: s
     { href: sitePages.about, label: 'About' },
     { href: sitePages.contacts, label: 'Contacts' },
   ],
+  uk: [
+    { href: sitePages.events, label: 'Афіша' },
+    { href: sitePages.archive, label: 'Архів' },
+    { href: sitePages.news, label: 'Новини' },
+    { href: sitePages.about, label: 'Про клуб' },
+    { href: sitePages.contacts, label: 'Контакти' },
+  ],
 };
 
 export function resolveLocaleFromPath(pathname: string): Locale {
   if (pathname === '/et' || pathname.startsWith('/et/')) return 'et';
   if (pathname === '/en' || pathname.startsWith('/en/')) return 'en';
+  if (pathname === '/uk' || pathname.startsWith('/uk/')) return 'uk';
   return 'ru';
 }
 
@@ -257,6 +269,25 @@ export const etClubFaq = [
   },
 ] as const;
 
+export const ukClubFaq = [
+  {
+    question: 'Що таке GANT Discussion Club у Таллінні?',
+    answer: 'Дискусійний клуб Gant у Таллінні — це живий форум ідей, де зустрічаються різні покоління та світогляди. Тут народжується діалог, відбувається обмін знаннями та відточується мистецтво самовираження.',
+  },
+  {
+    question: 'Якою мовою проходять зустрічі?',
+    answer: 'Обговорення та дискусійні вечори здебільшого проходять російською мовою. Точна мова та локація вказані на сторінці кожної події.',
+  },
+  {
+    question: 'Чи можна прийти на зустріч самому або просто послухати?',
+    answer: 'Так, більшість гостей приходить поодинці. Модератор знайомить учасників на початку вечора, а участь в обговоренні завжди добровільна.',
+  },
+  {
+    question: 'Де відбуваються зустрічі та як зареєструватися?',
+    answer: 'Події проходять у затишних галереях, студіях і кафе Таллінна (Kristiine, Kitseküla, Kalamaja, Rotermanni, Vanalinn). Квитки зазвичай коштують 10–25 € через Fienta або за записом у Telegram @GantClub.',
+  },
+] as const;
+
 export interface SocialImage {
   url: string;
   alt: string;
@@ -286,7 +317,7 @@ export const organizationSchema = {
   name: siteName,
   alternateName: 'GANT Discussion Club',
   description:
-    'GANT Discussion Club — русскоязычный дискуссионный и культурный клуб в Таллинне (Эстония). Камерные встречи о культуре, отношениях, технологиях и личном опыте.',
+    'Дискуссионный клуб Gant в Таллинне — это живой форум идей, где встречаются разные поколения и мировоззрения. Здесь рождается диалог, происходит обмен знаниями и оттачивается искусство самовыражения.',
   url: homeUrl,
   logo: absoluteUrl('/images/logo-512.png'),
   email: contactEmail,
@@ -311,7 +342,7 @@ export const organizationSchema = {
     jobTitle: clubTechDirector.role,
   },
   areaServed: { '@type': 'City', name: 'Tallinn' },
-  knowsLanguage: ['ru', 'en', 'et'],
+  knowsLanguage: ['ru', 'en', 'et', 'uk'],
   knowsAbout: ['Дискуссии', 'Культура', 'Искусственный интеллект', 'Релокация', 'Финансовая безопасность', 'Отношения'],
   sameAs: [telegramUrl],
 };

@@ -9,11 +9,15 @@ import { render } from 'svelte/server';
 import type { ClubEvent } from '../../src/lib/events.ts';
 
 const MOCK_APP_STATE_URL = 'mock://sveltekit/app-state';
+const MOCK_SITE_CLOCK_URL = 'mock://gantclub/site-clock';
 
 const hooks = registerHooks({
   resolve(specifier, context, next) {
     if (specifier === '$app/state') {
       return { url: MOCK_APP_STATE_URL, shortCircuit: true };
+    }
+    if (specifier.endsWith('/site-clock') || specifier.endsWith('/site-clock.ts')) {
+      return { url: MOCK_SITE_CLOCK_URL, shortCircuit: true };
     }
     if (
       (specifier.startsWith('./') || specifier.startsWith('../')) &&
@@ -39,6 +43,13 @@ const hooks = registerHooks({
         shortCircuit: true,
       };
     }
+    if (url === MOCK_SITE_CLOCK_URL) {
+      return {
+        format: 'module',
+        source: `export const getSiteClock = () => () => new Date('2027-01-10T10:00:00+02:00');`,
+        shortCircuit: true,
+      };
+    }
     if (url.startsWith('file://') && url.endsWith('.css')) {
       return { format: 'module', source: '', shortCircuit: true };
     }
@@ -61,6 +72,7 @@ const [
   { default: SiteHeader },
   { default: AboutPage },
   { default: ClubHero },
+  { default: ArchivePage },
 ] = await Promise.all([
   import(MOCK_APP_STATE_URL) as Promise<{ page: { url: URL } }>,
   import('../../src/lib/components/Wordmark.svelte'),
@@ -71,6 +83,7 @@ const [
   import('../../src/lib/components/SiteHeader.svelte'),
   import('../../src/routes/about/+page.svelte'),
   import('../../src/lib/components/ClubHero.svelte'),
+  import('../../src/routes/events/archive/+page.svelte'),
 ]).finally(() => hooks.deregister());
 
 const sampleEvent: ClubEvent = {
@@ -220,6 +233,12 @@ test('SiteHeader adapts active language, navigation, and account label for RU, E
   assert.ok(et.includes('Uudised'));
   assert.ok(et.includes('<span>Konto</span>'));
 
+  page.url = new URL('https://gantclub.ee/uk/');
+  const uk = render(SiteHeader, { props: {} }).body;
+  assert.ok(uk.includes('href="/uk/" hreflang="uk" lang="uk" class="is-active" aria-current="true"'));
+  assert.ok(uk.includes('Новини'));
+  assert.ok(uk.includes('<span>Кабінет</span>'));
+
   page.url = new URL('https://gantclub.ee/');
 });
 
@@ -299,6 +318,7 @@ test('ClubHero renders localized new slogan and dynamic EventMetaLink ticket stu
     { locale: 'ru' as const, line1: 'GANT — место,', accent: 'где встречаются идеи и люди!', btn: 'Купить билет за' },
     { locale: 'en' as const, line1: 'GANT — a place', accent: 'where ideas and people meet!', btn: 'Buy ticket for' },
     { locale: 'et' as const, line1: 'GANT — koht,', accent: 'kus kohtuvad ideed ja inimesed!', btn: 'Osta pilet:' },
+    { locale: 'uk' as const, line1: 'GANT — місце,', accent: 'де зустрічаються ідеї та люди!', btn: 'Купити квиток за' },
   ];
   for (const item of cases) {
     const { body } = render(ClubHero, { props: { locale: item.locale, featured: sampleEvent, now } });
@@ -310,4 +330,17 @@ test('ClubHero renders localized new slogan and dynamic EventMetaLink ticket stu
     assert.ok(body.includes('data-event-meta="map"'));
     assert.ok(body.includes('hero-tallinn-evening.webp'));
   }
+});
+
+test('ArchivePage groups past events by topic with filter pills and counts', () => {
+  const pastEvents: ClubEvent[] = [
+    { ...sampleEvent, slug: 'p1', category: 'Культура и искусство', status: 'completed', startDate: '2025-05-01T18:00:00+03:00', endDate: '2025-05-01T20:00:00+03:00' },
+    { ...sampleEvent, slug: 'p2', category: 'Психология и саморазвитие', status: 'completed', startDate: '2025-06-01T18:00:00+03:00', endDate: '2025-06-01T20:00:00+03:00' },
+    { ...sampleEvent, slug: 'p3', category: 'Культура и искусство', status: 'completed', startDate: '2025-07-01T18:00:00+03:00', endDate: '2025-07-01T20:00:00+03:00' },
+  ];
+  const { body } = render(ArchivePage, { props: { data: { events: pastEvents } } });
+  assert.ok(body.includes('Фильтр по темам'));
+  assert.ok(body.includes('Все темы <span class="topic-count">3</span>'));
+  assert.ok(body.includes('id="topic-kultura-i-iskusstvo-title">Культура и искусство</h3>'));
+  assert.ok(body.includes('id="topic-psihologiya-i-samorazvitie-title">Психология и саморазвитие</h3>'));
 });
