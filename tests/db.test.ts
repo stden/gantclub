@@ -5,6 +5,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import {
   clearSiteCatalogCache,
+  initDatabase,
   loadSiteCatalog,
   openDatabase,
   readArticlesCatalog,
@@ -16,6 +17,29 @@ import {
   writeEventsCatalog,
 } from '../server/db.ts';
 import { openTestDb, resolveTestDatabaseUrl, SEED_PATH } from './pg-test-helper.ts';
+
+test('upgrading the original IMO address preserves event content and other venues', async (t) => {
+  const { db, cleanup } = await openTestDb({ seed: true });
+  t.after(cleanup);
+  const current = await readEventsCatalog(db);
+  const preset = current.venues.find((v) => v.name === 'IMO Lounge')!;
+  const party = current.events.find((e) => e.slug === 'christmas-party')!;
+  assert.equal(preset.streetAddress, 'Lootsi 8');
+  assert.deepEqual(party.venue, preset);
+  const original = { ...preset, streetAddress: 'Lootsi 6', lat: 59.441518, lon: 24.766367 };
+  const neighbor = { ...original, name: 'Another venue' };
+  const notes = ['Custom event description'];
+  await db.withTransaction((tx) => writeEventsCatalog(tx, {
+    venues: [original, neighbor],
+    events: [{ ...party, paragraphs: notes, venue: original }, { ...current.events[0], venue: neighbor }],
+  }));
+  await initDatabase(db);
+  await initDatabase(db);
+  const updated = await readEventsCatalog(db);
+  assert.deepEqual(updated.venues, [preset, neighbor]);
+  assert.deepEqual(updated.events[0], { ...party, paragraphs: notes });
+  assert.deepEqual(updated.events[1].venue, neighbor);
+});
 
 test('resolveDatabaseUrl prefers env, then .env.admin, then .env.members, and throws when missing', async () => {
   const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'gant-db-env-'));

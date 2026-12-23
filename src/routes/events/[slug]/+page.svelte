@@ -3,6 +3,7 @@
   import Breadcrumbs from '../../../lib/components/Breadcrumbs.svelte';
   import EventCard from '../../../lib/components/EventCard.svelte';
   import EventMetaLink from '../../../lib/components/EventMetaLink.svelte';
+  import ImoLoungeGuide from '../../../lib/components/ImoLoungeGuide.svelte';
   import PageMeta from '../../../lib/components/PageMeta.svelte';
   import { buildEventIcsDataUri, getEventCalendarUrl } from '../../../lib/calendar';
   import { buildGoogleMapsUrl, eventPath, formatEventDate, formatEventTime, formatTicketPrice, getEventStatus, getSchedule, getTicketOffer, getVenueKey, getVenueLabel, telegramUrl, type ClubEvent } from '../../../lib/events';
@@ -19,6 +20,7 @@
   let archived = $derived(schedule.past.some(({ slug }) => slug === event.slug));
   let related = $derived(schedule.upcoming.filter(({ slug }) => slug !== event.slug).slice(0, 3));
   let venueKey = $derived(getVenueKey(event.venue));
+  let hasImoGuide = $derived(venueKey === 'lootsi-8' && event.venue?.name === 'IMO Lounge');
   let hasVenueCoords = $derived(event.venue?.lat !== undefined && event.venue?.lon !== undefined);
   let clubMapHref = $derived(venueKey && hasVenueCoords ? `/#venue-${encodeURIComponent(venueKey)}` : '/#venues');
   let icsHref = $derived(buildEventIcsDataUri(event));
@@ -41,6 +43,9 @@
     <p class="event-kicker"><span>{event.category}</span><span class="event-status" data-status={status}>{statusLabels[status]}</span></p>
     <h1>{event.title}</h1>
     <p>{event.description}</p>
+    {#if hasImoGuide}
+      <a class="text-link" href="#venue-guide"><MapPin size={16} aria-hidden="true" /> Как добраться до IMO Lounge</a>
+    {/if}
   </div>
 
   <div class="event-detail">
@@ -129,7 +134,7 @@
                   <MapPin size={15} aria-hidden="true" /> Показать на карте клуба
                 </a>
                 {#if mapQueryUrl}
-                  <a class="text-link" href={mapQueryUrl} target="_blank" rel="noopener noreferrer">
+                  <a class="text-link" href={buildGoogleMapsUrl(event.venue, 'directions')} target="_blank" rel="noopener noreferrer">
                     Маршрут в Google Maps <ArrowUpRight size={15} aria-hidden="true" />
                   </a>
                 {/if}
@@ -195,6 +200,9 @@
         </div>
       {/if}
     </section>
+    {#if hasImoGuide}
+      <ImoLoungeGuide />
+    {/if}
   </div>
   {#if related.length}
     <section class="related-events" aria-labelledby="related-title">

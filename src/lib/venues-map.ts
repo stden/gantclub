@@ -92,6 +92,8 @@ export function parseRequestedVenueKey(
   }
   const requested = fromQuery || fromHash;
   if (requested && venues.some((v) => v.key === requested)) return requested;
+  // Keep previously shared links to IMO Lounge working after the address correction.
+  if (requested === 'lootsi-6') return venues.find((v) => v.key === 'lootsi-8' && v.title === 'IMO Lounge')?.key;
   return undefined;
 }
 

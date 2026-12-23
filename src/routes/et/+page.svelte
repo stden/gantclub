@@ -4,6 +4,7 @@
   import ClubHero from '../../lib/components/ClubHero.svelte';
   import PageMeta from '../../lib/components/PageMeta.svelte';
   import EventMetaLink from '../../lib/components/EventMetaLink.svelte';
+  import ImoLoungeGuide from '../../lib/components/ImoLoungeGuide.svelte';
   import { getEventCalendarUrl } from '../../lib/calendar';
   import { clubPlan } from '../../lib/membership';
   import {
@@ -156,6 +157,9 @@
                   Google Maps <ArrowUpRight size={15} aria-hidden="true" />
                 </a>
               </div>
+              {#if venue.key === 'lootsi-8' && venue.title === 'IMO Lounge'}
+                <ImoLoungeGuide compact locale="et" />
+              {/if}
             </dd>
           </div>
         {/each}

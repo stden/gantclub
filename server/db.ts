@@ -157,6 +157,19 @@ CREATE TABLE IF NOT EXISTS site_texts (
   et TEXT NOT NULL DEFAULT '',
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- Existing catalogs are never reseeded. Correct only the original IMO address
+-- in the venue preset and the embedded copy used by the Christmas Party.
+UPDATE venues
+SET street_address = 'Lootsi 8', lat = 59.4415803, lon = 24.7658379
+WHERE name = 'IMO Lounge' AND street_address = 'Lootsi 6';
+
+UPDATE events
+SET payload = jsonb_set(payload, '{venue}', (payload->'venue') ||
+    '{"streetAddress":"Lootsi 8","lat":59.4415803,"lon":24.7658379}'::jsonb),
+    updated_at = now()
+WHERE slug = 'christmas-party'
+  AND payload->'venue' @> '{"name":"IMO Lounge","streetAddress":"Lootsi 6"}'::jsonb;
 `;
 
 function readDatabaseUrlFromEnvFile(filePath: string): string | undefined {

@@ -280,10 +280,12 @@ export function getVenueLabel(event: ClubEvent, locale: Locale = 'ru') {
   return [event.venue?.name, event.venue?.streetAddress, city].filter(Boolean).join(', ');
 }
 
-export function buildGoogleMapsUrl(venue?: EventVenue): string | undefined {
+export function buildGoogleMapsUrl(venue?: EventVenue, action: 'search' | 'directions' = 'search'): string | undefined {
   if (!venue?.streetAddress?.trim()) return undefined;
-  const query = [venue.name, venue.streetAddress, 'Tallinn', 'Estonia'].filter(Boolean).join(', ');
-  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+  const query = encodeURIComponent([venue.name, venue.streetAddress, 'Tallinn', 'Estonia'].filter(Boolean).join(', '));
+  return action === 'directions'
+    ? `https://www.google.com/maps/dir/?api=1&destination=${query}`
+    : `https://www.google.com/maps/search/?api=1&query=${query}`;
 }
 
 export function getVenueKey(venue?: EventVenue): string | undefined {
@@ -301,7 +303,6 @@ export function buildClubVenues(records: readonly ClubEvent[], now: Date): ClubV
     let entry = byKey.get(key);
     if (!entry) {
       const title = v.name ? `${v.name}` : v.streetAddress;
-      const query = encodeURIComponent(`${v.name ? `${v.name}, ` : ''}${v.streetAddress}, Tallinn, Estonia`);
       entry = {
         key,
         title,
@@ -310,7 +311,7 @@ export function buildClubVenues(records: readonly ClubEvent[], now: Date): ClubV
         district: v.district,
         lat: v.lat,
         lon: v.lon,
-        googleMapsUrl: `https://www.google.com/maps/search/?api=1&query=${query}`,
+        googleMapsUrl: buildGoogleMapsUrl(v)!,
         osmUrl: `https://www.openstreetmap.org/?mlat=${v.lat}&mlon=${v.lon}#map=16/${v.lat}/${v.lon}`,
         upcomingEvents: [],
         pastEvents: [],

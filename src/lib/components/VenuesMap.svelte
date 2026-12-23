@@ -2,6 +2,7 @@
   import { onMount } from 'svelte';
   import { ArrowUpRight, MapPin } from '@lucide/svelte';
   import { eventPath, formatEventDate, type ClubVenueSummary } from '../events';
+  import ImoLoungeGuide from './ImoLoungeGuide.svelte';
   import {
     initVenuesMap,
     observeMapMount,
@@ -166,6 +167,10 @@
             </a>
           </div>
         </div>
+
+        {#if activeVenue.key === 'lootsi-8' && activeVenue.title === 'IMO Lounge'}
+          <ImoLoungeGuide compact />
+        {/if}
 
         {#if activeVenue.upcomingEvents.length > 0}
           <div class="venue-events-group">

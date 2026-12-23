@@ -154,6 +154,9 @@ test('venues-map pure selection, query parsing, pin HTML, tooltip, and icon help
   assert.equal(parseRequestedVenueKey('', '#venue-roseni-10', venues), 'roseni-10');
   assert.equal(parseRequestedVenueKey('', '#venue-%E0%A4%A', venues), undefined);
   assert.equal(parseRequestedVenueKey('', '#venue-unknown', venues), undefined);
+  const imo = { ...venues[0], key: 'lootsi-8', title: 'IMO Lounge', streetAddress: 'Lootsi 8' };
+  assert.equal(parseRequestedVenueKey('', '#venue-lootsi-6', [imo]), 'lootsi-8');
+  assert.equal(parseRequestedVenueKey('?venue=lootsi-6', '', venues), undefined);
   assert.equal(parseRequestedVenueKey('', '', venues), undefined);
 
   assert.match(buildVenuePinHtml(true, true), /gant-map-pin is-selected has-upcoming/);
