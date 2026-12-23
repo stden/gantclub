@@ -1081,6 +1081,18 @@ mod tests {
         );
     }
 
+    // A cold Node startup can consume the timeout before identify even starts.
+    fn fixture_success() -> tokio::process::Command {
+        #[cfg(unix)]
+        {
+            tokio::process::Command::new("true")
+        }
+        #[cfg(not(unix))]
+        {
+            fixture_node("")
+        }
+    }
+
     fn fixture_node(script: &str) -> tokio::process::Command {
         let mut command = tokio::process::Command::new("node");
         command.args(["-e", script]).kill_on_drop(true);
@@ -1093,13 +1105,13 @@ mod tests {
         let unavailable = || tokio::process::Command::new(root.path().join("not-installed"));
         let timeout = Duration::from_secs(3);
 
-        let err = run_image_conversion(unavailable(), fixture_node(""), timeout)
+        let err = run_image_conversion(unavailable(), fixture_success(), timeout)
             .await
             .unwrap_err();
         assert_eq!(err.status_code(), 400);
         assert!(err.to_string().contains("ImageMagick unavailable"));
 
-        let err = run_image_conversion(fixture_node(""), unavailable(), timeout)
+        let err = run_image_conversion(fixture_success(), unavailable(), timeout)
             .await
             .unwrap_err();
         assert_eq!(err.status_code(), 400);
@@ -1110,7 +1122,7 @@ mod tests {
             "process.stdout.write('0 42');",
             "process.stdout.write('not dimensions');",
         ] {
-            let err = run_image_conversion(fixture_node(""), fixture_node(script), timeout)
+            let err = run_image_conversion(fixture_success(), fixture_node(script), timeout)
                 .await
                 .unwrap_err();
             assert_eq!(err.status_code(), 400);
@@ -1120,7 +1132,7 @@ mod tests {
             );
         }
         let dimensions = run_image_conversion(
-            fixture_node(""),
+            fixture_success(),
             fixture_node("process.stdout.write('16 24');"),
             timeout,
         )
@@ -1133,11 +1145,11 @@ mod tests {
     async fn image_conversion_distinguishes_conversion_and_identification_timeouts() {
         let timeout = Duration::from_secs(3);
         let slow = "setTimeout(() => {}, 10000);";
-        let err = run_image_conversion(fixture_node(slow), fixture_node(""), timeout)
+        let err = run_image_conversion(fixture_node(slow), fixture_success(), timeout)
             .await
             .unwrap_err();
         assert_eq!(err.to_string(), "Image conversion timed out");
-        let err = run_image_conversion(fixture_node(""), fixture_node(slow), timeout)
+        let err = run_image_conversion(fixture_success(), fixture_node(slow), timeout)
             .await
             .unwrap_err();
         assert_eq!(err.to_string(), "Image identify timed out");
