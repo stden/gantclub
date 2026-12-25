@@ -607,19 +607,20 @@ impl FientaSyncService {
     }
 
     async fn run_sync(&self, cfg: &FientaSyncConfig) -> Result<FientaSyncReport, FientaSyncError> {
-        let ru_events = fetch_locale_events(&self.http, cfg, "ru").await?;
-        let et_events = fetch_locale_events(&self.http, cfg, "et")
-            .await
-            .unwrap_or_else(|err| {
-                warn!(error = %err, "Fienta ET locale fetch skipped");
-                Vec::new()
-            });
-        let en_events = fetch_locale_events(&self.http, cfg, "en")
-            .await
-            .unwrap_or_else(|err| {
-                warn!(error = %err, "Fienta EN locale fetch skipped");
-                Vec::new()
-            });
+        let (ru_res, et_res, en_res) = tokio::join!(
+            fetch_locale_events(&self.http, cfg, "ru"),
+            fetch_locale_events(&self.http, cfg, "et"),
+            fetch_locale_events(&self.http, cfg, "en"),
+        );
+        let ru_events = ru_res?;
+        let et_events = et_res.unwrap_or_else(|err| {
+            warn!(error = %err, "Fienta ET locale fetch skipped");
+            Vec::new()
+        });
+        let en_events = en_res.unwrap_or_else(|err| {
+            warn!(error = %err, "Fienta EN locale fetch skipped");
+            Vec::new()
+        });
 
         let total_fetched = ru_events.len();
         let merged = merge_localized_events(ru_events, et_events, en_events);

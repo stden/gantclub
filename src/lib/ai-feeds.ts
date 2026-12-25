@@ -12,6 +12,7 @@ import {
   getTicketOffer,
   getVenueLabel,
   partitionSchedule,
+  sortEventsChronologically,
   telegramUrl,
   type ClubEvent,
 } from './events.ts';
@@ -35,7 +36,7 @@ const XML_ESCAPE_MAP: Record<string, string> = {
 };
 
 function escapeXml(value: string): string {
-  return value.replace(/[&<>"']/g, (ch) => XML_ESCAPE_MAP[ch]);
+  return /[&<>"']/.test(value) ? value.replace(/[&<>"']/g, (ch) => XML_ESCAPE_MAP[ch]) : value;
 }
 
 function formatEventMarkdown(event: ClubEvent, now: Date, includeProgram: boolean): string {
@@ -98,7 +99,7 @@ export function buildLlmsFullTxt(
   now: Date = new Date(),
   allArticles: readonly ClubArticle[] = [],
 ): string {
-  const chronological = [...allEvents].sort((a, b) => Date.parse(a.startDate) - Date.parse(b.startDate));
+  const chronological = sortEventsChronologically(allEvents);
   const schedule = partitionSchedule(chronological, now);
   const venues = buildClubVenues(chronological, now);
 

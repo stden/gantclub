@@ -301,7 +301,7 @@ fn ticket_urls_preserve_existing_attribution_and_only_tag_fienta() {
 
 #[test]
 fn remaining_model_fallbacks_status_labels_and_validation_edges() {
-    use gantclub_backend::models::{status_label, venue_label, LocalizedText};
+    use gantclub_backend::models::{status_label, venue_label, EventVenue, LocalizedText};
 
     // LocalizedText fallback branches
     let en_only = LocalizedText {
@@ -339,9 +339,27 @@ fn remaining_model_fallbacks_status_labels_and_validation_edges() {
     // venue_key & venue_label edge cases
     assert_eq!(venue_key(None), None);
     assert_eq!(venue_key(Some(&Default::default())), None);
+    assert_eq!(
+        venue_key(Some(&EventVenue {
+            street_address: Some("  Lootsi  8! ".into()),
+            ..Default::default()
+        }))
+        .as_deref(),
+        Some("lootsi-8")
+    );
     let mut empty_venue_ev: EventRecord = from_value(event()).unwrap();
     empty_venue_ev.venue = None;
     assert_eq!(venue_label(&empty_venue_ev), "Таллинн");
+    empty_venue_ev.venue = Some(EventVenue {
+        name: Some("IMO Lounge".into()),
+        ..Default::default()
+    });
+    assert_eq!(venue_label(&empty_venue_ev), "IMO Lounge");
+    empty_venue_ev.venue = Some(EventVenue {
+        street_address: Some("Lootsi 8".into()),
+        ..Default::default()
+    });
+    assert_eq!(venue_label(&empty_venue_ev), "Lootsi 8");
     empty_venue_ev.venue = Some(Default::default());
     assert_eq!(venue_label(&empty_venue_ev), "Таллинн");
 

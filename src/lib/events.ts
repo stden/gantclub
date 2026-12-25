@@ -76,12 +76,30 @@ export const contactPhone = '+372 5352 0479';
 export const telegramUrl = 'https://t.me/GantClub';
 
 export function localizeText(text: LocalizedText, locale: Locale = 'ru'): string {
-  return [text[locale], text.ru, text.en, text.et, text.uk].find((variant) => variant?.trim())?.trim() ?? '';
+  const direct = text[locale]?.trim();
+  if (direct) return direct;
+  for (const fallback of [text.ru, text.en, text.et, text.uk]) {
+    const trimmed = fallback?.trim();
+    if (trimmed) return trimmed;
+  }
+  return '';
 }
 
 const priceFormatter = new Intl.NumberFormat('ru-RU', { style: 'currency', currency: 'EUR', minimumFractionDigits: 0 });
 const TALLINN_ISO_RE = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})\+0([23]):00$/;
 const RECORD_KEY_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const DETAIL_ONLY_EVENT_KEYS = [
+  'paragraphs',
+  'topicsTitle',
+  'topics',
+  'topicSections',
+  'audienceTitle',
+  'audience',
+  'keyQuestion',
+  'closingNote',
+  'gallery',
+  'sourceUrl',
+] as const;
 const RU_MONTHS_GENITIVE = [
   'января', 'февраля', 'марта', 'апреля', 'мая', 'июня',
   'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря',
@@ -90,10 +108,17 @@ const RU_WEEKDAYS = [
   'воскресенье', 'понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота',
 ] as const;
 
+const dstBoundsCache = new Map<number, readonly [number, number]>();
+
 function tallinnOffsetHours(utcMs: number, year: number): number {
-  const dstStart = Date.UTC(year, 2, 31 - new Date(Date.UTC(year, 2, 31)).getUTCDay(), 1, 0, 0);
-  const dstEnd = Date.UTC(year, 9, 31 - new Date(Date.UTC(year, 9, 31)).getUTCDay(), 1, 0, 0);
-  return utcMs >= dstStart && utcMs < dstEnd ? 3 : 2;
+  let bounds = dstBoundsCache.get(year);
+  if (!bounds) {
+    const dstStart = Date.UTC(year, 2, 31 - new Date(Date.UTC(year, 2, 31)).getUTCDay(), 1, 0, 0);
+    const dstEnd = Date.UTC(year, 9, 31 - new Date(Date.UTC(year, 9, 31)).getUTCDay(), 1, 0, 0);
+    bounds = [dstStart, dstEnd];
+    dstBoundsCache.set(year, bounds);
+  }
+  return utcMs >= bounds[0] && utcMs < bounds[1] ? 3 : 2;
 }
 
 export function tallinnCalendarDay(date: Date): string {
@@ -102,9 +127,9 @@ export function tallinnCalendarDay(date: Date): string {
   return `${local.getUTCFullYear()}-${String(local.getUTCMonth() + 1).padStart(2, '0')}-${String(local.getUTCDate()).padStart(2, '0')}`;
 }
 
-function isTallinnDateTime(value: string) {
+function parseTallinnDateTimeMs(value: string): number {
   const match = TALLINN_ISO_RE.exec(value);
-  if (!match) return false;
+  if (!match) return Number.NaN;
   const year = Number(match[1]);
   const month = Number(match[2]);
   const day = Number(match[3]);
@@ -112,7 +137,8 @@ function isTallinnDateTime(value: string) {
   const minute = Number(match[5]);
   const second = Number(match[6]);
   const offsetHours = Number(match[7]);
-  const check = new Date(Date.UTC(year, month - 1, day, hour, minute, second));
+  const utcCheck = Date.UTC(year, month - 1, day, hour, minute, second);
+  const check = new Date(utcCheck);
   if (
     (check.getUTCFullYear() ^ year)
     | (check.getUTCMonth() ^ (month - 1))
@@ -121,13 +147,14 @@ function isTallinnDateTime(value: string) {
     | (check.getUTCMinutes() ^ minute)
     | (check.getUTCSeconds() ^ second)
   ) {
-    return false;
+    return Number.NaN;
   }
-  const utcMs = check.getTime() - offsetHours * 3_600_000;
-  return tallinnOffsetHours(utcMs, year) === offsetHours;
+  const utcMs = utcCheck - offsetHours * 3_600_000;
+  return tallinnOffsetHours(utcMs, year) === offsetHours ? utcMs : Number.NaN;
 }
 
 function isHttpsUrl(value: string) {
+  if (!value.startsWith('https://')) return false;
   try {
     return new URL(value).protocol === 'https:';
   } catch {
@@ -148,14 +175,19 @@ export function validateEvents(records: readonly ClubEvent[]) {
     }
     slugs.add(event.slug);
 
-    for (const field of ['title', 'description', 'category'] as const) {
-      if (!event[field]?.trim()) throw new Error(`${event.slug}: missing ${field}`);
+    if (!event.title?.trim()) throw new Error(`${event.slug}: missing title`);
+    if (!event.description?.trim()) throw new Error(`${event.slug}: missing description`);
+    if (!event.category?.trim()) throw new Error(`${event.slug}: missing category`);
+
+    const startMs = parseTallinnDateTimeMs(event.startDate);
+    if (!Number.isFinite(startMs)) throw new Error(`${event.slug}: invalid Tallinn startDate`);
+    if (event.endDate) {
+      const endMs = parseTallinnDateTimeMs(event.endDate);
+      if (!Number.isFinite(endMs) || endMs <= startMs) {
+        throw new Error(`${event.slug}: invalid Tallinn endDate`);
+      }
     }
-    if (!isTallinnDateTime(event.startDate)) throw new Error(`${event.slug}: invalid Tallinn startDate`);
-    if (event.endDate && (!isTallinnDateTime(event.endDate) || Date.parse(event.endDate) <= Date.parse(event.startDate))) {
-      throw new Error(`${event.slug}: invalid Tallinn endDate`);
-    }
-    if (event.previousStartDate && !isTallinnDateTime(event.previousStartDate)) {
+    if (event.previousStartDate && !Number.isFinite(parseTallinnDateTimeMs(event.previousStartDate))) {
       throw new Error(`${event.slug}: invalid Tallinn previousStartDate`);
     }
     if (event.sourceUrl && !isHttpsUrl(event.sourceUrl)) throw new Error(`${event.slug}: invalid sourceUrl`);
@@ -178,9 +210,33 @@ export function toTallinnIsoDateTime(dateStr: string, timeStr: string): string {
   const normalizedTime = timeStr.length === 5 ? `${timeStr}:00` : timeStr;
   for (const offset of ['+02:00', '+03:00']) {
     const candidate = `${dateStr}T${normalizedTime}${offset}`;
-    if (isTallinnDateTime(candidate)) return candidate;
+    if (Number.isFinite(parseTallinnDateTimeMs(candidate))) return candidate;
   }
   throw new Error(`Invalid or nonexistent Europe/Tallinn local time: ${dateStr} ${timeStr}`);
+}
+
+export function toEventSummary(event: ClubEvent): ClubEvent {
+  const summary: ClubEvent = { ...event };
+  for (const key of DETAIL_ONLY_EVENT_KEYS) {
+    delete summary[key];
+  }
+  return summary;
+}
+
+export function filterEventDetailNeighbors(
+  events: readonly ClubEvent[],
+  currentSlug: string,
+  nowMs = Date.now(),
+): ClubEvent[] {
+  const cutoffMs = nowMs - 30 * 86_400_000;
+  return events
+    .filter(
+      (item) =>
+        item.slug === currentSlug ||
+        item.status === 'postponed' ||
+        Date.parse(item.endDate ?? item.startDate) >= cutoffMs,
+    )
+    .map(toEventSummary);
 }
 
 export function normalizeEventRecords(rawRecords: readonly EventRecord[], locale: Locale = 'ru'): IdentifiedEvent[] {
@@ -194,22 +250,33 @@ export function normalizeEventRecords(rawRecords: readonly EventRecord[], locale
 }
 
 export function sortEventsChronologically(records: readonly ClubEvent[]): ClubEvent[] {
-  return [...records].sort((a, b) => Date.parse(a.startDate) - Date.parse(b.startDate));
+  return records
+    .map((event) => ({ event, ts: Date.parse(event.startDate) }))
+    .sort((a, b) => a.ts - b.ts)
+    .map((entry) => entry.event);
 }
 
-function isPast(event: ClubEvent, now: Date) {
+function isPastAt(event: ClubEvent, nowMs: number, nowDay: string) {
   if (event.status === 'postponed') return false;
   if (event.status === 'completed') return true;
-  if (event.endDate) return now.getTime() >= Date.parse(event.endDate);
+  if (event.endDate) return nowMs >= Date.parse(event.endDate);
   // Without an advertised end time, keep the event listed through its Tallinn calendar day.
-  return tallinnCalendarDay(now) > event.startDate.slice(0, 10);
+  return nowDay > event.startDate.slice(0, 10);
 }
 
 export function partitionSchedule(records: readonly ClubEvent[], now: Date): { upcoming: ClubEvent[]; past: ClubEvent[] } {
-  return {
-    upcoming: records.filter((event) => !isPast(event, now)),
-    past: records.filter((event) => isPast(event, now)).reverse(),
-  };
+  const nowMs = now.getTime();
+  const nowDay = tallinnCalendarDay(now);
+  const upcoming: ClubEvent[] = [];
+  const pastReversed: ClubEvent[] = [];
+  for (const event of records) {
+    if (isPastAt(event, nowMs, nowDay)) {
+      pastReversed.push(event);
+    } else {
+      upcoming.push(event);
+    }
+  }
+  return { upcoming, past: pastReversed.reverse() };
 }
 
 export function getSchedule(now: Date, records: readonly ClubEvent[]): { upcoming: ClubEvent[]; past: ClubEvent[] } {
@@ -227,7 +294,7 @@ export function getTicketOffer(event: ClubEvent, now: Date) {
 
 export function getEventStatus(event: ClubEvent, now: Date): EventDisplayStatus {
   if (event.status === 'cancelled' || event.status === 'postponed') return event.status;
-  if (isPast(event, now)) return 'completed';
+  if (isPastAt(event, now.getTime(), tallinnCalendarDay(now))) return 'completed';
   if (now.getTime() >= Date.parse(event.startDate)) return 'in-progress';
   if (getTicketOffer(event, now)) return 'registration-open';
   if (salesMayBeOpen(event, now) && event.offers?.length && event.offers.every((offer) => offer.availability === 'sold-out')) {
@@ -295,47 +362,62 @@ export function getVenueKey(venue?: EventVenue): string | undefined {
 }
 
 export function buildClubVenues(records: readonly ClubEvent[], now: Date): ClubVenueSummary[] {
-  const byKey = new Map<string, ClubVenueSummary>();
+  const byKey = new Map<string, { summary: ClubVenueSummary; nextStartMs: number }>();
+  const nowMs = now.getTime();
+  const nowDay = tallinnCalendarDay(now);
 
   for (const event of records) {
     const v = event.venue;
     const key = getVenueKey(v);
     if (!key || !v?.streetAddress || v.lat === undefined || v.lon === undefined) continue;
-    let entry = byKey.get(key);
-    if (!entry) {
+    let bucket = byKey.get(key);
+    if (!bucket) {
       const title = v.name ? `${v.name}` : v.streetAddress;
-      entry = {
-        key,
-        title,
-        streetAddress: v.streetAddress,
-        postalCode: v.postalCode,
-        district: v.district,
-        lat: v.lat,
-        lon: v.lon,
-        googleMapsUrl: buildGoogleMapsUrl(v)!,
-        osmUrl: `https://www.openstreetmap.org/?mlat=${v.lat}&mlon=${v.lon}#map=16/${v.lat}/${v.lon}`,
-        upcomingEvents: [],
-        pastEvents: [],
+      bucket = {
+        summary: {
+          key,
+          title,
+          streetAddress: v.streetAddress,
+          postalCode: v.postalCode,
+          district: v.district,
+          lat: v.lat,
+          lon: v.lon,
+          googleMapsUrl: buildGoogleMapsUrl(v)!,
+          osmUrl: `https://www.openstreetmap.org/?mlat=${v.lat}&mlon=${v.lon}#map=16/${v.lat}/${v.lon}`,
+          upcomingEvents: [],
+          pastEvents: [],
+        },
+        nextStartMs: Infinity,
       };
-      byKey.set(key, entry);
+      byKey.set(key, bucket);
     }
 
-    if (isPast(event, now)) {
-      entry.pastEvents.unshift(event);
+    if (isPastAt(event, nowMs, nowDay)) {
+      bucket.summary.pastEvents.push(event);
     } else {
-      entry.upcomingEvents.push(event);
+      if (bucket.summary.upcomingEvents.length === 0) {
+        bucket.nextStartMs = Date.parse(event.startDate);
+      }
+      bucket.summary.upcomingEvents.push(event);
     }
   }
 
-  return [...byKey.values()].sort((a, b) => {
-    if (a.upcomingEvents.length !== b.upcomingEvents.length) {
-      return b.upcomingEvents.length - a.upcomingEvents.length;
+  const buckets = [...byKey.values()];
+  for (const bucket of buckets) {
+    if (bucket.summary.pastEvents.length > 1) {
+      bucket.summary.pastEvents.reverse();
     }
-    const aNext = a.upcomingEvents[0] ? Date.parse(a.upcomingEvents[0].startDate) : Infinity;
-    const bNext = b.upcomingEvents[0] ? Date.parse(b.upcomingEvents[0].startDate) : Infinity;
-    if (aNext !== bNext) return aNext - bNext;
-    return b.pastEvents.length - a.pastEvents.length;
-  });
+  }
+
+  return buckets
+    .sort((a, b) => {
+      if (a.summary.upcomingEvents.length !== b.summary.upcomingEvents.length) {
+        return b.summary.upcomingEvents.length - a.summary.upcomingEvents.length;
+      }
+      if (a.nextStartMs !== b.nextStartMs) return a.nextStartMs - b.nextStartMs;
+      return b.summary.pastEvents.length - a.summary.pastEvents.length;
+    })
+    .map((bucket) => bucket.summary);
 }
 
 export interface EventTopicGroup {
@@ -352,12 +434,22 @@ const CYRILLIC_TO_LATIN: Record<string, string> = {
 };
 
 function toTopicSlug(topic: string, fallbackIndex: number): string {
-  const transliterated = [...topic.toLowerCase()]
-    .map((ch) => CYRILLIC_TO_LATIN[ch] ?? ch)
-    .join('')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
-  return transliterated ? `topic-${transliterated}` : `topic-${fallbackIndex}`;
+  let slug = '';
+  let prevDash = true;
+  for (const ch of topic.toLowerCase()) {
+    const mapped = CYRILLIC_TO_LATIN[ch] ?? ch;
+    for (const part of mapped) {
+      if (/[a-z0-9]/.test(part)) {
+        slug += part;
+        prevDash = false;
+      } else if (!prevDash) {
+        slug += '-';
+        prevDash = true;
+      }
+    }
+  }
+  while (slug.endsWith('-')) slug = slug.slice(0, -1);
+  return slug ? `topic-${slug}` : `topic-${fallbackIndex}`;
 }
 
 export function groupEventsByTopic(events: readonly ClubEvent[]): EventTopicGroup[] {

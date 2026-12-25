@@ -40,6 +40,15 @@ import { GET as getSitemap } from '../src/routes/sitemap.xml/+server.ts';
 import { prerender as layoutPrerender, trailingSlash as layoutTrailingSlash } from '../src/routes/+layout.ts';
 import { handle } from '../src/hooks.server.ts';
 import { load as loadLayout } from '../src/routes/+layout.server.ts';
+import { load as loadHomePage } from '../src/routes/+page.server.ts';
+import { load as loadEventsPage } from '../src/routes/events/+page.server.ts';
+import { load as loadArchivePage } from '../src/routes/events/archive/+page.server.ts';
+import { load as loadContactsPage } from '../src/routes/contacts/+page.server.ts';
+import { load as loadEnPage } from '../src/routes/en/+page.server.ts';
+import { load as loadEtPage } from '../src/routes/et/+page.server.ts';
+import { load as loadUkPage } from '../src/routes/uk/+page.server.ts';
+import { load as loadNewsListPage } from '../src/routes/news/+page.server.ts';
+import { load as loadSitemapPage } from '../src/routes/sitemap/+page.server.ts';
 import { entries as eventEntries, load as loadEventPage } from '../src/routes/events/[slug]/+page.server.ts';
 import { entries as newsEntries, load as loadNewsPage } from '../src/routes/news/[slug]/+page.server.ts';
 
@@ -314,15 +323,27 @@ test('llms-full.txt, rss.xml, Entity SEO fields, and hreflang alternates render 
   assert.ok(ukClubFaq.length >= 4);
 });
 
-test('buildTicketUrl, faqPageSchema, eventListSchema, and venue name fallback work properly', () => {
+test('buildTicketUrl, serializeJsonLd, faqPageSchema, eventListSchema, and venue name fallback work properly', () => {
   const fientaUrl = buildTicketUrl('https://fienta.com/et/duhi-vne-pravil', 'perfume-beyond-rules');
   assert.equal(
     fientaUrl,
     'https://fienta.com/et/duhi-vne-pravil?utm_source=gantclub.ee&utm_medium=site&utm_campaign=perfume-beyond-rules',
   );
+  assert.equal(
+    buildTicketUrl('https://fienta.com/et/duhi-vne-pravil?ticket=42', 'perfume-beyond-rules'),
+    'https://fienta.com/et/duhi-vne-pravil?ticket=42&utm_source=gantclub.ee&utm_medium=site&utm_campaign=perfume-beyond-rules',
+  );
+  assert.equal(
+    buildTicketUrl('https://fienta.com/et/talk#top', 'talk'),
+    'https://fienta.com/et/talk?utm_source=gantclub.ee&utm_medium=site&utm_campaign=talk#top',
+  );
+  assert.equal(buildTicketUrl('http://fienta.com/et/talk?utm_source=manual', 'talk'), 'http://fienta.com/et/talk?utm_source=manual');
+  assert.equal(buildTicketUrl('https://sub.fienta.com/et/talk', 'talk'), 'https://sub.fienta.com/et/talk');
   assert.equal(buildTicketUrl(fientaUrl, 'other'), fientaUrl);
   assert.equal(buildTicketUrl('https://example.com/tickets', 'slug'), 'https://example.com/tickets');
   assert.equal(absoluteUrl('https://example.com/path'), 'https://example.com/path');
+  assert.equal(serializeJsonLd({ ok: 'plain' }), '{"ok":"plain"}');
+  assert.equal(serializeJsonLd({ xss: '<script>' }), '{"xss":"\\u003cscript>"}');
 
   const faqSchema = faqPageSchema(clubFaq);
   assert.equal(faqSchema['@type'], 'FAQPage');
@@ -367,7 +388,31 @@ test('eventSchema includes GeoCoordinates, image, speakers, and SvelteKit server
 
   const layoutData = await loadLayout();
   assert.ok(Number.isFinite(layoutData.initialTime) && layoutData.initialTime > 0);
-  assert.equal(layoutData.events.length, events.length);
+  assert.equal('events' in layoutData, false);
+
+  const [homeData, eventsData, archiveData, contactsData, enData, etData, ukData, newsListData, sitemapData] = await Promise.all([
+    loadHomePage(),
+    loadEventsPage(),
+    loadArchivePage(),
+    loadContactsPage(),
+    loadEnPage(),
+    loadEtPage(),
+    loadUkPage(),
+    loadNewsListPage(),
+    loadSitemapPage(),
+  ]);
+  assert.equal(homeData.events.length, events.length);
+  assert.equal(homeData.events.every((item) => item.paragraphs === undefined), true);
+  assert.equal(eventsData.events.length, events.length);
+  assert.equal(archiveData.events.length, events.length);
+  assert.ok(contactsData.events.length > 0);
+  assert.ok(contactsData.events.every((item) => item.venue?.streetAddress && item.venue.lat !== undefined && item.venue.lon !== undefined));
+  assert.equal(enData.events.length, events.length);
+  assert.equal(etData.events.length, events.length);
+  assert.equal(ukData.events.length, events.length);
+  assert.ok(newsListData.articles.length > 0 && newsListData.articles.every((item) => item.body === ''));
+  assert.equal(sitemapData.events.length, events.length);
+  assert.equal(sitemapData.articles.length, newsListData.articles.length);
 
   assert.equal(layoutPrerender, true);
   assert.equal(layoutTrailingSlash, 'always');

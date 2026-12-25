@@ -280,15 +280,23 @@ export async function writeArticlesCatalog(
   articles: readonly ArticleRecord[],
 ): Promise<void> {
   await client.query('DELETE FROM articles');
+  if (articles.length === 0) return;
 
-  for (let i = 0; i < articles.length; i += 1) {
-    const art = articles[i];
-    await client.query(
-      `INSERT INTO articles (position, id, slug, kind, status, published_at, payload)
-       VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb)`,
-      [i, art.id, art.slug, art.kind, art.status, art.publishedAt, JSON.stringify(art)],
-    );
-  }
+  await client.query(
+    `INSERT INTO articles (position, id, slug, kind, status, published_at, payload)
+     SELECT pos, id, slug, kind, status, published_at, payload::jsonb
+     FROM UNNEST($1::int4[], $2::text[], $3::text[], $4::text[], $5::text[], $6::text[], $7::text[])
+       AS t(pos, id, slug, kind, status, published_at, payload)`,
+    [
+      articles.map((_, i) => i),
+      articles.map((art) => art.id),
+      articles.map((art) => art.slug),
+      articles.map((art) => art.kind),
+      articles.map((art) => art.status),
+      articles.map((art) => art.publishedAt),
+      articles.map((art) => JSON.stringify(art)),
+    ],
+  );
 }
 
 export async function readEventsCatalog(db: PgQueryable): Promise<EventsCatalogPayload> {
@@ -321,37 +329,37 @@ export async function writeEventsCatalog(
   await client.query('DELETE FROM events');
   await client.query('DELETE FROM venues');
 
-  for (let i = 0; i < payload.venues.length; i += 1) {
-    const v = payload.venues[i];
+  if (payload.venues.length > 0) {
     await client.query(
       `INSERT INTO venues (position, name, street_address, postal_code, district, lat, lon)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+       SELECT * FROM UNNEST($1::int4[], $2::text[], $3::text[], $4::text[], $5::text[], $6::float8[], $7::float8[])`,
       [
-        i,
-        v.name ?? null,
-        v.streetAddress ?? null,
-        v.postalCode ?? null,
-        v.district ?? null,
-        v.lat ?? null,
-        v.lon ?? null,
+        payload.venues.map((_, i) => i),
+        payload.venues.map((v) => v.name ?? null),
+        payload.venues.map((v) => v.streetAddress ?? null),
+        payload.venues.map((v) => v.postalCode ?? null),
+        payload.venues.map((v) => v.district ?? null),
+        payload.venues.map((v) => v.lat ?? null),
+        payload.venues.map((v) => v.lon ?? null),
       ],
     );
   }
 
-  for (let i = 0; i < payload.events.length; i += 1) {
-    const ev = payload.events[i];
+  if (payload.events.length > 0) {
     await client.query(
       `INSERT INTO events (position, id, slug, start_date, end_date, status, category, payload)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb)`,
+       SELECT pos, id, slug, start_date, end_date, status, category, payload::jsonb
+       FROM UNNEST($1::int4[], $2::text[], $3::text[], $4::text[], $5::text[], $6::text[], $7::text[], $8::text[])
+         AS t(pos, id, slug, start_date, end_date, status, category, payload)`,
       [
-        i,
-        ev.id,
-        ev.slug,
-        ev.startDate,
-        ev.endDate ?? null,
-        ev.status,
-        ev.category,
-        JSON.stringify(ev),
+        payload.events.map((_, i) => i),
+        payload.events.map((ev) => ev.id),
+        payload.events.map((ev) => ev.slug),
+        payload.events.map((ev) => ev.startDate),
+        payload.events.map((ev) => ev.endDate ?? null),
+        payload.events.map((ev) => ev.status),
+        payload.events.map((ev) => ev.category),
+        payload.events.map((ev) => JSON.stringify(ev)),
       ],
     );
   }

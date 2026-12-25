@@ -1,3 +1,18 @@
+<script module lang="ts">
+  const dateUk = new Intl.DateTimeFormat('uk-UA', {
+    timeZone: 'Europe/Tallinn',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  });
+  const timeUk = new Intl.DateTimeFormat('uk-UA', {
+    timeZone: 'Europe/Tallinn',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  });
+</script>
+
 <script lang="ts">
   import { ArrowRight, ArrowUpRight, MapPin } from '@lucide/svelte';
   import Breadcrumbs from '../../lib/components/Breadcrumbs.svelte';
@@ -38,19 +53,6 @@
   let eventsUk = $derived(data.rawEvents ? normalizeEventRecords(data.rawEvents, 'uk') : data.events);
   let schedule = $derived(getSchedule(now(), eventsUk));
   let venues = $derived(getClubVenues(eventsUk, now()));
-
-  const dateUk = new Intl.DateTimeFormat('uk-UA', {
-    timeZone: 'Europe/Tallinn',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  });
-  const timeUk = new Intl.DateTimeFormat('uk-UA', {
-    timeZone: 'Europe/Tallinn',
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23',
-  });
 
   let breadcrumbs = $derived([
     { name: t('overview.breadcrumbHome'), path: sitePages.home },

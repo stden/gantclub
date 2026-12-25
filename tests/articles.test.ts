@@ -9,6 +9,7 @@ import {
   normalizeArticleRecords,
   parseArticleBlocks,
   splitArticleParagraphs,
+  toArticleSummary,
   validateArticles,
   type ArticleRecord,
 } from '../src/lib/articles.ts';
@@ -126,6 +127,11 @@ test('articleSchema and articleListSchema emit valid Schema.org JSON-LD', () => 
   const listSchema = articleListSchema([news, article]);
   assert.equal(listSchema['@type'], 'ItemList');
   assert.equal(listSchema.itemListElement.length, 2);
+
+  const summary = toArticleSummary(news);
+  assert.equal(summary.title, news.title);
+  assert.equal(summary.summary, news.summary);
+  assert.equal(summary.body, '');
 });
 
 test('parseArticleBlocks parses headings, lists, multi-line paragraphs, and fenced code blocks', () => {

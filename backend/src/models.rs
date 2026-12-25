@@ -684,17 +684,21 @@ pub fn status_label(status: &str) -> &'static str {
 pub fn venue_key(venue: Option<&EventVenue>) -> Option<String> {
     let v = venue?;
     let source = v.street_address.as_deref().or(v.name.as_deref())?;
-    let key: String = source
-        .to_lowercase()
-        .chars()
-        .map(|c| if c.is_ascii_alphanumeric() { c } else { '-' })
-        .collect();
-    let collapsed = key
-        .split('-')
-        .filter(|p| !p.is_empty())
-        .collect::<Vec<_>>()
-        .join("-");
-    (!collapsed.is_empty()).then_some(collapsed)
+    let mut out = String::with_capacity(source.len());
+    let mut prev_dash = true;
+    for c in source.chars().flat_map(char::to_lowercase) {
+        if c.is_ascii_alphanumeric() {
+            out.push(c);
+            prev_dash = false;
+        } else if !prev_dash {
+            out.push('-');
+            prev_dash = true;
+        }
+    }
+    if out.ends_with('-') {
+        out.pop();
+    }
+    (!out.is_empty()).then_some(out)
 }
 
 /// Build human-readable venue label.
@@ -703,17 +707,11 @@ pub fn venue_label(ev: &EventRecord) -> String {
     let Some(v) = &ev.venue else {
         return "Таллинн".to_string();
     };
-    let mut parts = Vec::new();
-    if let Some(name) = &v.name {
-        parts.push(name.as_str());
-    }
-    if let Some(street) = &v.street_address {
-        parts.push(street.as_str());
-    }
-    if parts.is_empty() {
-        "Таллинн".to_string()
-    } else {
-        parts.join(", ")
+    match (v.name.as_deref(), v.street_address.as_deref()) {
+        (Some(name), Some(street)) => format!("{name}, {street}"),
+        (Some(name), None) => name.to_string(),
+        (None, Some(street)) => street.to_string(),
+        (None, None) => "Таллинн".to_string(),
     }
 }
 

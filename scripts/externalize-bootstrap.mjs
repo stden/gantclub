@@ -26,6 +26,7 @@ const INLINE_BOOT_RE =
   /<script>\s*\{\s*(__sveltekit_([a-z0-9]+)\s*=[\s\S]*?)\s*\}\s*<\/script>/;
 
 const SCRIPT_TAG_RE = /<script\b([^>]*)>/gi;
+const BOOTSTRAP_BATCH_SIZE = 16;
 
 export async function externalizeBootstrap(
   buildDir = path.resolve(process.env.BUILD_OUT_DIR || 'build'),
@@ -33,8 +34,10 @@ export async function externalizeBootstrap(
   const entryDir = path.join(buildDir, '_app', 'immutable', 'entry');
   await fs.mkdir(entryDir, { recursive: true });
   const htmlFiles = await walkHtmlFiles(buildDir);
+  const writtenBootHashes = new Set();
 
-  for (const file of htmlFiles) {
+  /** @param {string} file */
+  async function processHtmlFile(file) {
     let html = await fs.readFile(file, 'utf8');
     const match = html.match(INLINE_BOOT_RE);
     if (match) {
@@ -58,7 +61,10 @@ export async function externalizeBootstrap(
 
       const hash = crypto.createHash('sha256').update(bootJs).digest('hex').slice(0, 10);
       const bootFileName = `boot.${hash}.js`;
-      await fs.writeFile(path.join(entryDir, bootFileName), bootJs, 'utf8');
+      if (!writtenBootHashes.has(hash)) {
+        writtenBootHashes.add(hash);
+        await fs.writeFile(path.join(entryDir, bootFileName), bootJs, 'utf8');
+      }
 
       const bootSrc = `/_app/immutable/entry/${bootFileName}`;
       const modulePreloadTag = `<link href="${bootSrc}" rel="modulepreload">`;
@@ -79,6 +85,10 @@ export async function externalizeBootstrap(
         throw new Error(`Unexternalized inline <script> detected in ${file}`);
       }
     }
+  }
+
+  for (let i = 0; i < htmlFiles.length; i += BOOTSTRAP_BATCH_SIZE) {
+    await Promise.all(htmlFiles.slice(i, i + BOOTSTRAP_BATCH_SIZE).map(processHtmlFile));
   }
 }
 

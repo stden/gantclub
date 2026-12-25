@@ -52,16 +52,19 @@
 </script>
 
 <svelte:head>
-  <link rel="preload" href={bodyCyrillic400} as="font" type="font/woff2" crossorigin="anonymous" />
-  <link rel="preload" href={bodyLatin400} as="font" type="font/woff2" crossorigin="anonymous" />
-  <link rel="preload" href={bodyCyrillic600} as="font" type="font/woff2" crossorigin="anonymous" />
-  <link rel="preload" href={bodyLatin600} as="font" type="font/woff2" crossorigin="anonymous" />
-  <link rel="preload" href={headingCyrillic800} as="font" type="font/woff2" crossorigin="anonymous" />
-  <link rel="preload" href={headingLatin800} as="font" type="font/woff2" crossorigin="anonymous" />
-  <link rel="preload" href={serifCyrillic600} as="font" type="font/woff2" crossorigin="anonymous" />
-  <link rel="preload" href={serifLatin600} as="font" type="font/woff2" crossorigin="anonymous" />
-  <link rel="preload" href={serifCyrillic500Italic} as="font" type="font/woff2" crossorigin="anonymous" />
-  <link rel="preload" href={serifLatin500Italic} as="font" type="font/woff2" crossorigin="anonymous" />
+  {#if activeLocale === 'en' || activeLocale === 'et'}
+    <link rel="preload" href={bodyLatin400} as="font" type="font/woff2" crossorigin="anonymous" />
+    <link rel="preload" href={bodyLatin600} as="font" type="font/woff2" crossorigin="anonymous" />
+    <link rel="preload" href={headingLatin800} as="font" type="font/woff2" crossorigin="anonymous" />
+    <link rel="preload" href={serifLatin600} as="font" type="font/woff2" crossorigin="anonymous" />
+    <link rel="preload" href={serifLatin500Italic} as="font" type="font/woff2" crossorigin="anonymous" />
+  {:else}
+    <link rel="preload" href={bodyCyrillic400} as="font" type="font/woff2" crossorigin="anonymous" />
+    <link rel="preload" href={bodyCyrillic600} as="font" type="font/woff2" crossorigin="anonymous" />
+    <link rel="preload" href={headingCyrillic800} as="font" type="font/woff2" crossorigin="anonymous" />
+    <link rel="preload" href={serifCyrillic600} as="font" type="font/woff2" crossorigin="anonymous" />
+    <link rel="preload" href={serifCyrillic500Italic} as="font" type="font/woff2" crossorigin="anonymous" />
+  {/if}
   <link rel="alternate" type="application/rss+xml" title="GANT Club — афиша встреч в Таллинне" href="https://gantclub.ee/rss.xml" />
 </svelte:head>
 

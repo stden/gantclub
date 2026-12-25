@@ -507,7 +507,7 @@ export function createTrailGlint(
 }
 
 export function stepTrailGlints(glints: TrailGlint[], dtSeconds: number): TrailGlint[] {
-  if (dtSeconds <= 0) return glints;
+  if (dtSeconds <= 0 || glints.length === 0) return glints;
   const alive: TrailGlint[] = [];
   for (const glint of glints) {
     const life = glint.life - dtSeconds;
@@ -558,7 +558,7 @@ export function createFireworkBurst(
 }
 
 export function stepFireworkParticles(particles: SparkParticle[], dtSeconds: number): SparkParticle[] {
-  if (dtSeconds <= 0) return particles;
+  if (dtSeconds <= 0 || particles.length === 0) return particles;
   const drag = Math.max(0, 1 - 1.75 * dtSeconds);
   const alive: SparkParticle[] = [];
   for (const p of particles) {

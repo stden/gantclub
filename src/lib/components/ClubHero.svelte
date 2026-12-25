@@ -1,3 +1,21 @@
+<script module lang="ts">
+  const dateEn = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Europe/Tallinn',
+    day: 'numeric',
+    month: 'long',
+  });
+  const dateEt = new Intl.DateTimeFormat('et-EE', {
+    timeZone: 'Europe/Tallinn',
+    day: 'numeric',
+    month: 'long',
+  });
+  const dateUk = new Intl.DateTimeFormat('uk-UA', {
+    timeZone: 'Europe/Tallinn',
+    day: 'numeric',
+    month: 'long',
+  });
+</script>
+
 <script lang="ts">
   import { ArrowDown, ArrowRight, ArrowUpRight, Calendar, MapPin } from '@lucide/svelte';
   import EventMetaLink from './EventMetaLink.svelte';
@@ -28,22 +46,6 @@
     eventsHref?: string;
     texts?: SiteTextsMap;
   } = $props();
-
-  const dateEn = new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'Europe/Tallinn',
-    day: 'numeric',
-    month: 'long',
-  });
-  const dateEt = new Intl.DateTimeFormat('et-EE', {
-    timeZone: 'Europe/Tallinn',
-    day: 'numeric',
-    month: 'long',
-  });
-  const dateUk = new Intl.DateTimeFormat('uk-UA', {
-    timeZone: 'Europe/Tallinn',
-    day: 'numeric',
-    month: 'long',
-  });
 
   let t = $derived((key: Parameters<typeof resolveSiteText>[1]) => resolveSiteText(texts, key, locale));
   let featuredOffer = $derived(featured ? getTicketOffer(featured, now) : undefined);

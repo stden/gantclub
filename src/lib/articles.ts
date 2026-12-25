@@ -231,6 +231,10 @@ export function normalizeArticleRecords(
     }));
 }
 
+export function toArticleSummary(article: ClubArticle): ClubArticle {
+  return { ...article, body: '' };
+}
+
 export function getPublishedArticles(list: readonly ClubArticle[]): ClubArticle[] {
   return [...list]
     .filter((item) => item.status === 'published')

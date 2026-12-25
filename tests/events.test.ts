@@ -4,6 +4,7 @@ import { loadSiteCatalog } from '../server/db.ts';
 import {
   buildGoogleMapsUrl,
   eventPath,
+  filterEventDetailNeighbors,
   formatEventDate,
   formatEventTime,
   formatTicketPrice,
@@ -19,6 +20,7 @@ import {
   normalizeEventRecords,
   partitionSchedule,
   tallinnCalendarDay,
+  toEventSummary,
   toTallinnIsoDateTime,
   validateEvents,
   type ClubEvent,
@@ -110,6 +112,7 @@ test('event copy resolves the requested language or falls back to available text
   assert.equal(localizeText({ ru: 'Разговор', en: 'Talk' }, 'en'), 'Talk');
   assert.equal(localizeText({ ru: ' Разговор ', et: ' ' }, 'et'), 'Разговор');
   assert.equal(localizeText({ et: 'Vestlus' }, 'ru'), 'Vestlus');
+  assert.equal(localizeText({ uk: 'Розмова' }, 'ru'), 'Розмова');
   assert.equal(localizeText({}, 'en'), '');
   assert.equal(relocation.title, 'Релокация. Новая страна, новая жизнь?');
 });
@@ -182,6 +185,7 @@ test('validateEvents rejects missing fields, invalid URLs, previousStartDate, an
   );
   assert.throws(() => validateEvents([{ ...summerEvent, sourceUrl: 'http://insecure.example/ev' }]), /sourceUrl/);
   assert.throws(() => validateEvents([{ ...summerEvent, sourceUrl: 'not-a-valid-url' }]), /sourceUrl/);
+  assert.throws(() => validateEvents([{ ...summerEvent, sourceUrl: 'https://[invalid' }]), /sourceUrl/);
   assert.throws(
     () => validateEvents([{ ...summerEvent, registrationUrl: 'http://t.me/GantClub' }]),
     /registrationUrl/,
@@ -382,6 +386,7 @@ test('groupEventsByTopic groups by category, sorts by count then Russian label, 
     { ...summerEvent, slug: 'c', category: 'Культура и искусство' },
     { ...summerEvent, slug: 'd', category: '   ' },
     { ...summerEvent, slug: 'e', category: '!!!' },
+    { ...summerEvent, slug: 'f', category: 'ИИ 2027!' },
   ]);
   assert.deepEqual(
     grouped.map((g) => ({ topic: g.topic, count: g.events.length, slug: g.slug })),
@@ -390,7 +395,44 @@ test('groupEventsByTopic groups by category, sorts by count then Russian label, 
       { topic: '!!!', count: 1, slug: 'topic-1' },
       { topic: 'Бизнес, карьера и финансы', count: 1, slug: 'topic-biznes-karera-i-finansy' },
       { topic: 'Дискуссия', count: 1, slug: 'topic-diskussiya' },
+      { topic: 'ИИ 2027!', count: 1, slug: 'topic-ii-2027' },
     ],
   );
   assert.deepEqual(grouped[0].events.map((e) => e.slug), ['a', 'c']);
+});
+
+test('toEventSummary and filterEventDetailNeighbors strip detail-only fields and old archive neighbors', () => {
+  const rich: ClubEvent = {
+    ...perfume,
+    paragraphs: ['P1'],
+    topics: ['T1'],
+    topicSections: [{ title: 'S1', items: ['Q1'] }],
+    audience: ['Everyone'],
+    keyQuestion: 'Why?',
+    closingNote: 'End',
+    gallery: [{ url: '/images/test.webp', alt: 'Alt', width: 800, height: 600 }],
+    sourceUrl: 'https://fienta.com/source',
+  };
+  const summary = toEventSummary(rich);
+  assert.equal(summary.title, rich.title);
+  assert.equal(summary.paragraphs, undefined);
+  assert.equal(summary.topics, undefined);
+  assert.equal(summary.topicSections, undefined);
+  assert.equal(summary.audience, undefined);
+  assert.equal(summary.keyQuestion, undefined);
+  assert.equal(summary.closingNote, undefined);
+  assert.equal(summary.gallery, undefined);
+  assert.equal(summary.sourceUrl, undefined);
+
+  const nowMs = Date.parse('2026-12-20T12:00:00Z');
+  const recentPast = { ...summerEvent, slug: 'recent-past', startDate: '2026-12-01T18:00:00+02:00', endDate: undefined };
+  const oldArchived = { ...summerEvent, slug: 'old-archived', startDate: '2026-06-01T18:00:00+03:00', endDate: '2026-06-01T20:00:00+03:00' };
+  const postponedOld = { ...summerEvent, slug: 'postponed-old', startDate: '2026-05-01T18:00:00+03:00', status: 'postponed' as const };
+  const neighbors = filterEventDetailNeighbors([rich, recentPast, oldArchived, postponedOld], oldArchived.slug, nowMs);
+  assert.deepEqual(
+    neighbors.map((e) => e.slug),
+    [rich.slug, 'recent-past', 'old-archived', 'postponed-old'],
+  );
+  assert.equal(neighbors[0].paragraphs, undefined);
+  assert.equal(filterEventDetailNeighbors([rich], rich.slug).length, 1);
 });

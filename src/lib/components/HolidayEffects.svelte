@@ -57,36 +57,35 @@
   let trailGlints: TrailGlint[] = [];
   let shockwaves: Array<{ x: number; y: number; life: number; maxLife: number }> = [];
 
-  function drawSnowDot(ctx: CanvasRenderingContext2D, flake: SnowflakeParticle) {
-    const r = flake.radius;
-    const grad = ctx.createRadialGradient(flake.x, flake.y, 0, flake.x, flake.y, r * 2.1);
-    grad.addColorStop(0, `rgba(255, 255, 255, ${Math.min(0.95, flake.opacity + 0.12)})`);
-    grad.addColorStop(0.55, `rgba(220, 236, 255, ${flake.opacity * 0.65})`);
-    grad.addColorStop(0.85, `rgba(140, 172, 212, ${flake.opacity * 0.22})`);
-    grad.addColorStop(1, 'rgba(140, 172, 212, 0)');
-    ctx.fillStyle = grad;
+  function drawSnowDot(ctx: CanvasRenderingContext2D, flake: SnowflakeParticle, dotGrad: CanvasGradient) {
+    const r = flake.radius * 2.1;
+    ctx.save();
+    ctx.translate(flake.x, flake.y);
+    ctx.scale(r, r);
+    ctx.globalAlpha = flake.opacity;
+    ctx.fillStyle = dotGrad;
     ctx.beginPath();
-    ctx.arc(flake.x, flake.y, r * 2.1, 0, Math.PI * 2);
+    ctx.arc(0, 0, 1, 0, Math.PI * 2);
     ctx.fill();
+    ctx.restore();
   }
 
-  function drawCrystal(ctx: CanvasRenderingContext2D, flake: SnowflakeParticle) {
+  function drawCrystal(ctx: CanvasRenderingContext2D, flake: SnowflakeParticle, haloGrad: CanvasGradient) {
     ctx.save();
     ctx.translate(flake.x, flake.y);
     ctx.rotate(flake.rotation);
     const r = flake.radius;
-    const halo = ctx.createRadialGradient(0, 0, 0, 0, 0, r * 1.45);
-    halo.addColorStop(0, `rgba(235, 246, 255, ${flake.opacity * 0.28})`);
-    halo.addColorStop(0.7, `rgba(155, 185, 222, ${flake.opacity * 0.14})`);
-    halo.addColorStop(1, 'rgba(155, 185, 222, 0)');
-    ctx.fillStyle = halo;
+    const haloR = r * 1.45;
+    ctx.save();
+    ctx.scale(haloR, haloR);
+    ctx.globalAlpha = flake.opacity;
+    ctx.fillStyle = haloGrad;
     ctx.beginPath();
-    ctx.arc(0, 0, r * 1.45, 0, Math.PI * 2);
+    ctx.arc(0, 0, 1, 0, Math.PI * 2);
     ctx.fill();
+    ctx.restore();
 
     ctx.strokeStyle = `rgba(248, 251, 255, ${flake.opacity})`;
-    ctx.shadowColor = 'rgba(125, 160, 206, 0.45)';
-    ctx.shadowBlur = 3;
     ctx.lineWidth = 0.9;
     ctx.lineCap = 'round';
     const outerTwig = r * 0.34;
@@ -113,22 +112,22 @@
     ctx.restore();
   }
 
-  function drawBokeh(ctx: CanvasRenderingContext2D, flake: SnowflakeParticle) {
+  function drawBokeh(
+    ctx: CanvasRenderingContext2D,
+    flake: SnowflakeParticle,
+    warmGrad: CanvasGradient,
+    coolGrad: CanvasGradient,
+  ) {
     const r = flake.radius * 2.2;
-    const grad = ctx.createRadialGradient(flake.x, flake.y, 0, flake.x, flake.y, r);
-    if (flake.warm) {
-      grad.addColorStop(0, `rgba(255, 226, 138, ${flake.opacity})`);
-      grad.addColorStop(0.55, `rgba(244, 176, 84, ${flake.opacity * 0.45})`);
-      grad.addColorStop(1, 'rgba(244, 176, 84, 0)');
-    } else {
-      grad.addColorStop(0, `rgba(248, 251, 255, ${flake.opacity * 0.9})`);
-      grad.addColorStop(0.55, `rgba(195, 218, 248, ${flake.opacity * 0.35})`);
-      grad.addColorStop(1, 'rgba(195, 218, 248, 0)');
-    }
-    ctx.fillStyle = grad;
+    ctx.save();
+    ctx.translate(flake.x, flake.y);
+    ctx.scale(r, r);
+    ctx.globalAlpha = flake.opacity;
+    ctx.fillStyle = flake.warm ? warmGrad : coolGrad;
     ctx.beginPath();
-    ctx.arc(flake.x, flake.y, r, 0, Math.PI * 2);
+    ctx.arc(0, 0, 1, 0, Math.PI * 2);
     ctx.fill();
+    ctx.restore();
   }
 
   function drawFourPointSparkle(
@@ -141,10 +140,20 @@
   ) {
     ctx.save();
     ctx.translate(x, y);
-    ctx.globalAlpha = alpha;
     ctx.fillStyle = color;
-    ctx.shadowColor = color;
-    ctx.shadowBlur = 8;
+
+    ctx.globalAlpha = alpha * 0.25;
+    const halo = size * 1.45;
+    ctx.beginPath();
+    ctx.moveTo(0, -halo);
+    ctx.quadraticCurveTo(halo * 0.14, -halo * 0.14, halo, 0);
+    ctx.quadraticCurveTo(halo * 0.14, halo * 0.14, 0, halo);
+    ctx.quadraticCurveTo(-halo * 0.14, halo * 0.14, -halo, 0);
+    ctx.quadraticCurveTo(-halo * 0.14, -halo * 0.14, 0, -halo);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.globalAlpha = alpha;
     ctx.beginPath();
     ctx.moveTo(0, -size);
     ctx.quadraticCurveTo(size * 0.14, -size * 0.14, size, 0);
@@ -227,6 +236,27 @@
     const ctx = canvasEl.getContext('2d');
     if (!ctx) return;
 
+    const snowDotGrad = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+    snowDotGrad.addColorStop(0, 'rgba(255, 255, 255, 1)');
+    snowDotGrad.addColorStop(0.55, 'rgba(220, 236, 255, 0.65)');
+    snowDotGrad.addColorStop(0.85, 'rgba(140, 172, 212, 0.22)');
+    snowDotGrad.addColorStop(1, 'rgba(140, 172, 212, 0)');
+
+    const crystalHaloGrad = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+    crystalHaloGrad.addColorStop(0, 'rgba(235, 246, 255, 0.28)');
+    crystalHaloGrad.addColorStop(0.7, 'rgba(155, 185, 222, 0.14)');
+    crystalHaloGrad.addColorStop(1, 'rgba(155, 185, 222, 0)');
+
+    const warmBokehGrad = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+    warmBokehGrad.addColorStop(0, 'rgba(255, 226, 138, 1)');
+    warmBokehGrad.addColorStop(0.55, 'rgba(244, 176, 84, 0.45)');
+    warmBokehGrad.addColorStop(1, 'rgba(244, 176, 84, 0)');
+
+    const coolBokehGrad = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+    coolBokehGrad.addColorStop(0, 'rgba(248, 251, 255, 0.9)');
+    coolBokehGrad.addColorStop(0.55, 'rgba(195, 218, 248, 0.35)');
+    coolBokehGrad.addColorStop(1, 'rgba(195, 218, 248, 0)');
+
     let width = window.innerWidth;
     let height = window.innerHeight;
     let dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -275,21 +305,34 @@
       if (!document.hidden) {
         currentWind += (targetWind - currentWind) * Math.min(1, dt * 3);
         stepSnowflakes(flakes, width, height, dt, elapsed, currentWind);
-        trailGlints = stepTrailGlints(trailGlints, dt);
-        sparks = stepFireworkParticles(sparks, dt);
-        shockwaves = shockwaves
-          .map((s) => ({ ...s, life: s.life - dt }))
-          .filter((s) => s.life > 0);
+        if (trailGlints.length > 0) {
+          trailGlints = stepTrailGlints(trailGlints, dt);
+        }
+        if (sparks.length > 0) {
+          sparks = stepFireworkParticles(sparks, dt);
+        }
+        if (shockwaves.length > 0) {
+          let writeIdx = 0;
+          for (let i = 0; i < shockwaves.length; i += 1) {
+            const wave = shockwaves[i];
+            wave.life -= dt;
+            if (wave.life > 0) {
+              shockwaves[writeIdx] = wave;
+              writeIdx += 1;
+            }
+          }
+          shockwaves.length = writeIdx;
+        }
 
         ctx.clearRect(0, 0, width, height);
 
         for (const flake of flakes) {
           if (flake.kind === 'bokeh') {
-            drawBokeh(ctx, flake);
+            drawBokeh(ctx, flake, warmBokehGrad, coolBokehGrad);
           } else if (flake.kind === 'crystal') {
-            drawCrystal(ctx, flake);
+            drawCrystal(ctx, flake, crystalHaloGrad);
           } else {
-            drawSnowDot(ctx, flake);
+            drawSnowDot(ctx, flake, snowDotGrad);
           }
         }
 
@@ -315,12 +358,17 @@
           const shimmer = 0.72 + 0.28 * Math.sin(spark.twinklePhase);
           const alpha = fade * shimmer;
           ctx.save();
-          ctx.globalAlpha = alpha;
           ctx.strokeStyle = spark.color;
-          ctx.lineWidth = spark.radius * 0.95;
           ctx.lineCap = 'round';
-          ctx.shadowColor = spark.color;
-          ctx.shadowBlur = 9;
+          ctx.globalAlpha = alpha * 0.26;
+          ctx.lineWidth = spark.radius * 2.6;
+          ctx.beginPath();
+          ctx.moveTo(spark.prevX, spark.prevY);
+          ctx.lineTo(spark.x, spark.y);
+          ctx.stroke();
+
+          ctx.globalAlpha = alpha;
+          ctx.lineWidth = spark.radius * 0.95;
           ctx.beginPath();
           ctx.moveTo(spark.prevX, spark.prevY);
           ctx.lineTo(spark.x, spark.y);

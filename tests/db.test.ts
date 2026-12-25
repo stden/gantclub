@@ -87,13 +87,20 @@ test('openDatabase validates schema name, supports transactions with rollback, a
   assert.equal((await readArticlesCatalog(handle.db)).length, 1);
 
   await handle.db.withTransaction(async (tx) => {
+    await writeArticlesCatalog(tx, []);
+  });
+  assert.equal((await readArticlesCatalog(handle.db)).length, 0);
+
+  await handle.db.withTransaction(async (tx) => {
     await writeArticlesCatalog(tx, seededArticles);
   });
   assert.equal((await readArticlesCatalog(handle.db)).length, 5);
 
-  // Exercise minimal venue fields (all nullable columns null) and rollback path
+  // Exercise empty arrays & minimal venue fields (all nullable columns null) and rollback path
   await assert.rejects(
     handle.db.withTransaction(async (tx) => {
+      await writeEventsCatalog(tx, { venues: [], events: [] });
+      assert.deepEqual(await readEventsCatalog(tx), { venues: [], events: [] });
       await writeEventsCatalog(tx, {
         venues: [{}],
         events: [{ ...catalog.events[0], endDate: undefined }],

@@ -2,6 +2,7 @@
 
 use std::{
     collections::{HashMap, HashSet},
+    io::Write as _,
     path::{Path, PathBuf},
     sync::{Arc, LazyLock, Mutex},
     time::{Duration, SystemTime},
@@ -162,9 +163,36 @@ pub struct ContentStore {
     orphan_grace: Duration,
 }
 
-fn compute_version(raw: &str) -> String {
-    let digest = Sha256::digest(raw.as_bytes());
-    hex::encode(digest)[..16].to_string()
+fn compute_catalog_version<T: Serialize>(value: &T) -> Result<String, StoreError> {
+    let mut hasher = Sha256Writer(Sha256::new());
+    serde_json::to_writer(&mut hasher, value)?;
+    hasher.flush()?;
+    let full_hex = hex::encode(hasher.0.finalize());
+    Ok(full_hex[..16].to_string())
+}
+
+#[derive(Serialize)]
+struct EventsCatalogRef<'a> {
+    venues: &'a [EventVenue],
+    events: &'a [EventRecord],
+}
+
+#[derive(Serialize)]
+struct ArticlesCatalogRef<'a> {
+    articles: &'a [ArticleRecord],
+}
+
+struct Sha256Writer(Sha256);
+
+impl std::io::Write for Sha256Writer {
+    fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+        self.0.update(buf);
+        Ok(buf.len())
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
 }
 
 static EVENTS_BACKUP_RE: LazyLock<Regex> = LazyLock::new(|| {
@@ -448,11 +476,15 @@ impl ContentStore {
     }
 
     pub async fn read_events(&self) -> Result<EventsSnapshot, StoreError> {
-        let venue_rows = sqlx::query(
-            "SELECT name, street_address, postal_code, district, lat, lon FROM venues ORDER BY position ASC",
-        )
-        .fetch_all(&self.pool)
-        .await?;
+        let (venue_rows, event_rows) = tokio::try_join!(
+            sqlx::query(
+                "SELECT name, street_address, postal_code, district, lat, lon FROM venues ORDER BY position ASC",
+            )
+            .fetch_all(&self.pool),
+            sqlx::query("SELECT payload FROM events ORDER BY position ASC")
+                .fetch_all(&self.pool),
+        )?;
+
         let venues: Vec<EventVenue> = venue_rows
             .into_iter()
             .map(|r| EventVenue {
@@ -465,23 +497,20 @@ impl ContentStore {
             })
             .collect();
 
-        let event_rows = sqlx::query("SELECT payload FROM events ORDER BY position ASC")
-            .fetch_all(&self.pool)
-            .await?;
         let mut events = Vec::with_capacity(event_rows.len());
         for r in event_rows {
             let val: serde_json::Value = r.get("payload");
             let ev: EventRecord = serde_json::from_value(val)?;
             events.push(ev);
         }
-        let raw = serde_json::to_string(&EventsCatalog {
-            venues: venues.clone(),
-            events: events.clone(),
+        let version = compute_catalog_version(&EventsCatalogRef {
+            venues: &venues,
+            events: &events,
         })?;
         Ok(EventsSnapshot {
             venues,
             events,
-            version: compute_version(&raw),
+            version,
         })
     }
 
@@ -495,13 +524,10 @@ impl ContentStore {
             let art: ArticleRecord = serde_json::from_value(val)?;
             articles.push(art);
         }
-        let raw = serde_json::to_string(&ArticlesCatalog {
-            articles: articles.clone(),
+        let version = compute_catalog_version(&ArticlesCatalogRef {
+            articles: &articles,
         })?;
-        Ok(ArticlesSnapshot {
-            articles,
-            version: compute_version(&raw),
-        })
+        Ok(ArticlesSnapshot { articles, version })
     }
 
     pub async fn mutate_events<F>(
@@ -538,14 +564,14 @@ impl ContentStore {
         let _ = self.prune_orphaned_uploads().await;
         self.trigger_rebuild();
 
-        let raw = serde_json::to_string(&EventsCatalog {
-            venues: venues.clone(),
-            events: sanitized.clone(),
+        let version = compute_catalog_version(&EventsCatalogRef {
+            venues: &venues,
+            events: &sanitized,
         })?;
         Ok(EventsSnapshot {
             venues,
             events: sanitized,
-            version: compute_version(&raw),
+            version,
         })
     }
 
@@ -591,13 +617,13 @@ impl ContentStore {
             self.trigger_rebuild();
         }
 
-        let raw = serde_json::to_string(&ArticlesCatalog {
-            articles: sanitized.clone(),
+        let version = compute_catalog_version(&ArticlesCatalogRef {
+            articles: &sanitized,
         })?;
         Ok((
             ArticlesSnapshot {
                 articles: sanitized,
-                version: compute_version(&raw),
+                version,
             },
             published_changed,
         ))
@@ -612,38 +638,68 @@ impl ContentStore {
         sqlx::query("DELETE FROM events").execute(&mut *tx).await?;
         sqlx::query("DELETE FROM venues").execute(&mut *tx).await?;
 
-        for (i, v) in venues.iter().enumerate() {
+        if !venues.is_empty() {
+            let positions: Vec<i32> = (0..venues.len())
+                .map(|i| i32::try_from(i).unwrap_or(0))
+                .collect();
+            let names: Vec<Option<&str>> = venues.iter().map(|v| v.name.as_deref()).collect();
+            let streets: Vec<Option<&str>> =
+                venues.iter().map(|v| v.street_address.as_deref()).collect();
+            let postals: Vec<Option<&str>> =
+                venues.iter().map(|v| v.postal_code.as_deref()).collect();
+            let districts: Vec<Option<&str>> =
+                venues.iter().map(|v| v.district.as_deref()).collect();
+            let lats: Vec<Option<f64>> = venues.iter().map(|v| v.lat).collect();
+            let lons: Vec<Option<f64>> = venues.iter().map(|v| v.lon).collect();
+
             sqlx::query(
                 "INSERT INTO venues (position, name, street_address, postal_code, district, lat, lon)
-                 VALUES ($1, $2, $3, $4, $5, $6, $7)",
+                 SELECT * FROM UNNEST($1::int4[], $2::text[], $3::text[], $4::text[], $5::text[], $6::float8[], $7::float8[])",
             )
-            .bind(i32::try_from(i).unwrap_or(0))
-            .bind(&v.name)
-            .bind(&v.street_address)
-            .bind(&v.postal_code)
-            .bind(&v.district)
-            .bind(v.lat)
-            .bind(v.lon)
+            .bind(&positions)
+            .bind(&names)
+            .bind(&streets)
+            .bind(&postals)
+            .bind(&districts)
+            .bind(&lats)
+            .bind(&lons)
             .execute(&mut *tx)
             .await?;
         }
-        for (i, ev) in events.iter().enumerate() {
-            let payload = serde_json::to_value(ev)?;
+
+        if !events.is_empty() {
+            let positions: Vec<i32> = (0..events.len())
+                .map(|i| i32::try_from(i).unwrap_or(0))
+                .collect();
+            let ids: Vec<&str> = events.iter().map(|e| e.id.as_str()).collect();
+            let slugs: Vec<&str> = events.iter().map(|e| e.slug.as_str()).collect();
+            let starts: Vec<&str> = events.iter().map(|e| e.start_date.as_str()).collect();
+            let ends: Vec<Option<&str>> = events.iter().map(|e| e.end_date.as_deref()).collect();
+            let statuses: Vec<&str> = events.iter().map(|e| e.status.as_str()).collect();
+            let categories: Vec<&str> = events.iter().map(|e| e.category.as_str()).collect();
+            let mut payloads = Vec::with_capacity(events.len());
+            for ev in events {
+                payloads.push(serde_json::to_string(ev)?);
+            }
+
             sqlx::query(
                 "INSERT INTO events (position, id, slug, start_date, end_date, status, category, payload)
-                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+                 SELECT pos, id, slug, start_date, end_date, status, category, payload::jsonb
+                 FROM UNNEST($1::int4[], $2::text[], $3::text[], $4::text[], $5::text[], $6::text[], $7::text[], $8::text[])
+                   AS t(pos, id, slug, start_date, end_date, status, category, payload)",
             )
-            .bind(i32::try_from(i).unwrap_or(0))
-            .bind(&ev.id)
-            .bind(&ev.slug)
-            .bind(&ev.start_date)
-            .bind(&ev.end_date)
-            .bind(&ev.status)
-            .bind(&ev.category)
-            .bind(payload)
+            .bind(&positions)
+            .bind(&ids)
+            .bind(&slugs)
+            .bind(&starts)
+            .bind(&ends)
+            .bind(&statuses)
+            .bind(&categories)
+            .bind(&payloads)
             .execute(&mut *tx)
             .await?;
         }
+
         tx.commit().await?;
         Ok(())
     }
@@ -653,19 +709,34 @@ impl ContentStore {
         sqlx::query("DELETE FROM articles")
             .execute(&mut *tx)
             .await?;
-        for (i, art) in articles.iter().enumerate() {
-            let payload = serde_json::to_value(art)?;
+        if !articles.is_empty() {
+            let positions: Vec<i32> = (0..articles.len())
+                .map(|i| i32::try_from(i).unwrap_or(0))
+                .collect();
+            let ids: Vec<&str> = articles.iter().map(|a| a.id.as_str()).collect();
+            let slugs: Vec<&str> = articles.iter().map(|a| a.slug.as_str()).collect();
+            let kinds: Vec<&str> = articles.iter().map(|a| a.kind.as_str()).collect();
+            let statuses: Vec<&str> = articles.iter().map(|a| a.status.as_str()).collect();
+            let published_ats: Vec<&str> =
+                articles.iter().map(|a| a.published_at.as_str()).collect();
+            let mut payloads = Vec::with_capacity(articles.len());
+            for art in articles {
+                payloads.push(serde_json::to_string(art)?);
+            }
+
             sqlx::query(
                 "INSERT INTO articles (position, id, slug, kind, status, published_at, payload)
-                 VALUES ($1, $2, $3, $4, $5, $6, $7)",
+                 SELECT pos, id, slug, kind, status, published_at, payload::jsonb
+                 FROM UNNEST($1::int4[], $2::text[], $3::text[], $4::text[], $5::text[], $6::text[], $7::text[])
+                   AS t(pos, id, slug, kind, status, published_at, payload)",
             )
-            .bind(i32::try_from(i).unwrap_or(0))
-            .bind(&art.id)
-            .bind(&art.slug)
-            .bind(&art.kind)
-            .bind(&art.status)
-            .bind(&art.published_at)
-            .bind(payload)
+            .bind(&positions)
+            .bind(&ids)
+            .bind(&slugs)
+            .bind(&kinds)
+            .bind(&statuses)
+            .bind(&published_ats)
+            .bind(&payloads)
             .execute(&mut *tx)
             .await?;
         }
@@ -674,11 +745,12 @@ impl ContentStore {
     }
 
     async fn write_events_backup(&self, current: &EventsSnapshot) -> Result<(), StoreError> {
-        let payload = serde_json::to_value(EventsCatalog {
-            venues: current.venues.clone(),
-            events: current.events.clone(),
+        let raw_bytes = serde_json::to_vec(&EventsCatalogRef {
+            venues: &current.venues,
+            events: &current.events,
         })?;
-        let raw_len = i32::try_from(serde_json::to_vec(&payload)?.len()).unwrap_or(0);
+        let raw_len = i32::try_from(raw_bytes.len()).unwrap_or(0);
+        let payload: serde_json::Value = serde_json::from_slice(&raw_bytes)?;
         let filename = make_backup_filename("events");
         sqlx::query(
             "INSERT INTO event_backups (filename, created_at, payload, size_bytes)
@@ -702,10 +774,11 @@ impl ContentStore {
     }
 
     async fn write_articles_backup(&self, current: &ArticlesSnapshot) -> Result<(), StoreError> {
-        let payload = serde_json::to_value(ArticlesCatalog {
-            articles: current.articles.clone(),
+        let raw_bytes = serde_json::to_vec(&ArticlesCatalogRef {
+            articles: &current.articles,
         })?;
-        let raw_len = i32::try_from(serde_json::to_vec(&payload)?.len()).unwrap_or(0);
+        let raw_len = i32::try_from(raw_bytes.len()).unwrap_or(0);
+        let payload: serde_json::Value = serde_json::from_slice(&raw_bytes)?;
         let filename = make_backup_filename("articles");
         sqlx::query(
             "INSERT INTO article_backups (filename, created_at, payload, size_bytes)
@@ -767,11 +840,11 @@ impl ContentStore {
         let _ = self.prune_orphaned_uploads().await;
         self.trigger_rebuild();
 
-        let raw = serde_json::to_string(&parsed)?;
+        let version = compute_catalog_version(&parsed)?;
         Ok(EventsSnapshot {
             venues: parsed.venues,
             events: parsed.events,
-            version: compute_version(&raw),
+            version,
         })
     }
 
@@ -796,10 +869,10 @@ impl ContentStore {
         self.write_articles_tx(&parsed.articles).await?;
         self.trigger_rebuild();
 
-        let raw = serde_json::to_string(&parsed)?;
+        let version = compute_catalog_version(&parsed)?;
         Ok(ArticlesSnapshot {
             articles: parsed.articles,
-            version: compute_version(&raw),
+            version,
         })
     }
 

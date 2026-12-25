@@ -411,6 +411,15 @@ export function eventListSchema(items: readonly ClubEvent[]) {
 
 export function buildTicketUrl(url: string, slug: string): string {
   if (!url.includes('fienta.com')) return url;
+  if (
+    url.startsWith('https://fienta.com/') &&
+    !url.includes('#') &&
+    !url.includes('@') &&
+    !url.includes('utm_source=')
+  ) {
+    const sep = url.includes('?') ? '&' : '?';
+    return `${url}${sep}utm_source=gantclub.ee&utm_medium=site&utm_campaign=${encodeURIComponent(slug)}`;
+  }
   const parsed = new URL(url);
   if (parsed.hostname === 'fienta.com' && !parsed.searchParams.has('utm_source')) {
     parsed.searchParams.set('utm_source', 'gantclub.ee');
@@ -424,7 +433,7 @@ const OFFER_WINDOW_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
 const DEFAULT_EVENT_DURATION_MS = 2 * 60 * 60 * 1000;
 
 function formatOfferValidFrom(startDate: string): string {
-  return new Date(Date.parse(startDate) - OFFER_WINDOW_DAYS_MS).toISOString().replace(/\.\d{3}Z$/, 'Z');
+  return `${new Date(Date.parse(startDate) - OFFER_WINDOW_DAYS_MS).toISOString().slice(0, 19)}Z`;
 }
 
 export function resolveEventEndDate(startDate: string, endDate?: string): string {
@@ -547,7 +556,8 @@ export function eventSchema(event: ClubEvent, now: Date) {
 
 export function serializeJsonLd(data: object): string {
   // Avoid closing the surrounding script element through a value in the data.
-  return JSON.stringify(data).replace(/</g, '\\u003c');
+  const raw = JSON.stringify(data);
+  return raw.includes('<') ? raw.replace(/</g, '\\u003c') : raw;
 }
 
 export function articleListSchema(items: readonly ClubArticle[]) {

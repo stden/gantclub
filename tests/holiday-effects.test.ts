@@ -217,6 +217,7 @@ test('builds deterministic garland, pine needles, ornaments, sky stars, snow, gl
   const randomGlint = createTrailGlint(120, 180);
   assert.ok(randomGlint.size >= 2.2);
   const detGlint = createTrailGlint(120, 180, () => 0.5);
+  assert.deepEqual(stepTrailGlints([], 0.05), []);
   assert.equal(stepTrailGlints([detGlint], 0).length, 1);
   const expiredGlint = { ...detGlint, life: 0.02 };
   const survivingGlints = stepTrailGlints([expiredGlint, detGlint], 0.05);
@@ -229,6 +230,7 @@ test('builds deterministic garland, pine needles, ornaments, sky stars, snow, gl
   assert.equal(sparks.length, 6);
   assert.equal(sparks[0].gravity, 95);
   assert.equal(sparks[5].gravity, 130);
+  assert.deepEqual(stepFireworkParticles([], 0.05), []);
   assert.equal(stepFireworkParticles(sparks, 0), sparks);
 
   sparks[0].life = 0.02;

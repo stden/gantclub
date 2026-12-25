@@ -24,7 +24,7 @@ const XML_ESCAPE_MAP: Record<string, string> = {
 };
 
 function escapeXml(value: string): string {
-  return value.replace(/[&<>"']/g, (ch) => XML_ESCAPE_MAP[ch]);
+  return /[&<>"']/.test(value) ? value.replace(/[&<>"']/g, (ch) => XML_ESCAPE_MAP[ch]) : value;
 }
 
 function eventLastMod(event: ClubEvent, releaseDay: string): string {
