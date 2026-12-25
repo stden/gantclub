@@ -1,0 +1,62 @@
+name: Lint
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  workflows:
+    name: GitHub Actions, YAML and Shell
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check GitHub Actions with actionlint
+        run: |
+          go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
+          "$(go env GOPATH)/bin/actionlint"
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Check YAML with yamllint
+        run: |
+          python -m pip install yamllint==1.38.0
+          yamllint --strict .github
+      - name: Check shell scripts with ShellCheck
+        run: shellcheck scripts/*.sh
+
+  frontend:
+    name: ESLint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run lint
+
+  python:
+    name: Ruff and Bandit
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: python -m pip install ruff==0.17.8 bandit==1.9.4
+      - run: ruff check --output-format=github tests/e2e
+      - run: bandit -c .bandit.yaml -q -r tests/e2e

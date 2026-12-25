@@ -1,0 +1,1094 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="auto">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>GANT Club — 100% Rust Server Architecture</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f8fafc;
+      --panel: #ffffff;
+      --panel-soft: #f1f5f9;
+      --border: #cbd5e1;
+      --border-strong: #94a3b8;
+      --fg: #0f172a;
+      --muted: #475569;
+      --grid: rgba(15, 23, 42, 0.08);
+      --rust: #c2410c;
+      --rust-bg: rgba(194, 65, 12, 0.07);
+      --rust-border: rgba(194, 65, 12, 0.55);
+      --accent: #2563eb;
+      --accent-fg: #ffffff;
+      --build: #b45309;
+      --build-bg: rgba(180, 83, 9, 0.08);
+      --ok: #047857;
+      --ok-bg: rgba(4, 120, 87, 0.1);
+      --edge: #64748b;
+      --shadow: 0 12px 32px rgba(15, 23, 42, 0.07);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root[data-theme="auto"] {
+        --bg: #0b1120;
+        --panel: #111827;
+        --panel-soft: #1e293b;
+        --border: #334155;
+        --border-strong: #475569;
+        --fg: #f8fafc;
+        --muted: #94a3b8;
+        --grid: rgba(148, 163, 184, 0.11);
+        --rust: #fb923c;
+        --rust-bg: rgba(249, 115, 22, 0.11);
+        --rust-border: rgba(251, 146, 60, 0.65);
+        --accent: #60a5fa;
+        --accent-fg: #0b1120;
+        --build: #fbbf24;
+        --build-bg: rgba(251, 191, 36, 0.1);
+        --ok: #34d399;
+        --ok-bg: rgba(52, 211, 153, 0.14);
+        --edge: #64748b;
+        --shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+      }
+    }
+    :root[data-theme="dark"] {
+      --bg: #0b1120;
+      --panel: #111827;
+      --panel-soft: #1e293b;
+      --border: #334155;
+      --border-strong: #475569;
+      --fg: #f8fafc;
+      --muted: #94a3b8;
+      --grid: rgba(148, 163, 184, 0.11);
+      --rust: #fb923c;
+      --rust-bg: rgba(249, 115, 22, 0.11);
+      --rust-border: rgba(251, 146, 60, 0.65);
+      --accent: #60a5fa;
+      --accent-fg: #0b1120;
+      --build: #fbbf24;
+      --build-bg: rgba(251, 191, 36, 0.1);
+      --ok: #34d399;
+      --ok-bg: rgba(52, 211, 153, 0.14);
+      --edge: #64748b;
+      --shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--fg);
+      line-height: 1.45;
+      padding: 24px 16px 40px;
+    }
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    .shell {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .title-group h1 {
+      margin: 0 0 4px;
+      font-size: clamp(1.3rem, 2.5vw, 1.7rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .title-group p {
+      margin: 0;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .segmented {
+      display: inline-flex;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--panel);
+      padding: 3px;
+      gap: 2px;
+    }
+    .seg-btn, .theme-btn {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font: inherit;
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+    .seg-btn:hover, .theme-btn:hover { color: var(--fg); background: var(--panel-soft); }
+    .seg-btn[aria-pressed="true"] {
+      background: var(--accent);
+      color: var(--accent-fg);
+    }
+    .theme-btn {
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--fg);
+      border-radius: 10px;
+      padding: 8px 12px;
+    }
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .badge {
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+    }
+    .badge-rust { color: var(--rust); background: var(--rust-bg); border-color: var(--rust-border); }
+    .badge-ok { color: var(--ok); background: var(--ok-bg); border-color: color-mix(in srgb, var(--ok) 40%, transparent); }
+    .badge-build { color: var(--build); background: var(--build-bg); border-color: color-mix(in srgb, var(--build) 40%, transparent); }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      overflow-x: auto;
+      white-space: nowrap;
+      background: var(--panel-soft);
+    }
+    .flows {
+      display: inline-flex;
+      gap: 6px;
+      align-items: center;
+    }
+    .flow-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--fg);
+      font: inherit;
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+    }
+    .flow-btn:hover { border-color: var(--border-strong); }
+    .flow-btn[aria-pressed="true"] {
+      background: var(--rust);
+      color: #ffffff;
+      border-color: var(--rust);
+    }
+    .hint {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .canvas {
+      padding: 14px 12px 10px;
+      overflow-x: auto;
+      background-image: radial-gradient(var(--grid) 1.2px, transparent 1.2px);
+      background-size: 20px 20px;
+    }
+    svg.diagram {
+      width: 100%;
+      min-width: 780px;
+      height: auto;
+      display: block;
+    }
+    .rust-zone {
+      fill: var(--rust-bg);
+      stroke: var(--rust-border);
+      stroke-width: 2;
+    }
+    .node {
+      cursor: pointer;
+      outline: none;
+      transition: opacity 0.2s ease;
+    }
+    .node .box {
+      fill: var(--panel);
+      stroke: var(--border-strong);
+      stroke-width: 1.4;
+      transition: stroke 0.2s ease, stroke-width 0.2s ease, filter 0.2s ease;
+    }
+    .node .box-dashed {
+      stroke-dasharray: 6 4;
+      fill: var(--build-bg);
+      stroke: var(--build);
+    }
+    .node:hover .box,
+    .node:focus-visible .box,
+    .node.selected .box {
+      stroke: var(--accent);
+      stroke-width: 2.4;
+    }
+    .node.active-rust .box {
+      stroke: var(--rust);
+      stroke-width: 2.2;
+    }
+    .node.active-build .box {
+      stroke: var(--build);
+      stroke-width: 2.2;
+    }
+    .node.dim { opacity: 0.25; }
+    .edge {
+      fill: none;
+      stroke: var(--edge);
+      stroke-width: 1.7;
+      opacity: 0.58;
+      transition: opacity 0.2s ease, stroke 0.2s ease, stroke-width 0.2s ease;
+    }
+    .edge-build { stroke-dasharray: 6 4; }
+    @keyframes flowDash {
+      to { stroke-dashoffset: -24; }
+    }
+    .edge.active {
+      stroke: var(--rust);
+      stroke-width: 2.5;
+      opacity: 1;
+      stroke-dasharray: 7 5;
+      animation: flowDash 0.85s linear infinite;
+    }
+    .edge.build-active {
+      stroke: var(--build);
+      stroke-width: 2.5;
+      opacity: 1;
+      stroke-dasharray: 6 4;
+      animation: flowDash 0.95s linear infinite;
+    }
+    .edge.dim { opacity: 0.13; }
+
+    .inspector {
+      padding: 16px 20px;
+      border-top: 1px solid var(--border);
+      background: var(--panel);
+      display: grid;
+      grid-template-columns: 1.5fr 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+    @media (max-width: 720px) {
+      .inspector { grid-template-columns: 1fr; }
+    }
+    .inspector h2 {
+      margin: 0 0 6px;
+      font-size: 1rem;
+      font-weight: 700;
+    }
+    .inspector p {
+      margin: 0;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+    .meta-block {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .meta-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .chip {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.76rem;
+      padding: 3px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--panel-soft);
+      color: var(--fg);
+    }
+    .footer {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      padding: 0 4px;
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="header">
+      <div class="title-group">
+        <h1 id="page-title">GANT Club — 100% Rust Server Architecture</h1>
+        <p id="page-subtitle">Single Rust binary in production; SvelteKit runs strictly at build time to emit static files.</p>
+      </div>
+      <div class="header-actions">
+        <div class="segmented" role="group" aria-label="Language">
+          <button type="button" class="seg-btn" data-lang="en" aria-pressed="true">EN</button>
+          <button type="button" class="seg-btn" data-lang="et" aria-pressed="false">ET</button>
+          <button type="button" class="seg-btn" data-lang="ru" aria-pressed="false">RU</button>
+        </div>
+        <button type="button" id="theme-toggle" class="theme-btn" aria-label="Toggle theme">Theme: Auto</button>
+      </div>
+    </header>
+
+    <div class="badges">
+      <span class="badge badge-rust" id="badge-rust">100% Rust Server</span>
+      <span class="badge badge-ok" id="badge-node">No Node.js Runtime</span>
+      <span class="badge badge-build" id="badge-build">Build-Time Only SSG</span>
+      <span class="badge badge-ok mono">#![forbid(unsafe_code)]</span>
+    </div>
+
+    <section class="card">
+      <div class="toolbar">
+        <div class="flows" role="group" aria-label="Traffic flows">
+          <button type="button" class="flow-btn" data-flow="all" aria-pressed="true"></button>
+          <button type="button" class="flow-btn" data-flow="static" aria-pressed="false"></button>
+          <button type="button" class="flow-btn" data-flow="member" aria-pressed="false"></button>
+          <button type="button" class="flow-btn" data-flow="admin" aria-pressed="false"></button>
+          <button type="button" class="flow-btn" data-flow="mcp" aria-pressed="false"></button>
+          <button type="button" class="flow-btn" data-flow="fienta" aria-pressed="false"></button>
+          <button type="button" class="flow-btn" data-flow="build" aria-pressed="false"></button>
+        </div>
+        <span class="hint" id="hint-text">Click any node or press Esc to reset</span>
+      </div>
+
+      <div class="canvas">
+        <svg class="diagram" viewBox="0 0 960 390" role="img" aria-label="GANT Club 100% Rust server architecture diagram">
+          <defs>
+            <marker id="arr" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+              <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="var(--edge)" />
+            </marker>
+            <marker id="arr-rust" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+              <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="var(--rust)" />
+            </marker>
+            <marker id="arr-build" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+              <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="var(--build)" />
+            </marker>
+          </defs>
+
+          <!-- Rust Server Outer Container -->
+          <rect x="372" y="118" width="310" height="254" rx="16" class="rust-zone" />
+          <text id="rust-zone-title" x="527" y="142" text-anchor="middle" font-size="12.5" font-weight="800" fill="var(--rust)">100% RUST SERVER · gantclub-backend</text>
+          <text id="rust-zone-sub" x="527" y="160" text-anchor="middle" font-size="11.5" fill="var(--muted)" class="mono">127.0.0.1:3842 · systemd · unsafe forbidden</text>
+
+          <!-- Edges -->
+          <path class="edge" data-flows="static,member,admin" d="M 174 176 C 194 176, 194 212, 212 212" marker-end="url(#arr)" />
+          <path class="edge" data-flows="mcp" d="M 174 282 C 194 282, 194 242, 212 242" marker-end="url(#arr)" />
+          <path class="edge" data-flows="static" d="M 277 184 L 277 63 Q 277 55 285 55 L 378 55" marker-end="url(#arr)" />
+          <path class="edge" data-flows="admin" d="M 342 206 L 388 197" marker-end="url(#arr)" />
+          <path class="edge" data-flows="member" d="M 342 227 L 388 251" marker-end="url(#arr)" />
+          <path class="edge" data-flows="mcp" d="M 342 248 L 388 305" marker-end="url(#arr)" />
+
+          <path class="edge" data-flows="admin,fienta" d="M 666 197 C 696 197, 698 152, 728 152" marker-end="url(#arr)" />
+          <path class="edge" data-flows="member" d="M 666 242 C 698 242, 698 168, 728 168" marker-end="url(#arr)" />
+          <path class="edge" data-flows="member" d="M 666 252 L 728 247" marker-end="url(#arr)" />
+          <path class="edge" data-flows="member" d="M 666 264 C 696 264, 698 329, 728 329" marker-end="url(#arr)" />
+          <path class="edge edge-build" data-flows="fienta" d="M 728 314 C 700 314, 704 206, 666 206" marker-end="url(#arr)" />
+          <path class="edge" data-flows="mcp" d="M 666 305 L 694 305 Q 702 305 702 295 L 702 190 Q 702 182 710 182 L 728 182" marker-end="url(#arr)" />
+
+          <path class="edge edge-build" data-flows="build,fienta" d="M 832 132 L 832 86" marker-end="url(#arr)" />
+          <path class="edge edge-build" data-flows="build,fienta" d="M 664 55 L 608 55" marker-end="url(#arr)" />
+
+          <!-- Edge Labels -->
+          <text id="lbl-static" x="326" y="46" text-anchor="middle" font-size="11.5" fill="var(--muted)">/* · feeds</text>
+          <text id="lbl-html" x="636" y="46" text-anchor="middle" font-size="11.5" fill="var(--muted)">HTML</text>
+          <text id="lbl-build" x="842" y="114" font-size="11.5" fill="var(--muted)">build</text>
+
+          <!-- Client Nodes -->
+          <g class="node" tabindex="0" role="button" data-node="browser" data-flows="static,member,admin">
+            <rect x="24" y="144" width="150" height="64" rx="10" class="box" />
+            <text id="t-browser" x="99" y="172" text-anchor="middle" font-size="13.5" font-weight="700" fill="var(--fg)"></text>
+            <text id="s-browser" x="99" y="192" text-anchor="middle" font-size="11.5" fill="var(--muted)"></text>
+          </g>
+
+          <g class="node" tabindex="0" role="button" data-node="mcpclient" data-flows="mcp">
+            <rect x="24" y="250" width="150" height="64" rx="10" class="box" />
+            <text id="t-mcpclient" x="99" y="278" text-anchor="middle" font-size="13.5" font-weight="700" fill="var(--fg)"></text>
+            <text id="s-mcpclient" x="99" y="298" text-anchor="middle" font-size="11.5" fill="var(--muted)"></text>
+          </g>
+
+          <!-- Edge Node -->
+          <g class="node" tabindex="0" role="button" data-node="caddy" data-flows="static,member,admin,mcp">
+            <rect x="212" y="184" width="130" height="86" rx="10" class="box" />
+            <text id="t-caddy" x="277" y="213" text-anchor="middle" font-size="13.5" font-weight="700" fill="var(--fg)"></text>
+            <text id="s-caddy" x="277" y="233" text-anchor="middle" font-size="11.5" fill="var(--muted)"></text>
+            <text id="s2-caddy" x="277" y="251" text-anchor="middle" font-size="11.5" fill="var(--muted)"></text>
+          </g>
+
+          <!-- Top Static & Build-Time Nodes -->
+          <g class="node" tabindex="0" role="button" data-node="static" data-flows="static,build,fienta">
+            <rect x="378" y="24" width="230" height="62" rx="10" class="box" />
+            <text id="t-static" x="493" y="51" text-anchor="middle" font-size="13.5" font-weight="700" fill="var(--fg)"></text>
+            <text id="s-static" x="493" y="70" text-anchor="middle" font-size="11.5" fill="var(--muted)"></text>
+          </g>
+
+          <g class="node" tabindex="0" role="button" data-node="ssg" data-flows="build,fienta">
+            <rect x="664" y="24" width="272" height="62" rx="10" class="box box-dashed" />
+            <text id="t-ssg" x="800" y="51" text-anchor="middle" font-size="13.5" font-weight="700" fill="var(--fg)"></text>
+            <text id="s-ssg" x="800" y="70" text-anchor="middle" font-size="11.5" fill="var(--muted)"></text>
+          </g>
+
+          <!-- Rust Server Internal Modules -->
+          <g class="node" tabindex="0" role="button" data-node="admin" data-flows="admin,fienta">
+            <rect x="388" y="174" width="278" height="46" rx="8" class="box" />
+            <text id="t-admin" x="402" y="202" font-size="13" font-weight="700" fill="var(--fg)"></text>
+            <text x="652" y="202" text-anchor="end" font-size="11" fill="var(--muted)" class="mono">/admin/ · /api/admin/*</text>
+          </g>
+
+          <g class="node" tabindex="0" role="button" data-node="member" data-flows="member">
+            <rect x="388" y="228" width="278" height="46" rx="8" class="box" />
+            <text id="t-member" x="402" y="256" font-size="13" font-weight="700" fill="var(--fg)"></text>
+            <text x="652" y="256" text-anchor="end" font-size="11" fill="var(--muted)" class="mono">/api/member/*</text>
+          </g>
+
+          <g class="node" tabindex="0" role="button" data-node="mcp" data-flows="mcp">
+            <rect x="388" y="282" width="278" height="46" rx="8" class="box" />
+            <text id="t-mcp" x="402" y="310" font-size="13" font-weight="700" fill="var(--fg)"></text>
+            <text x="652" y="310" text-anchor="end" font-size="11" fill="var(--muted)" class="mono">/api/mcp · .well-known</text>
+          </g>
+
+          <g class="node" tabindex="0" role="button" data-node="core" data-flows="admin,member,mcp,fienta">
+            <rect x="388" y="336" width="278" height="26" rx="6" class="box" />
+            <text x="527" y="353" text-anchor="middle" font-size="11.5" fill="var(--muted)" class="mono">Axum · Tokio · dara-* · fienta_sync · sqlx</text>
+          </g>
+
+          <!-- Data & External Services -->
+          <g class="node" tabindex="0" role="button" data-node="pg" data-flows="admin,member,mcp,build,fienta">
+            <rect x="728" y="132" width="208" height="66" rx="10" class="box" />
+            <text id="t-pg" x="832" y="161" text-anchor="middle" font-size="13.5" font-weight="700" fill="var(--fg)"></text>
+            <text id="s-pg" x="832" y="181" text-anchor="middle" font-size="11.5" fill="var(--muted)"></text>
+          </g>
+
+          <g class="node" tabindex="0" role="button" data-node="oauth" data-flows="member">
+            <rect x="728" y="214" width="208" height="66" rx="10" class="box" />
+            <text id="t-oauth" x="832" y="243" text-anchor="middle" font-size="13.5" font-weight="700" fill="var(--fg)"></text>
+            <text id="s-oauth" x="832" y="263" text-anchor="middle" font-size="11.5" fill="var(--muted)"></text>
+          </g>
+
+          <g class="node" tabindex="0" role="button" data-node="smtp" data-flows="member,fienta">
+            <rect x="728" y="296" width="208" height="66" rx="10" class="box" />
+            <text id="t-smtp" x="832" y="325" text-anchor="middle" font-size="13.5" font-weight="700" fill="var(--fg)"></text>
+            <text id="s-smtp" x="832" y="345" text-anchor="middle" font-size="11.5" fill="var(--muted)"></text>
+          </g>
+        </svg>
+      </div>
+
+      <div class="inspector" aria-live="polite">
+        <div>
+          <h2 id="insp-title"></h2>
+          <p id="insp-desc"></p>
+        </div>
+        <div class="meta-block">
+          <div class="meta-label" id="insp-files-label">Files / Crates</div>
+          <div class="chips" id="insp-chips"></div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span id="footer-left">Offline-ready single HTML file — zero external CDNs.</span>
+      <span class="mono">docs/architecture.html</span>
+    </footer>
+  </main>
+
+  <script>
+    const I18N = {
+      en: {
+        title: "GANT Club — 100% Rust Server Architecture",
+        subtitle: "Single Rust binary in production; SvelteKit runs strictly at build time to emit static files.",
+        badgeRust: "100% Rust Server",
+        badgeNode: "No Node.js Runtime",
+        badgeBuild: "Build-Time Only SSG",
+        hint: "Click any node or press Esc to reset",
+        filesLabel: "Files / Crates",
+        footer: "Offline-ready single HTML file — zero external CDNs.",
+        themeAuto: "Theme: Auto",
+        themeLight: "Theme: Light",
+        themeDark: "Theme: Dark",
+        rustTitle: "100% RUST SERVER · gantclub-backend",
+        rustSub: "127.0.0.1:3842 · systemd · unsafe forbidden",
+        lblStatic: "/* · feeds",
+        lblHtml: "HTML",
+        lblBuild: "build",
+        flows: {
+          all: "All flows",
+          static: "Static",
+          member: "Gmail / Members",
+          admin: "Admin",
+          mcp: "MCP",
+          fienta: "Fienta Sync (15m)",
+          build: "Build (SSG)"
+        },
+        nodes: {
+          browser: { t: "Browser", s: "Visitors · members · admin" },
+          mcpclient: { t: "AI Agents", s: "MCP JSON-RPC 2.0" },
+          caddy: { t: "Caddy Edge", s: "TLS · HTTP/2-3", s2: "zstd · reverse_proxy" },
+          static: { t: "Static build/", s: "file_server · zero Node.js" },
+          ssg: { t: "Build: SvelteKit SSG", s: "adapter-static · outside runtime" },
+          admin: { t: "Admin UI & API" },
+          member: { t: "Members & OAuth" },
+          mcp: { t: "MCP API" },
+          pg: { t: "PostgreSQL", s: "events · articles · OTP" },
+          oauth: { t: "OAuth / OIDC", s: "Google PKCE · FB · TG" },
+          smtp: { t: "SMTP & Fienta", s: "lettre · Fienta sync (15m)" }
+        },
+        flowInfo: {
+          all: {
+            title: "Complete Runtime Overview",
+            desc: "Every dynamic endpoint runs inside gantclub-backend (Rust, Axum + Tokio + dara). Caddy serves static HTML directly from build/ with zero Node.js runtime in production.",
+            chips: ["backend/src/main.rs", "backend/src/lib.rs", "gantclub-admin.service", "127.0.0.1:3842"]
+          },
+          static: {
+            title: "Static Delivery (Zero Node.js)",
+            desc: "Caddy terminates TLS and serves prerendered HTML, CSS, JavaScript, sitemap.xml, rss.xml, llms.txt, and robots.txt directly from build/ via file_server.",
+            chips: ["build/", "Caddy file_server", "zstd / gzip", "HTTP/2 & HTTP/3"]
+          },
+          member: {
+            title: "Members, Gmail OAuth & Fienta Billing",
+            desc: "Handles member dashboards, Google (Gmail) OIDC + PKCE S256 with JWKS verification, 6-digit SMTP OTP codes for third-party domains, and Fienta 20 € half-year card checks.",
+            chips: ["member/http.rs", "member/oauth.rs", "member/email.rs", "member/fienta.rs", "member/availability.rs"]
+          },
+          admin: {
+            title: "Admin Panel & Content Management",
+            desc: "Serves /admin/ and /api/admin/* with scrypt password hashing, rate-limited login, announcement parsing, event image uploads, and member application review.",
+            chips: ["admin_http.rs", "auth.rs", "announcement.rs", "store.rs", "dara-rate-limit"]
+          },
+          mcp: {
+            title: "Model Context Protocol (MCP) Server",
+            desc: "Streamable HTTP JSON-RPC 2.0 endpoint for AI agents and editors. Read tools and resources are public; write tools and draft articles require Bearer MCP_ADMIN_TOKEN.",
+            chips: ["backend/src/mcp.rs", "dara-mcp-server", "/api/mcp", "/.well-known/mcp.json"]
+          },
+          fienta: {
+            title: "Automatic Fienta Event Sync (15 min)",
+            desc: "fienta_sync.rs polls Fienta Public Events API (RU/ET/EN) every 15 minutes (or manually via /api/admin/fienta-sync), skips VIP cards/donations, downloads WebP covers, writes to PostgreSQL, and triggers atomic SSG rebuild on changes.",
+            chips: ["backend/src/fienta_sync.rs", "FIENTA_ORGANIZER_ID=25435", "/api/admin/fienta-sync", "atomic-build.mjs"]
+          },
+          build: {
+            title: "Build-Time Static Generation (SSG)",
+            desc: "SvelteKit runs strictly during CI or admin-triggered rebuilds. It reads the catalog from PostgreSQL and writes static files into build/ for Caddy.",
+            chips: ["@sveltejs/adapter-static", "npm run build", "db/seed.json", "src/routes/+layout.server.ts"]
+          }
+        },
+        nodeInfo: {
+          browser: {
+            title: "Browser Clients",
+            desc: "Visitors read static event pages and news; members sign in via Gmail or email OTP on /account/; administrators manage content on /admin/.",
+            chips: ["HTTPS", "/", "/events/", "/account/", "/admin/"]
+          },
+          mcpclient: {
+            title: "AI Agents & MCP Clients",
+            desc: "Automated clients discover tools via /.well-known/mcp.json and invoke JSON-RPC 2.0 methods over Streamable HTTP at /api/mcp.",
+            chips: ["JSON-RPC 2.0", "Streamable HTTP", "Bearer token (writes)"]
+          },
+          caddy: {
+            title: "Caddy Edge Reverse Proxy",
+            desc: "Manages Let's Encrypt TLS, HTTP/2 & HTTP/3, zstd/gzip compression, www-to-apex 308 redirects, static file serving, and proxying dynamic paths to Rust.",
+            chips: ["TLS Let's Encrypt", "file_server", "reverse_proxy", "404.html"]
+          },
+          static: {
+            title: "Static Output Directory (build/)",
+            desc: "Prerendered HTML pages, responsive WebP images, fonts, RSS, sitemap.xml, robots.txt, and llms.txt served directly without any Node.js process.",
+            chips: ["index.html", "sitemap.xml", "rss.xml", "llms.txt", "robots.txt"]
+          },
+          ssg: {
+            title: "SvelteKit SSG (Build-Time Only)",
+            desc: "Compiles Svelte 5 pages and queries PostgreSQL solely during npm run build. Never runs as a production server.",
+            chips: ["@sveltejs/adapter-static", "Svelte 5", "Vite", "npm run build"]
+          },
+          admin: {
+            title: "Admin UI & API (Rust)",
+            desc: "Serves editor assets, manages scrypt-authenticated sessions, parses announcements, uploads event imagery, and exposes member review endpoints.",
+            chips: ["admin_http.rs", "auth.rs", "announcement.rs", "scrypt", "dara-sanitize"]
+          },
+          member: {
+            title: "Members, OAuth & Billing (Rust)",
+            desc: "Implements member registration, Google/Facebook/Telegram OAuth callbacks, SMTP OTP fallback, Fienta checkout/order sync, and card expiry rules.",
+            chips: ["member/http.rs", "member/oauth.rs", "member/email.rs", "member/fienta.rs", "member/availability.rs"]
+          },
+          mcp: {
+            title: "MCP Server Module (Rust)",
+            desc: "Built on dara-mcp-server with public read tools, gantclub:// resources, and Bearer-protected article/event mutations.",
+            chips: ["backend/src/mcp.rs", "dara-mcp-server", "serde_json"]
+          },
+          core: {
+            title: "Shared Rust Core & dara Crates",
+            desc: "Zero unsafe code (#![forbid(unsafe_code)]), strict Clippy lints, TLS via rustls, shared middleware, config loading, rate limiting, and sanitization.",
+            chips: ["dara-service", "dara-config", "dara-rate-limit", "dara-http-client", "dara-sanitize", "sqlx"]
+          },
+          pg: {
+            title: "PostgreSQL Database",
+            desc: "Single persistent store for events, articles, member applications, verified accounts, sessions, and one-time login codes.",
+            chips: ["sqlx", "tls-rustls", "DATABASE_URL", "pg_dump"]
+          },
+          oauth: {
+            title: "External OAuth / OIDC Providers",
+            desc: "Google (Gmail, PKCE S256 + JWKS verified ID tokens), Facebook Login, and Telegram Login Widget.",
+            chips: ["reqwest", "jsonwebtoken", "PKCE S256", "JWKS cache 1h"]
+          },
+          smtp: {
+            title: "SMTP & Fienta Integrations",
+            desc: "Sends 6-digit login/verification codes via lettre (TLS/STARTTLS), syncs public events every 15m via fienta_sync.rs, and verifies 20 € half-year club card orders.",
+            chips: ["lettre", "fienta_sync.rs", "FIENTA_ORGANIZER_ID", "reqwest", "scraper"]
+          }
+        }
+      },
+      et: {
+        title: "GANT Club — 100% Rusti serveri arhitektuur",
+        subtitle: "Üks Rusti binaarfail tootmises; SvelteKit töötab ainult ehitamise ajal staatiliste failide loomiseks.",
+        badgeRust: "100% Rusti server",
+        badgeNode: "Ilma Node.js-ita",
+        badgeBuild: "SSG ainult ehitamisel",
+        hint: "Klõpsa plokil või vajuta Esc lähtestamiseks",
+        filesLabel: "Failid / Teegid",
+        footer: "Üks võrguühenduseta HTML-fail — ilma väliste CDN-ideta.",
+        themeAuto: "Teema: Auto",
+        themeLight: "Teema: Hele",
+        themeDark: "Teema: Tume",
+        rustTitle: "100% RUSTI SERVER · gantclub-backend",
+        rustSub: "127.0.0.1:3842 · systemd · unsafe keelatud",
+        lblStatic: "/* · vood",
+        lblHtml: "HTML",
+        lblBuild: "ehitus",
+        flows: {
+          all: "Kõik vood",
+          static: "Staatika",
+          member: "Gmail / Liikmed",
+          admin: "Haldus",
+          mcp: "MCP",
+          fienta: "Fienta sünk (15m)",
+          build: "Ehitus (SSG)"
+        },
+        nodes: {
+          browser: { t: "Brauser", s: "Külastajad · liikmed · admin" },
+          mcpclient: { t: "AI-agendid", s: "MCP JSON-RPC 2.0" },
+          caddy: { t: "Caddy Edge", s: "TLS · HTTP/2-3", s2: "zstd · reverse_proxy" },
+          static: { t: "Staatika build/", s: "file_server · ilma Node.js-ita" },
+          ssg: { t: "Ehitus: SvelteKit SSG", s: "adapter-static · väljaspool runtime'i" },
+          admin: { t: "Halduspaneel ja API" },
+          member: { t: "Liikmed ja OAuth" },
+          mcp: { t: "MCP API" },
+          pg: { t: "PostgreSQL", s: "üritused · artiklid · OTP" },
+          oauth: { t: "OAuth / OIDC", s: "Google PKCE · FB · TG" },
+          smtp: { t: "SMTP ja Fienta", s: "lettre · Fienta sünk (15m)" }
+        },
+        flowInfo: {
+          all: {
+            title: "Kogu käitusaja ülevaade",
+            desc: "Kõik dünaamilised päringud töötleb gantclub-backend (Rust, Axum + Tokio + dara). Caddy serveerib staatilist HTML-i otse kataloogist build/ ilma Node.js runtime'ita.",
+            chips: ["backend/src/main.rs", "backend/src/lib.rs", "gantclub-admin.service", "127.0.0.1:3842"]
+          },
+          static: {
+            title: "Staatiliste failide serveerimine",
+            desc: "Caddy lõpetab TLS-i ja serveerib eelrenderdatud HTML-i, CSS-i, JavaScripti, sitemap.xml, rss.xml, llms.txt ja robots.txt failid otse build/ kataloogist.",
+            chips: ["build/", "Caddy file_server", "zstd / gzip", "HTTP/2 & HTTP/3"]
+          },
+          member: {
+            title: "Liikmed, Gmail OAuth ja Fienta maksed",
+            desc: "Haldab liikmekontosid, Google (Gmail) OIDC + PKCE S256 autentimist koos JWKS-kontrolliga, 6-kohalisi SMTP OTP koode ja 20 € poole aasta liikmekaardi kontrolli Fientas.",
+            chips: ["member/http.rs", "member/oauth.rs", "member/email.rs", "member/fienta.rs", "member/availability.rs"]
+          },
+          admin: {
+            title: "Halduspaneel ja sisuhaldus",
+            desc: "Serveerib /admin/ ja /api/admin/* scrypt paroolide, päringupiirangute, teadaannete parsimise, piltide üleslaadimise ja ankeetide ülevaatusega.",
+            chips: ["admin_http.rs", "auth.rs", "announcement.rs", "store.rs", "dara-rate-limit"]
+          },
+          mcp: {
+            title: "MCP server (Model Context Protocol)",
+            desc: "Streamable HTTP JSON-RPC 2.0 otspunkt AI-agentidele ja redaktoritele. Lugemistööriistad on avalikud; kirjutamine ja mustandid nõuavad Bearer MCP_ADMIN_TOKEN võtit.",
+            chips: ["backend/src/mcp.rs", "dara-mcp-server", "/api/mcp", "/.well-known/mcp.json"]
+          },
+          fienta: {
+            title: "Automaatne Fienta sünkroniseerimine (15 min)",
+            desc: "fienta_sync.rs pärib Fienta avalikku API-d (RU/ET/EN) iga 15 minuti järel (või käsitsi /api/admin/fienta-sync), jätab VIP-kaardi ja annetused vahele, salvestab WebP-kaaned PostgreSQL-i ning käivitab uuesti ehitamise.",
+            chips: ["backend/src/fienta_sync.rs", "FIENTA_ORGANIZER_ID=25435", "/api/admin/fienta-sync", "atomic-build.mjs"]
+          },
+          build: {
+            title: "Ehitusaegne staatiline genereerimine",
+            desc: "SvelteKit käivitub ainult CI või administraatori uuesti ehituse käigus, loeb kataloogi PostgreSQL-ist ja kirjutab staatilised failid kataloogi build/.",
+            chips: ["@sveltejs/adapter-static", "npm run build", "db/seed.json", "src/routes/+layout.server.ts"]
+          }
+        },
+        nodeInfo: {
+          browser: {
+            title: "Brauserikliendid",
+            desc: "Külastajad loevad staatilisi üritusi ja uudiseid; liikmed logivad sisse Gmaili või e-posti koodiga lehel /account/; administraatorid haldavad sisu lehel /admin/.",
+            chips: ["HTTPS", "/", "/events/", "/account/", "/admin/"]
+          },
+          mcpclient: {
+            title: "AI-agendid ja MCP kliendid",
+            desc: "Automaatsed kliendid avastavad tööriistad aadressilt /.well-known/mcp.json ja kutsuvad JSON-RPC 2.0 meetodeid aadressil /api/mcp.",
+            chips: ["JSON-RPC 2.0", "Streamable HTTP", "Bearer token (kirjutamine)"]
+          },
+          caddy: {
+            title: "Caddy servaproksi",
+            desc: "Haldab Let's Encrypt TLS-i, HTTP/2 ja HTTP/3, zstd/gzip tihendamist, 308 suunamist, staatilisi faile ja proksimist Rusti backendi.",
+            chips: ["TLS Let's Encrypt", "file_server", "reverse_proxy", "404.html"]
+          },
+          static: {
+            title: "Staatiline väljund (build/)",
+            desc: "Eelrenderdatud HTML-lehed, WebP-pildid, fondid, RSS, sitemap.xml, robots.txt ja llms.txt — ilma Node.js protsessita.",
+            chips: ["index.html", "sitemap.xml", "rss.xml", "llms.txt", "robots.txt"]
+          },
+          ssg: {
+            title: "SvelteKit SSG (ainult ehitamisel)",
+            desc: "Kompileerib Svelte 5 lehed ja loeb PostgreSQL-i ainult käsu npm run build ajal. Ei tööta tootmisserverina.",
+            chips: ["@sveltejs/adapter-static", "Svelte 5", "Vite", "npm run build"]
+          },
+          admin: {
+            title: "Halduspaneel ja API (Rust)",
+            desc: "Serveerib redaktori faile, haldab scrypt sessioone, parsib teadaandeid, salvestab pilte ja näitab liikmete ankeete.",
+            chips: ["admin_http.rs", "auth.rs", "announcement.rs", "scrypt", "dara-sanitize"]
+          },
+          member: {
+            title: "Liikmed, OAuth ja maksed (Rust)",
+            desc: "Rakendab registreerimise, Google/Facebook/Telegram OAuth tagasisuunamised, SMTP koodid, Fienta tellimuste kontrolli ja kaardi kehtivusreeglid.",
+            chips: ["member/http.rs", "member/oauth.rs", "member/email.rs", "member/fienta.rs", "member/availability.rs"]
+          },
+          mcp: {
+            title: "MCP serverimoodul (Rust)",
+            desc: "Põhineb dara-mcp-server teegil: avalikud lugemistööriistad, gantclub:// ressursid ja Bearer-kaitsega muudatused.",
+            chips: ["backend/src/mcp.rs", "dara-mcp-server", "serde_json"]
+          },
+          core: {
+            title: "Jagatud Rusti tuum ja dara teegid",
+            desc: "Ilma unsafe koodita (#![forbid(unsafe_code)]), ranged Clippy kontrollid, rustls TLS, vahevara, seaded ja päringupiirangud.",
+            chips: ["dara-service", "dara-config", "dara-rate-limit", "dara-http-client", "dara-sanitize", "sqlx"]
+          },
+          pg: {
+            title: "PostgreSQL andmebaas",
+            desc: "Üks püsiv andmebaas ürituste, artiklite, ankeetide, liikmekontode, sessioonide ja OTP koodide jaoks.",
+            chips: ["sqlx", "tls-rustls", "DATABASE_URL", "pg_dump"]
+          },
+          oauth: {
+            title: "Välised OAuth / OIDC teenused",
+            desc: "Google (Gmail, PKCE S256 + JWKS), Facebook Login ja Telegram Login Widget.",
+            chips: ["reqwest", "jsonwebtoken", "PKCE S256", "JWKS 1h vahemälu"]
+          },
+          smtp: {
+            title: "SMTP ja Fienta integratsioonid",
+            desc: "Saadab 6-kohalisi kinnituskoode lettre abil (TLS/STARTTLS), sünkroniseerib üritusi iga 15 min järel (fienta_sync.rs) ja kontrollib 20 € poole aasta liikmekaardi tellimusi.",
+            chips: ["lettre", "fienta_sync.rs", "FIENTA_ORGANIZER_ID", "reqwest", "scraper"]
+          }
+        }
+      },
+      ru: {
+        title: "GANT Club — архитектура (весь сервер на Rust)",
+        subtitle: "Единый Rust-бинарник в production; SvelteKit запускается только на этапе сборки статики.",
+        badgeRust: "100% Rust-сервер",
+        badgeNode: "Без Node.js runtime",
+        badgeBuild: "SSG только при сборке",
+        hint: "Нажмите на блок или Esc для сброса",
+        filesLabel: "Файлы / крейты",
+        footer: "Автономный HTML-файл — без внешних CDN.",
+        themeAuto: "Тема: Авто",
+        themeLight: "Тема: Светлая",
+        themeDark: "Тема: Тёмная",
+        rustTitle: "100% RUST СЕРВЕР · gantclub-backend",
+        rustSub: "127.0.0.1:3842 · systemd · unsafe запрещён",
+        lblStatic: "/* · фиды",
+        lblHtml: "HTML",
+        lblBuild: "сборка",
+        flows: {
+          all: "Все потоки",
+          static: "Статика",
+          member: "Gmail / Участники",
+          admin: "Админка",
+          mcp: "MCP",
+          fienta: "Синхр. Fienta (15м)",
+          build: "Сборка (SSG)"
+        },
+        nodes: {
+          browser: { t: "Браузер", s: "Гости · члены · админ" },
+          mcpclient: { t: "ИИ-агенты", s: "MCP JSON-RPC 2.0" },
+          caddy: { t: "Caddy Edge", s: "TLS · HTTP/2-3", s2: "zstd · reverse_proxy" },
+          static: { t: "Статика build/", s: "file_server · без Node.js" },
+          ssg: { t: "Сборка: SvelteKit SSG", s: "adapter-static · вне runtime" },
+          admin: { t: "Админка и API" },
+          member: { t: "Участники и OAuth" },
+          mcp: { t: "MCP API" },
+          pg: { t: "PostgreSQL", s: "события · статьи · OTP" },
+          oauth: { t: "OAuth / OIDC", s: "Google PKCE · FB · TG" },
+          smtp: { t: "SMTP и Fienta", s: "lettre · синхр. Fienta (15м)" }
+        },
+        flowInfo: {
+          all: {
+            title: "Общая схема работы",
+            desc: "Все динамические запросы обрабатывает gantclub-backend (Rust, Axum + Tokio + dara). Caddy отдаёт статический HTML напрямую из build/ без Node.js runtime в production.",
+            chips: ["backend/src/main.rs", "backend/src/lib.rs", "gantclub-admin.service", "127.0.0.1:3842"]
+          },
+          static: {
+            title: "Раздача статики (без Node.js)",
+            desc: "Caddy завершает TLS и отдаёт пререндер HTML, CSS, JavaScript, sitemap.xml, rss.xml, llms.txt и robots.txt напрямую из каталога build/ через file_server.",
+            chips: ["build/", "Caddy file_server", "zstd / gzip", "HTTP/2 & HTTP/3"]
+          },
+          member: {
+            title: "Участники, Gmail OAuth и оплата Fienta",
+            desc: "Личные кабинеты, вход через Google (Gmail) OIDC + PKCE S256 с проверкой JWKS, 6-значные SMTP-коды для сторонних доменов и сверка карты 20 € на полгода в Fienta.",
+            chips: ["member/http.rs", "member/oauth.rs", "member/email.rs", "member/fienta.rs", "member/availability.rs"]
+          },
+          admin: {
+            title: "Админка и управление контентом",
+            desc: "Обслуживает /admin/ и /api/admin/*: авторизация scrypt, ограничение попыток входа, разбор объявлений, загрузка фото событий и просмотр анкет.",
+            chips: ["admin_http.rs", "auth.rs", "announcement.rs", "store.rs", "dara-rate-limit"]
+          },
+          mcp: {
+            title: "MCP-сервер (Model Context Protocol)",
+            desc: "Streamable HTTP JSON-RPC 2.0 для ИИ-агентов и редакторов. Чтение и ресурсы публичны; запись и черновики статей требуют Bearer MCP_ADMIN_TOKEN.",
+            chips: ["backend/src/mcp.rs", "dara-mcp-server", "/api/mcp", "/.well-known/mcp.json"]
+          },
+          fienta: {
+            title: "Автосинхронизация событий с Fienta (15 мин)",
+            desc: "fienta_sync.rs опрашивает Fienta Public Events API (RU/ET/EN) каждые 15 минут (или вручную через /api/admin/fienta-sync), пропускает VIP-карту и donate, скачивает WebP-обложки, пишет в PostgreSQL и запускает атомарную пересборку.",
+            chips: ["backend/src/fienta_sync.rs", "FIENTA_ORGANIZER_ID=25435", "/api/admin/fienta-sync", "atomic-build.mjs"]
+          },
+          build: {
+            title: "Статическая генерация при сборке (SSG)",
+            desc: "SvelteKit запускается строго в CI или при пересборке из админки: читает каталог из PostgreSQL и записывает готовые HTML-файлы в build/.",
+            chips: ["@sveltejs/adapter-static", "npm run build", "db/seed.json", "src/routes/+layout.server.ts"]
+          }
+        },
+        nodeInfo: {
+          browser: {
+            title: "Браузеры",
+            desc: "Посетители читают статические страницы встреч и новостей; участники входят через Gmail или код по email на /account/; админы работают в /admin/.",
+            chips: ["HTTPS", "/", "/events/", "/account/", "/admin/"]
+          },
+          mcpclient: {
+            title: "ИИ-агенты и MCP-клиенты",
+            desc: "Находят инструменты через /.well-known/mcp.json и вызывают методы JSON-RPC 2.0 по Streamable HTTP на /api/mcp.",
+            chips: ["JSON-RPC 2.0", "Streamable HTTP", "Bearer-токен (запись)"]
+          },
+          caddy: {
+            title: "Caddy Edge Reverse Proxy",
+            desc: "Let's Encrypt TLS, HTTP/2 и HTTP/3, сжатие zstd/gzip, 308-редирект с www, раздача статики и проксирование динамики в Rust.",
+            chips: ["TLS Let's Encrypt", "file_server", "reverse_proxy", "404.html"]
+          },
+          static: {
+            title: "Статический каталог (build/)",
+            desc: "Готовые HTML-страницы, адаптивные WebP, шрифты, RSS, sitemap.xml, robots.txt и llms.txt — без процесса Node.js.",
+            chips: ["index.html", "sitemap.xml", "rss.xml", "llms.txt", "robots.txt"]
+          },
+          ssg: {
+            title: "SvelteKit SSG (только сборка)",
+            desc: "Собирает страницы Svelte 5 и читает PostgreSQL исключительно при выполнении npm run build. В production как сервер не работает.",
+            chips: ["@sveltejs/adapter-static", "Svelte 5", "Vite", "npm run build"]
+          },
+          admin: {
+            title: "Админка и API (Rust)",
+            desc: "Отдаёт интерфейс редактора, управляет сессиями scrypt, разбирает объявления, сохраняет фото событий и открывает раздел анкет.",
+            chips: ["admin_http.rs", "auth.rs", "announcement.rs", "scrypt", "dara-sanitize"]
+          },
+          member: {
+            title: "Участники, OAuth и оплата (Rust)",
+            desc: "Регистрация, callback'и Google/Facebook/Telegram, fallback на SMTP OTP, проверка цены и заказов Fienta, правила срока действия карты.",
+            chips: ["member/http.rs", "member/oauth.rs", "member/email.rs", "member/fienta.rs", "member/availability.rs"]
+          },
+          mcp: {
+            title: "Модуль MCP (Rust)",
+            desc: "Построен на dara-mcp-server: публичные инструменты чтения, ресурсы gantclub:// и защищённая Bearer-токеном запись.",
+            chips: ["backend/src/mcp.rs", "dara-mcp-server", "serde_json"]
+          },
+          core: {
+            title: "Общее ядро Rust и крейты dara",
+            desc: "Без unsafe (#![forbid(unsafe_code)]), строгий Clippy, rustls TLS, общие middleware, конфигурация, rate limit и санитизация.",
+            chips: ["dara-service", "dara-config", "dara-rate-limit", "dara-http-client", "dara-sanitize", "sqlx"]
+          },
+          pg: {
+            title: "База данных PostgreSQL",
+            desc: "Единое хранилище событий, статей, анкет, подтверждённых аккаунтов, сессий и одноразовых кодов входа.",
+            chips: ["sqlx", "tls-rustls", "DATABASE_URL", "pg_dump"]
+          },
+          oauth: {
+            title: "Внешние провайдеры OAuth / OIDC",
+            desc: "Google (Gmail, PKCE S256 + проверка ID-токена по JWKS), Facebook Login и Telegram Login Widget.",
+            chips: ["reqwest", "jsonwebtoken", "PKCE S256", "JWKS кеш 1 ч"]
+          },
+          smtp: {
+            title: "Интеграции SMTP и Fienta",
+            desc: "Отправка 6-значных кодов через lettre (TLS/STARTTLS), автосинхронизация событий каждые 15 мин (fienta_sync.rs) и сверка оплаты клубной карты 20 €.",
+            chips: ["lettre", "fienta_sync.rs", "FIENTA_ORGANIZER_ID", "reqwest", "scraper"]
+          }
+        }
+      }
+    };
+
+    const params = new URLSearchParams(window.location.search);
+    let lang = I18N[params.get("lang")] ? params.get("lang") : "en";
+    let activeFlow = "all";
+    let selectedNode = null;
+    const themes = ["auto", "light", "dark"];
+    let themeIdx = 0;
+
+    const $ = (id) => document.getElementById(id);
+    const langBtns = document.querySelectorAll(".seg-btn");
+    const flowBtns = document.querySelectorAll(".flow-btn");
+    const nodes = document.querySelectorAll(".node");
+    const edges = document.querySelectorAll(".edge");
+
+    function updateThemeLabel() {
+      const t = I18N[lang];
+      const mode = themes[themeIdx];
+      $("theme-toggle").textContent = mode === "auto" ? t.themeAuto : mode === "light" ? t.themeLight : t.themeDark;
+    }
+
+    function renderInspector() {
+      const t = I18N[lang];
+      const info = selectedNode ? t.nodeInfo[selectedNode] : t.flowInfo[activeFlow];
+      $("insp-title").textContent = info.title;
+      $("insp-desc").textContent = info.desc;
+      $("insp-files-label").textContent = t.filesLabel;
+      const box = $("insp-chips");
+      box.innerHTML = "";
+      info.chips.forEach((c) => {
+        const span = document.createElement("span");
+        span.className = "chip";
+        span.textContent = c;
+        box.appendChild(span);
+      });
+    }
+
+    function applyHighlights() {
+      nodes.forEach((n) => {
+        n.classList.remove("selected", "dim", "active-rust", "active-build");
+        if (selectedNode) {
+          if (n.dataset.node === selectedNode) n.classList.add("selected");
+          return;
+        }
+        if (activeFlow === "all") return;
+        const list = (n.dataset.flows || "").split(",");
+        if (list.includes(activeFlow)) {
+          if (activeFlow === "build" && (n.dataset.node === "ssg" || n.dataset.node === "static")) {
+            n.classList.add("active-build");
+          } else if (["admin", "member", "mcp", "core"].includes(n.dataset.node)) {
+            n.classList.add("active-rust");
+          }
+        } else {
+          n.classList.add("dim");
+        }
+      });
+
+      edges.forEach((e) => {
+        e.classList.remove("active", "build-active", "dim");
+        e.setAttribute("marker-end", "url(#arr)");
+        if (selectedNode || activeFlow === "all") return;
+        const list = (e.dataset.flows || "").split(",");
+        if (list.includes(activeFlow)) {
+          if (activeFlow === "build") {
+            e.classList.add("build-active");
+            e.setAttribute("marker-end", "url(#arr-build)");
+          } else {
+            e.classList.add("active");
+            e.setAttribute("marker-end", "url(#arr-rust)");
+          }
+        } else {
+          e.classList.add("dim");
+        }
+      });
+
+      flowBtns.forEach((b) => b.setAttribute("aria-pressed", String(!selectedNode && b.dataset.flow === activeFlow)));
+      renderInspector();
+    }
+
+    function applyLang() {
+      const t = I18N[lang];
+      document.documentElement.lang = lang;
+      document.title = t.title;
+      $("page-title").textContent = t.title;
+      $("page-subtitle").textContent = t.subtitle;
+      $("badge-rust").textContent = t.badgeRust;
+      $("badge-node").textContent = t.badgeNode;
+      $("badge-build").textContent = t.badgeBuild;
+      $("hint-text").textContent = t.hint;
+      $("footer-left").textContent = t.footer;
+      $("rust-zone-title").textContent = t.rustTitle;
+      $("rust-zone-sub").textContent = t.rustSub;
+      $("lbl-static").textContent = t.lblStatic;
+      $("lbl-html").textContent = t.lblHtml;
+      $("lbl-build").textContent = t.lblBuild;
+      langBtns.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lang === lang)));
+      flowBtns.forEach((b) => { b.textContent = t.flows[b.dataset.flow]; });
+      Object.entries(t.nodes).forEach(([k, v]) => {
+        if ($("t-" + k)) $("t-" + k).textContent = v.t;
+        if (v.s && $("s-" + k)) $("s-" + k).textContent = v.s;
+        if (v.s2 && $("s2-" + k)) $("s2-" + k).textContent = v.s2;
+      });
+      updateThemeLabel();
+      applyHighlights();
+    }
+
+    langBtns.forEach((b) => b.addEventListener("click", () => {
+      lang = b.dataset.lang;
+      applyLang();
+    }));
+
+    flowBtns.forEach((b) => b.addEventListener("click", () => {
+      selectedNode = null;
+      activeFlow = b.dataset.flow;
+      applyHighlights();
+    }));
+
+    nodes.forEach((n) => {
+      const select = () => {
+        selectedNode = n.dataset.node;
+        applyHighlights();
+      };
+      n.addEventListener("click", select);
+      n.addEventListener("keydown", (ev) => {
+        if (ev.key === "Enter" || ev.key === " ") {
+          ev.preventDefault();
+          select();
+        }
+      });
+    });
+
+    $("theme-toggle").addEventListener("click", () => {
+      themeIdx = (themeIdx + 1) % themes.length;
+      document.documentElement.setAttribute("data-theme", themes[themeIdx]);
+      updateThemeLabel();
+    });
+
+    document.addEventListener("keydown", (ev) => {
+      if (ev.key === "Escape") {
+        selectedNode = null;
+        activeFlow = "all";
+        applyHighlights();
+      }
+    });
+
+    applyLang();
+  </script>
+</body>
+</html>

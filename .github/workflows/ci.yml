@@ -1,0 +1,170 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DATABASE_URL: postgresql://gantclub:gantclub_ci_password@127.0.0.1:5432/gantclub
+  TEST_DATABASE_URL: postgresql://gantclub:gantclub_ci_password@127.0.0.1:5432/gantclub
+
+jobs:
+  rattle:
+    name: Rattle membership proofs
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.RATTLE_RUNNER != ''
+    runs-on: ${{ vars.RATTLE_RUNNER }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Verify ticket availability and renewal contracts
+        run: bash scripts/check-rattle.sh
+
+  rust:
+    name: Rust tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services: &database
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: gantclub
+          POSTGRES_PASSWORD: gantclub_ci_password
+          POSTGRES_DB: gantclub
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U gantclub -d gantclub"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy, llvm-tools-preview
+
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-llvm-cov
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: backend -> target
+
+      - name: Check formatting
+        run: cargo fmt --manifest-path backend/Cargo.toml --check
+
+      - name: Lint Rust with Clippy
+        run: cargo clippy --locked --manifest-path backend/Cargo.toml --all-targets -- -D warnings
+
+      - name: Install ImageMagick and WebP tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends imagemagick webp
+
+      - name: Run Rust tests with coverage gate
+        run: >-
+          cargo llvm-cov --locked --manifest-path backend/Cargo.toml
+          --fail-under-lines 100 --fail-under-regions 98.5
+          --fail-under-functions 100 --summary-only
+
+      - name: Report uncovered Rust lines
+        run: cargo llvm-cov report --manifest-path backend/Cargo.toml --show-missing-lines
+
+      - name: Run Rust doc tests
+        run: cargo test --locked --manifest-path backend/Cargo.toml --doc
+
+      - name: Smoke-test Criterion benchmarks
+        run: cargo test --locked --manifest-path backend/Cargo.toml --benches
+
+      - name: Build Rust backend release binary
+        run: cargo build --locked --manifest-path backend/Cargo.toml --release
+
+      - &node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+
+      - &python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - &playwright
+        name: Install Playwright and pytest
+        run: |
+          python -m pip install pytest playwright
+          python -m playwright install --with-deps chromium
+
+      - name: Test the Rust server and admin UI in isolation
+        run: pytest tests/e2e/test_admin_editor.py tests/e2e/test_member_admin.py tests/e2e/test_articles_mcp.py -v
+
+  svelte:
+    name: Svelte tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services: *database
+    steps:
+      - uses: actions/checkout@v7
+      - *node
+      - run: npm ci
+      - run: npm run db:seed
+
+      - name: Typecheck Svelte components
+        run: npm run check
+
+      - name: Run Svelte component tests
+        run: npm run test:svelte
+
+      - name: Smoke-test frontend and Svelte SSR benchmarks
+        run: npm run bench:quick
+
+      - name: Test Svelte SSR, controllers, database, scripts and admin UI with coverage
+        run: npm run test:coverage
+
+      - name: Build and verify the static site
+        env:
+          INDEXNOW_DISABLE: "1"
+        run: |
+          npm run build
+          test -f build/index.html
+          test -f build/about/index.html
+          test -f build/account/index.html
+          test -f build/news/index.html
+          test -f build/news/discussion-ideas/index.html
+          test -f build/news/web-security-and-seo-textbook/index.html
+          test -f build/models/index.html
+          test -f build/sitemap.xml
+          test -f build/robots.txt
+          test -f build/llms.txt
+          test -f build/404.html
+
+      - name: Security audit on static build
+        run: npm run security:build
+
+      - *python
+      - *playwright
+      - name: Test member forms and sign-in against the local Svelte build
+        env:
+          E2E_BASE_URL: http://127.0.0.1:4173
+        run: |
+          python -m http.server 4173 --bind 127.0.0.1 --directory build &
+          server_pid=$!
+          trap 'kill "$server_pid"' EXIT
+          curl --silent --show-error --fail --retry 5 --retry-connrefused "$E2E_BASE_URL/account/" -o /dev/null
+          pytest tests/e2e/test_member_form.py tests/e2e/test_event_meta_links.py -v
