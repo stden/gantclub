@@ -131,6 +131,9 @@ jobs:
       - name: Run Svelte component tests
         run: npm run test:svelte
 
+      - name: Run Svelte BDD suite with coverage gate
+        run: npm run test:bdd
+
       - name: Smoke-test frontend and Svelte SSR benchmarks
         run: npm run bench:quick
 
@@ -167,4 +170,4 @@ jobs:
           server_pid=$!
           trap 'kill "$server_pid"' EXIT
           curl --silent --show-error --fail --retry 5 --retry-connrefused "$E2E_BASE_URL/account/" -o /dev/null
-          pytest tests/e2e/test_member_form.py tests/e2e/test_event_meta_links.py -v
+          pytest tests/e2e/test_member_form.py tests/e2e/test_event_meta_links.py tests/e2e/test_bdd_browser.py -v
