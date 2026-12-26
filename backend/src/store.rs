@@ -1070,7 +1070,7 @@ impl ContentStore {
 
         let mut dir = tokio::fs::read_dir(&self.upload_dir).await?;
         let now = SystemTime::now();
-        while let Ok(Some(entry)) = dir.next_entry().await {
+        while let Some(entry) = dir.next_entry().await? {
             let name = entry.file_name().to_string_lossy().to_string();
             if referenced.contains(&name) || !name.ends_with(".webp") {
                 continue;
@@ -1315,6 +1315,7 @@ mod tests {
         let options = db_url
             .parse::<sqlx::postgres::PgConnectOptions>()
             .unwrap()
+            .statement_cache_capacity(0)
             .options([("search_path", "pg_temp")]);
         let pool = sqlx::postgres::PgPoolOptions::new()
             .max_connections(1)
@@ -1962,42 +1963,27 @@ mod tests {
             .await
             .unwrap();
 
-        // 5. restore_backup read_events error & restore_article_backup read_articles error via RLS FOR SELECT
-        sqlx::raw_sql(
-            "ALTER TABLE events ENABLE ROW LEVEL SECURITY;
-             ALTER TABLE events FORCE ROW LEVEL SECURITY;
-             CREATE POLICY p_ev_sel ON events FOR SELECT USING ((1 / 0) = 1);",
-        )
-        .execute(&pool)
-        .await
-        .unwrap();
+        // 5. restore_backup read_events error & restore_article_backup read_articles error
+        // Use table rename (superuser-safe, unlike RLS which superusers bypass).
+        sqlx::raw_sql("ALTER TABLE events RENAME TO events_bak;")
+            .execute(&pool)
+            .await
+            .unwrap();
         assert!(store.restore_backup(&ev_bkp).await.is_err());
-        sqlx::raw_sql(
-            "DROP POLICY p_ev_sel ON events;
-             ALTER TABLE events NO FORCE ROW LEVEL SECURITY;
-             ALTER TABLE events DISABLE ROW LEVEL SECURITY;",
-        )
-        .execute(&pool)
-        .await
-        .unwrap();
+        sqlx::raw_sql("ALTER TABLE events_bak RENAME TO events;")
+            .execute(&pool)
+            .await
+            .unwrap();
 
-        sqlx::raw_sql(
-            "ALTER TABLE articles ENABLE ROW LEVEL SECURITY;
-             ALTER TABLE articles FORCE ROW LEVEL SECURITY;
-             CREATE POLICY p_art_sel ON articles FOR SELECT USING ((1 / 0) = 1);",
-        )
-        .execute(&pool)
-        .await
-        .unwrap();
+        sqlx::raw_sql("ALTER TABLE articles RENAME TO articles_bak;")
+            .execute(&pool)
+            .await
+            .unwrap();
         assert!(store.restore_article_backup(&art_bkp).await.is_err());
-        sqlx::raw_sql(
-            "DROP POLICY p_art_sel ON articles;
-             ALTER TABLE articles NO FORCE ROW LEVEL SECURITY;
-             ALTER TABLE articles DISABLE ROW LEVEL SECURITY;",
-        )
-        .execute(&pool)
-        .await
-        .unwrap();
+        sqlx::raw_sql("ALTER TABLE articles_bak RENAME TO articles;")
+            .execute(&pool)
+            .await
+            .unwrap();
 
         // 6. upsert_site_text INSERT error (L964) & post-upsert get_site_text error (L969)
         sqlx::raw_sql(
@@ -2016,18 +2002,18 @@ mod tests {
             .await
             .unwrap();
 
-        sqlx::raw_sql(
-            "CREATE FUNCTION pg_temp.arm_st_select_fail() RETURNS trigger LANGUAGE plpgsql AS $$
-             BEGIN PERFORM set_config('gant.fail_select', 'on', false); RETURN NEW; END; $$;
-             CREATE TRIGGER trg_st_after_ins AFTER INSERT ON site_texts
-             FOR EACH ROW EXECUTE FUNCTION pg_temp.arm_st_select_fail();
-             ALTER TABLE site_texts ENABLE ROW LEVEL SECURITY;
-             ALTER TABLE site_texts FORCE ROW LEVEL SECURITY;
-             CREATE POLICY p_st_ins ON site_texts FOR INSERT WITH CHECK (true);
-             CREATE POLICY p_st_upd ON site_texts FOR UPDATE USING (true) WITH CHECK (true);
-             CREATE POLICY p_st_sel ON site_texts FOR SELECT
-               USING ((1 / (CASE WHEN current_setting('gant.fail_select', true) = 'on' THEN 0 ELSE 1 END)) = 1);",
-        )
+        let fail_schema = format!(
+            "fail_st_{}",
+            &uuid::Uuid::new_v4().simple().to_string()[..12]
+        );
+        sqlx::raw_sql(sqlx::AssertSqlSafe(format!(
+            "CREATE SCHEMA {fail_schema};
+             CREATE TABLE {fail_schema}.site_texts (x integer);
+             CREATE FUNCTION pg_temp.arm_st_select_fail() RETURNS trigger LANGUAGE plpgsql AS $$
+             BEGIN PERFORM set_config('search_path', '{fail_schema}, pg_temp', false); RETURN NEW; END; $$;
+             CREATE TRIGGER trg_st_after_ins AFTER INSERT OR UPDATE ON site_texts
+             FOR EACH ROW EXECUTE FUNCTION pg_temp.arm_st_select_fail();"
+        )))
         .execute(&pool)
         .await
         .unwrap();
@@ -2035,15 +2021,12 @@ mod tests {
             .upsert_site_text("hero.eyebrow", Some("ok-insert"), None, None, None)
             .await
             .is_err());
-        sqlx::raw_sql(
-            "SELECT set_config('gant.fail_select', '', false);
+        sqlx::raw_sql(sqlx::AssertSqlSafe(format!(
+            "SET search_path TO pg_temp;
              DROP TRIGGER trg_st_after_ins ON site_texts;
-             DROP POLICY p_st_sel ON site_texts;
-             DROP POLICY p_st_upd ON site_texts;
-             DROP POLICY p_st_ins ON site_texts;
-             ALTER TABLE site_texts NO FORCE ROW LEVEL SECURITY;
-             ALTER TABLE site_texts DISABLE ROW LEVEL SECURITY;",
-        )
+             DROP FUNCTION pg_temp.arm_st_select_fail();
+             DROP SCHEMA {fail_schema} CASCADE;"
+        )))
         .execute(&pool)
         .await
         .unwrap();

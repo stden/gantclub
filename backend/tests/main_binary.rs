@@ -11,6 +11,11 @@ use gantclub_backend::{
 use tempfile::tempdir;
 use uuid::Uuid;
 
+fn replace_db_name_with_test(raw: &str) -> String {
+    let re = regex::Regex::new(r"/gantclub(\?.*)?$").unwrap();
+    re.replace(raw, "/gantclub_test$1").to_string()
+}
+
 fn test_base_pg_url() -> String {
     if let Ok(url) = std::env::var("TEST_DATABASE_URL") {
         let trimmed = url.trim();
@@ -18,11 +23,15 @@ fn test_base_pg_url() -> String {
             return trimmed.to_string();
         }
     }
+    if let Ok(url) = std::env::var("DATABASE_URL") {
+        let trimmed = url.trim();
+        if !trimmed.is_empty() {
+            return replace_db_name_with_test(trimmed);
+        }
+    }
     let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..");
     let cfg = load_admin_config_from(&root, &std::collections::HashMap::new()).unwrap();
-    let re = regex::Regex::new(r"/gantclub(\?.*)?$").unwrap();
-    re.replace(&cfg.database_url, "/gantclub_test$1")
-        .to_string()
+    replace_db_name_with_test(&cfg.database_url)
 }
 
 #[tokio::test]
@@ -142,7 +151,8 @@ async fn binary_exits_on_db_connect_schema_and_port_bind_errors() {
     // 2. init_schema error (connect succeeds, nonexistent search_path rejects CREATE TABLE)
     let base = test_base_pg_url();
     let sep = if base.contains('?') { '&' } else { '?' };
-    let missing_schema_url = format!("{base}{sep}options=-c%20search_path%3Dnonexistent_bin_test");
+    let missing_schema = format!("nonexistent_bin_test_{}", Uuid::new_v4().simple());
+    let missing_schema_url = format!("{base}{sep}options=-c%20search_path%3D{missing_schema}");
     std::fs::write(
         root.path().join(".env.admin"),
         format!(
@@ -177,15 +187,23 @@ async fn binary_exits_on_db_connect_schema_and_port_bind_errors() {
     .unwrap();
     let occupied = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
     let busy_port = occupied.local_addr().unwrap().port();
-    let st_bind = Command::new(env!("CARGO_BIN_EXE_gantclub-backend"))
+    let out_bind = Command::new(env!("CARGO_BIN_EXE_gantclub-backend"))
         .env("GANTCLUB_ROOT", root.path())
         .env("ADMIN_PORT", busy_port.to_string())
         .env_remove("DATABASE_URL")
         .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .status()
+        .stderr(Stdio::piped())
+        .output()
         .expect("spawn gantclub-backend");
-    assert!(!st_bind.success());
+    assert!(!out_bind.status.success());
+    let bind_stderr = String::from_utf8_lossy(&out_bind.stderr);
+    assert!(
+        bind_stderr.contains("AddrInUse")
+            || bind_stderr
+                .to_lowercase()
+                .contains("address already in use"),
+        "expected address-in-use bind error, got stderr: {bind_stderr}"
+    );
     drop(occupied);
 
     let _ = sqlx::query(sqlx::AssertSqlSafe(format!(

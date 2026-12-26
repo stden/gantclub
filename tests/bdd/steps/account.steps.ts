@@ -668,8 +668,16 @@ export function registerAccountSteps(registry: StepRegistry<AccountBddContext>):
       await flushAsync();
     })
     .define('I mount a fresh admin account whose initial directory load fails and click refresh', async (ctx) => {
+      let directoryRequests = 0;
+      let sawRefreshParam = false;
       ctx.harness.fetchHandler = async (input) => {
-        if (String(input).includes('directory')) {
+        const url = String(input);
+        if (url.includes('directory')) {
+          directoryRequests += 1;
+          if (url.includes('refresh=1')) {
+            sawRefreshParam = true;
+            return new Response(JSON.stringify({ error: 'Сбой списка участников (повтор)' }), { status: 500 });
+          }
           return new Response(JSON.stringify({ error: 'Сбой списка участников' }), { status: 500 });
         }
         return new Response(JSON.stringify(f.adminSession), { status: 200 });
@@ -684,12 +692,21 @@ export function registerAccountSteps(registry: StepRegistry<AccountBddContext>):
       assert.ok(dirTab);
       dirTab.click();
       await flushAsync();
+      const initialErr = ctx.harness.mountTarget.querySelector('.member-feedback.is-error')?.textContent ?? '';
+      assert.equal(initialErr.trim(), 'Сбой списка участников');
+      assert.equal(directoryRequests, 1);
+      assert.equal(sawRefreshParam, false);
+
       const refreshBtn = Array.from(ctx.harness.mountTarget.querySelectorAll('button')).find((b) =>
         b.textContent?.includes('Обновить'),
       ) as HTMLButtonElement | undefined;
       assert.ok(refreshBtn);
       refreshBtn.click();
       await flushAsync();
+      const retryErr = ctx.harness.mountTarget.querySelector('.member-feedback.is-error')?.textContent ?? '';
+      assert.equal(directoryRequests, 2);
+      assert.equal(sawRefreshParam, true);
+      assert.equal(retryErr.trim(), 'Сбой списка участников (повтор)');
     })
     .define('the member API returns an admin account whose logout fails', (ctx) => {
       ctx.harness.fetchHandler = async (input) => {

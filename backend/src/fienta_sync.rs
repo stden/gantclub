@@ -1290,9 +1290,7 @@ pub fn parse_fienta_price(raw: Option<&str>) -> Option<f64> {
     }
     let cap = PRICE_NUM_RE.captures(text)?;
     let normalized = cap[1].replace(',', ".");
-    let val = normalized
-        .parse::<f64>()
-        .expect("matched price digits parse as f64");
+    let val = normalized.parse::<f64>().ok()?;
     (val.is_finite() && val >= 0.0).then_some(val)
 }
 
@@ -1525,6 +1523,7 @@ mod tests {
         assert_eq!(parse_fienta_price(Some("Бесплатно")), Some(0.0));
         assert_eq!(parse_fienta_price(Some("")), None);
         assert_eq!(parse_fienta_price(Some("TBD")), None);
+        assert_eq!(parse_fienta_price(Some("١٥ EUR")), None);
         assert_eq!(parse_fienta_price(None), None);
 
         assert_eq!(map_fienta_category(&["music".into()]), "Вечеринка");

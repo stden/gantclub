@@ -215,13 +215,19 @@ mod tests {
         assert!(matches!(init_schema(&lazy).await, Err(DbError::Sqlx(_))));
 
         let base = std::env::var("TEST_DATABASE_URL").expect("TEST_DATABASE_URL must be set");
-        let ok_url = format!("{base}?options=-c%20search_path%3Dpublic");
+        let with_search_path = |sp: &str| {
+            let mut url = Url::parse(&base).expect("valid TEST_DATABASE_URL");
+            url.query_pairs_mut()
+                .append_pair("options", &format!("-c search_path={sp}"));
+            url.to_string()
+        };
+        let ok_url = with_search_path("public");
         let pool = connect_pool(&ok_url).await.unwrap();
         pool.close().await;
 
         // PostgreSQL startup `-c search_path=select` accepts `select` as a GUC value,
         // while `SET search_path TO select` inside `after_connect` fails SQL parsing.
-        let bad_sp_url = format!("{base}?options=-c%20search_path%3Dselect");
+        let bad_sp_url = with_search_path("select");
         assert!(matches!(
             connect_pool(&bad_sp_url).await,
             Err(DbError::Sqlx(_))

@@ -48,6 +48,14 @@
   let canvas = $state<HTMLCanvasElement | null>(null);
 
   let phase = $derived(getHolidayPhase(now));
+  let holidayView = $derived(
+    phase === 'off'
+      ? null
+      : {
+          copy: getHolidayCopy(locale, phase),
+          badgeText: formatHolidayBadge(locale, phase, now),
+        },
+  );
   let enabled = $derived(resolveHolidayEnabled({ now, storedPreference }));
   let animate = $derived(shouldAnimateHoliday({ enabled, reducedMotion, storedPreference }));
 
@@ -394,9 +402,7 @@
   });
 </script>
 
-{#if phase !== 'off'}
-  {@const copy = getHolidayCopy(locale, phase)}
-  {@const badgeText = formatHolidayBadge(locale, phase, now)}
+{#if holidayView}
   <div class="holiday-layer" data-holiday-phase={phase}>
     {#if enabled}
       <div class="holiday-garland-wrap" aria-hidden="true">
@@ -584,29 +590,29 @@
       <canvas class="holiday-canvas" aria-hidden="true" bind:this={canvas}></canvas>
     {/if}
 
-    <div class="holiday-controls" role="region" aria-label={copy.badge}>
+    <div class="holiday-controls" role="region" aria-label={holidayView.copy.badge}>
       {#if enabled}
         <button
           type="button"
           class="holiday-celebrate-btn"
           onclick={celebrate}
-          aria-label={copy.celebrateLabel}
-          title={copy.celebrateLabel}
+          aria-label={holidayView.copy.celebrateLabel}
+          title={holidayView.copy.celebrateLabel}
         >
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594Z" />
             <path d="M20 2v4" />
             <path d="M22 4h-4" />
           </svg>
-          <span class="holiday-badge-text">{badgeText}</span>
+          <span class="holiday-badge-text">{holidayView.badgeText}</span>
         </button>
       {/if}
       <button
         type="button"
         class="holiday-toggle-btn"
         onclick={toggleHoliday}
-        aria-label={enabled ? copy.disableLabel : copy.enableLabel}
-        title={enabled ? copy.disableLabel : copy.enableLabel}
+        aria-label={enabled ? holidayView.copy.disableLabel : holidayView.copy.enableLabel}
+        title={enabled ? holidayView.copy.disableLabel : holidayView.copy.enableLabel}
         aria-pressed={enabled}
       >
         {#if enabled}
