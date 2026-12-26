@@ -28,6 +28,7 @@ Feature: Site Navigation, I18n Overviews, News, Sitemap, Models, Layout, and Err
     Given the clock is set to "2027-01-10T10:00:00+02:00"
     When I mount HomePage with 0, 1, and multiple upcoming events plus past events
     And I mount EnPage, EtPage, and UkPage with rawEvents, mixed offers, Telegram registration, IMO Lounge, districtless venue, and empty states
+    And I mount EnEventsPage, EtEventsPage, and UkEventsPage with paid, free, Telegram, past, and empty event sets
     And I mount AboutPage, ContactsPage, SiteFooter across all locales, Wordmark, ErrorPage for 404 and 500, PageMeta defaults vs overrides, and ImoLoungeGuide across all locales and compact mode
     Then all localized pages and UI primitives render without missing branches
 
@@ -48,3 +49,8 @@ Feature: Site Navigation, I18n Overviews, News, Sitemap, Models, Layout, and Err
     When I mount ModelsPage with live sync success, error fallback, and empty offline state
     And I search models, filter by capability, toggle running-only, and click refresh
     Then ModelsPage displays running models, specs, capability pills, notices, and empty filter message
+
+  Scenario: NewsArticlePage clamps SEO title and description and static IndexNow key files exist
+    When I mount NewsArticlePage with an oversized headline and excerpt
+    Then NewsArticlePage title is at most 60 chars and meta description is at most 155 chars
+    And static IndexNow key files are present with exact 32-char keys

@@ -37,3 +37,13 @@ Feature: Events Schedule, Archive Filtering, Event Detail, Event Card, and Hero
     Given the clock is set to "2027-01-10T10:00:00+02:00"
     When I mount ClubHero across omitted locale, "ru", "en", "et", "uk", and no-featured states
     Then each ClubHero renders the right CTA button and fallback values
+
+  Scenario: Topic hub page covers upcoming topic events, club fallback upcoming, archive list, FAQ, and empty states
+    Given the clock is set to "2027-01-10T10:00:00+02:00"
+    When I mount TopicPage across populated, club-upcoming fallback, and empty states
+    Then TopicPage renders topic heading, event cards, FAQ items, and cross-topic links
+
+  Scenario: EventDetailPage clamps long event SEO titles to 60 chars and meta descriptions to 155 chars
+    Given the clock is set to "2027-01-10T10:00:00+02:00"
+    When I mount EventDetailPage with an oversized title and description
+    Then document title is at most 60 chars and meta description is at most 155 chars

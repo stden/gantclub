@@ -1328,12 +1328,16 @@ fn sanitize_slug_raw(raw: &str) -> String {
     out.trim_matches('-').chars().take(60).collect()
 }
 
+fn is_broken_fienta_slug(slug: &str) -> bool {
+    slug.starts_with("http") || slug.contains("fientacom")
+}
+
 /// Build a unique, valid GANT Club slug from a Fienta `series_id` or numeric event ID.
 #[must_use]
 pub fn build_safe_slug(series_id: Option<&str>, fienta_id: i64, used: &HashSet<String>) -> String {
     let candidate = series_id
         .map(sanitize_slug_raw)
-        .filter(|s| is_valid_ident(s))
+        .filter(|s| is_valid_ident(s) && !is_broken_fienta_slug(s))
         .unwrap_or_else(|| format!("event-{fienta_id}"));
     if !used.contains(&candidate) {
         return candidate;
@@ -1531,6 +1535,14 @@ mod tests {
         used.insert("my-event".to_string());
         assert_eq!(build_safe_slug(Some("my-event"), 42, &used), "my-event-42");
         assert_eq!(build_safe_slug(None, 99, &used), "event-99");
+        assert_eq!(
+            build_safe_slug(Some("httpsfientacomrudiskussionnyy-klub"), 124678, &used),
+            "event-124678"
+        );
+        assert_eq!(
+            build_safe_slug(Some("club-fientacom-talk"), 124679, &used),
+            "event-124679"
+        );
     }
 
     #[test]

@@ -10,7 +10,7 @@
     type ArticleBlock,
     type ClubArticle,
   } from '../../../lib/articles';
-  import { articleSchema, breadcrumbsSchema, siteName, sitePages } from '../../../lib/site';
+  import { articleSchema, breadcrumbsSchema, buildArticlePageTitle, buildMetaDescription, sitePages } from '../../../lib/site';
 
   let { data }: { data: { article: ClubArticle } } = $props();
   let article = $derived(data.article);
@@ -29,8 +29,8 @@
 </script>
 
 <PageMeta
-  title={`${article.title} — ${siteName}`}
-  description={article.summary}
+  title={buildArticlePageTitle(article)}
+  description={buildMetaDescription(article.summary)}
   path={articlePath(article.slug)}
   image={article.image}
   structuredData={[breadcrumbsSchema(breadcrumbs), articleSchema(article)]}

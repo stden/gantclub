@@ -55,6 +55,7 @@
   title="Локальные LLM-модели — GANT Club"
   description="Установленные локальные LLM-модели сервера GANT Club на Ollama: активный статус в памяти, размеры, параметры, квантизация, контекстное окно и возможности."
   path={sitePages.models}
+  noindex={true}
   structuredData={breadcrumbsSchema(breadcrumbs)}
 />
 

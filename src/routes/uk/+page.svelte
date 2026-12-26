@@ -62,7 +62,7 @@
 
 <PageMeta
   title="GANT Club Таллінн — дискусійний клуб та лекції"
-  description="Дискусійний клуб Gant у Таллінні — це живий форум ідей, де зустрічаються різні покоління та світогляди. Тут народжується діалог, відбувається обмін знаннями та відточується мистецтво самовираження."
+  description="Дискусійний клуб GANT у Таллінні: камерні зустрічі, лекції та живий діалог про культуру, психологію й ідеї. Афіша, локації, квитки на Fienta та FAQ."
   path={sitePages.uk}
   locale="uk_UA"
   alternates={homeAlternates}
@@ -78,7 +78,7 @@
     <p>{t('overview.lead')}</p>
     <p><a class="text-link" href="/account/">Річна клубна картка — {clubPlan.amount / 100} € на всі події клубу, включно з вечірками.</a></p>
     <div class="page-links">
-      <a class="button button-primary" href={sitePages.events}>{t('overview.scheduleCta')} <ArrowRight size={17} aria-hidden="true" /></a>
+      <a class="button button-primary" href={sitePages.ukEvents}>{t('overview.scheduleCta')} <ArrowRight size={17} aria-hidden="true" /></a>
       <a class="text-link" href={telegramUrl} target="_blank" rel="noopener noreferrer">
         Telegram @GantClub <ArrowUpRight size={16} aria-hidden="true" />
       </a>

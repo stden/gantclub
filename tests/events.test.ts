@@ -12,6 +12,7 @@ import {
   getEventDateParts,
   getEventStatus,
   getSchedule,
+  getSameTopicEvents,
   getTicketOffer,
   getVenueKey,
   getVenueLabel,
@@ -19,6 +20,7 @@ import {
   localizeText,
   normalizeEventRecords,
   partitionSchedule,
+  resolveEventTitleTag,
   tallinnCalendarDay,
   toEventSummary,
   toTallinnIsoDateTime,
@@ -435,4 +437,54 @@ test('toEventSummary and filterEventDetailNeighbors strip detail-only fields and
   );
   assert.equal(neighbors[0].paragraphs, undefined);
   assert.equal(filterEventDetailNeighbors([rich], rich.slug).length, 1);
+});
+
+test('getSameTopicEvents and resolveEventTitleTag select related topic events and disambiguate duplicate titles', () => {
+  const now = new Date('2027-01-05T12:00:00Z');
+  const current: ClubEvent = {
+    ...summerEvent,
+    slug: 'current-talk',
+    title: 'Повторяющаяся тема',
+    category: 'Психология и саморазвитие',
+    startDate: '2026-04-21T18:00:00+03:00',
+    endDate: '2026-04-21T20:00:00+03:00',
+  };
+  const sameTopicFuture: ClubEvent = {
+    ...current,
+    slug: 'future-psych',
+    title: 'Будущая встреча',
+    startDate: '2027-02-01T18:00:00+02:00',
+    endDate: '2027-02-01T20:00:00+02:00',
+  };
+  const sameTopicPast: ClubEvent = {
+    ...current,
+    slug: 'past-psych',
+    title: 'Прошлая встреча',
+    startDate: '2026-03-01T18:00:00+02:00',
+    endDate: '2026-03-01T20:00:00+02:00',
+  };
+  const otherTopic: ClubEvent = {
+    ...current,
+    slug: 'other-topic',
+    title: 'Другая тема',
+    category: 'Культура и искусство',
+  };
+
+  assert.deepEqual(
+    getSameTopicEvents([current, sameTopicPast, sameTopicFuture, otherTopic], current, now).map((e) => e.slug),
+    ['future-psych', 'past-psych'],
+  );
+  assert.deepEqual(
+    getSameTopicEvents([current, sameTopicPast, sameTopicFuture, otherTopic], current, now, 1).map((e) => e.slug),
+    ['future-psych'],
+  );
+
+  assert.equal(resolveEventTitleTag([current], current), undefined);
+
+  const differentDayDup = { ...current, slug: 'diff-day', startDate: '2026-05-01T18:00:00+03:00' };
+  assert.equal(resolveEventTitleTag([current, differentDayDup], current), '21.04.2026');
+
+  const sameDayDup = { ...current, slug: 'a-same-day-first' };
+  assert.equal(resolveEventTitleTag([current, sameDayDup], sameDayDup), '21.04.2026 #1');
+  assert.equal(resolveEventTitleTag([current, sameDayDup], current), '21.04.2026 #2');
 });

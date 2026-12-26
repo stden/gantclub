@@ -29,8 +29,8 @@
   import HolidayEffects from '../lib/components/HolidayEffects.svelte';
   import './site.css';
 
-  let { data, children }: { data: { initialTime: number; siteTexts?: SiteTextsMap }; children: Snippet } = $props();
-  let now = $state(untrack(() => new Date(data.initialTime)));
+  let { data, children }: { data: { initialTime?: number; siteTexts?: SiteTextsMap }; children: Snippet } = $props();
+  let now = $state(untrack(() => new Date(data.initialTime ?? Date.now())));
   setSiteClock(() => now);
   let activeLocale = $derived(resolveLocaleFromPath(page.url.pathname));
   let skipLabel = $derived(resolveSiteText(data.siteTexts, 'footer.skipLink', activeLocale));

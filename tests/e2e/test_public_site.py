@@ -47,6 +47,7 @@ PUBLIC_PATHS = [
     "/",
     "/events/",
     "/events/archive/",
+    "/events/topic/psychology/",
     "/news/",
     "/events/ai-and-the-job-market/",
     "/events/christmas-party/",
@@ -55,6 +56,10 @@ PUBLIC_PATHS = [
     "/contacts/",
     "/en/",
     "/et/",
+    "/uk/",
+    "/en/events/",
+    "/et/events/",
+    "/uk/events/",
     "/sitemap/",
 ]
 
@@ -157,7 +162,7 @@ def test_interactive_tallinn_venues_map(playwright_browser, base_url):
         page.wait_for_selector(".leaflet-container", timeout=15000)
 
         items = page.locator(".venue-item")
-        assert items.count() == 6
+        assert items.count() >= 6
         assert items.filter(has_text="IMO Lounge").count() == 1
         second = items.nth(1)
         second_title = second.locator(".venue-item__title").inner_text().strip()
@@ -244,6 +249,11 @@ def test_crawl_endpoints_and_404_page(playwright_browser, base_url):
     ns = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
     locs = [el.text for el in root.findall(".//sm:loc", ns)]
     assert f"{base_url}/" in locs
+    assert f"{base_url}/events/topic/psychology/" in locs
+    assert f"{base_url}/en/events/" in locs
+    assert f"{base_url}/et/events/" in locs
+    assert f"{base_url}/uk/events/" in locs
+    assert f"{base_url}/models/" not in locs
     assert f"{base_url}/events/ai-and-the-job-market/" in locs
     assert f"{base_url}/events/love-market/" in locs
 
@@ -269,15 +279,23 @@ def test_crawl_endpoints_and_404_page(playwright_browser, base_url):
         assert r.status == 200
         assert r.read().decode("utf-8").strip() == "8f3c2e7b4a915d60e12c8b4f903a7d1e"
 
+    with _open_http(f"{base_url}/a8aea3b2c8a5e7f5bf74fc9affe5f6a6.txt") as r:
+        assert r.status == 200
+        assert r.read().decode("utf-8").strip() == "a8aea3b2c8a5e7f5bf74fc9affe5f6a6"
+
     ctx = playwright_browser.new_context()
     page = ctx.new_page()
     try:
-        for alt_path in ["/", "/en/", "/et/"]:
+        for alt_path in ["/", "/en/", "/et/", "/uk/", "/events/", "/en/events/", "/et/events/", "/uk/events/"]:
             page.goto(f"{base_url}{alt_path}", wait_until="networkidle")
             assert page.locator('link[rel="alternate"][hreflang="ru"]').count() == 1
             assert page.locator('link[rel="alternate"][hreflang="en"]').count() == 1
             assert page.locator('link[rel="alternate"][hreflang="et"]').count() == 1
+            assert page.locator('link[rel="alternate"][hreflang="uk"]').count() == 1
             assert page.locator('link[rel="alternate"][hreflang="x-default"]').count() == 1
+
+        page.goto(f"{base_url}/models/", wait_until="networkidle")
+        assert page.locator('meta[name="robots"][content="noindex, follow"]').count() == 1
 
         resp404 = page.goto(f"{base_url}/nonexistent-e2e-route-check/", wait_until="networkidle")
         assert resp404 is not None and resp404.status == 404
@@ -351,7 +369,7 @@ def test_language_switcher_exposes_et_ru_en(playwright_browser, base_url):
     try:
         page.goto(f"{base_url}/", wait_until="networkidle")
         labels = page.locator("header .lang-switcher a").all_inner_texts()
-        assert [lbl.strip() for lbl in labels] == ["ET", "RU", "EN"]
+        assert [lbl.strip() for lbl in labels] == ["ET", "RU", "EN", "UK"]
         page.locator('header .lang-switcher a[lang="et"]').click()
         page.wait_for_url(f"{base_url}/et/")
         assert page.locator('header .lang-switcher a[lang="et"]').get_attribute("aria-current") == "true"

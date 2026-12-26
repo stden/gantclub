@@ -9,12 +9,12 @@ axum = { version = "0.8", features = ["json", "query"] }
 base64 = "0.23"
 chrono = { version = "0.4", features = ["serde"] }
 chrono-tz = "0.10"
-dara-config = { git = "https://github.com/stden/dara.git", rev = "97edf8bf57dea45b3b2e5b9b1e7dcaa73f72c7ea" }
-dara-http-client = { git = "https://github.com/stden/dara.git", rev = "97edf8bf57dea45b3b2e5b9b1e7dcaa73f72c7ea" }
-dara-mcp-server = { git = "https://github.com/stden/dara.git", rev = "97edf8bf57dea45b3b2e5b9b1e7dcaa73f72c7ea" }
-dara-rate-limit = { git = "https://github.com/stden/dara.git", rev = "97edf8bf57dea45b3b2e5b9b1e7dcaa73f72c7ea" }
-dara-sanitize = { git = "https://github.com/stden/dara.git", rev = "97edf8bf57dea45b3b2e5b9b1e7dcaa73f72c7ea" }
-dara-service = { git = "https://github.com/stden/dara.git", rev = "97edf8bf57dea45b3b2e5b9b1e7dcaa73f72c7ea" }
+dara-config = { git = "https://github.com/stden/dara.git", rev = "abe49d292d2b75b27d8dd28098247d3537459692" }
+dara-http-client = { git = "https://github.com/stden/dara.git", rev = "abe49d292d2b75b27d8dd28098247d3537459692" }
+dara-mcp-server = { git = "https://github.com/stden/dara.git", rev = "abe49d292d2b75b27d8dd28098247d3537459692" }
+dara-rate-limit = { git = "https://github.com/stden/dara.git", rev = "abe49d292d2b75b27d8dd28098247d3537459692" }
+dara-sanitize = { git = "https://github.com/stden/dara.git", rev = "abe49d292d2b75b27d8dd28098247d3537459692" }
+dara-service = { git = "https://github.com/stden/dara.git", rev = "abe49d292d2b75b27d8dd28098247d3537459692" }
 hex = "0.4"
 hmac = "0.13"
 http = "1"

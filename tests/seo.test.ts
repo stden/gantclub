@@ -6,7 +6,10 @@ import { resolveTestDatabaseUrl } from './pg-test-helper.ts';
 import {
   absoluteUrl,
   breadcrumbsSchema,
+  buildArticlePageTitle,
   buildEventPageTitle,
+  buildMetaDescription,
+  clampSeoText,
   buildTicketUrl,
   clubFaq,
   clubFounder,
@@ -16,7 +19,9 @@ import {
   etClubFaq,
   eventListSchema,
   eventSchema,
+  eventsAlternates,
   faqPageSchema,
+  fientaOrganizerUrl,
   getNavigationForLocale,
   homeAlternates,
   languageSwitcher,
@@ -32,6 +37,7 @@ import {
 import { articlePath, getPublishedArticles, type ClubArticle } from '../src/lib/articles.ts';
 import { buildLlmsFullTxt, buildRssXml } from '../src/lib/ai-feeds.ts';
 import { buildSitemapXml } from '../src/lib/sitemap.ts';
+import { findTopicByCategory, findTopicBySlug, getTopicHubs, topicPath } from '../src/lib/topics.ts';
 import { GET as getLlms } from '../src/routes/llms.txt/+server.ts';
 import { GET as getLlmsFull } from '../src/routes/llms-full.txt/+server.ts';
 import { GET as getRobots } from '../src/routes/robots.txt/+server.ts';
@@ -47,10 +53,14 @@ import { load as loadContactsPage } from '../src/routes/contacts/+page.server.ts
 import { load as loadEnPage } from '../src/routes/en/+page.server.ts';
 import { load as loadEtPage } from '../src/routes/et/+page.server.ts';
 import { load as loadUkPage } from '../src/routes/uk/+page.server.ts';
+import { load as loadEnEventsPage } from '../src/routes/en/events/+page.server.ts';
+import { load as loadEtEventsPage } from '../src/routes/et/events/+page.server.ts';
+import { load as loadUkEventsPage } from '../src/routes/uk/events/+page.server.ts';
 import { load as loadNewsListPage } from '../src/routes/news/+page.server.ts';
 import { load as loadSitemapPage } from '../src/routes/sitemap/+page.server.ts';
 import { entries as eventEntries, load as loadEventPage } from '../src/routes/events/[slug]/+page.server.ts';
 import { entries as newsEntries, load as loadNewsPage } from '../src/routes/news/[slug]/+page.server.ts';
+import { entries as topicEntries, load as loadTopicPage } from '../src/routes/events/topic/[topic]/+page.server.ts';
 
 if (!process.env.DATABASE_URL?.trim()) {
   process.env.DATABASE_URL = resolveTestDatabaseUrl();
@@ -94,14 +104,69 @@ test('event schema retains actual time, status and known offers, and provides Ta
     availability: 'https://schema.org/InStock',
   }]);
   assert.equal(organizationSchema.logo, `${siteOrigin}/images/logo-512.png`);
+  assert.ok(organizationSchema.sameAs.includes(fientaOrganizerUrl));
+  assert.deepEqual(eventSchema(event, beforeStart).performer, [
+    {
+      '@type': 'Organization',
+      '@id': `${siteOrigin}/#organization`,
+      name: 'GANT Club',
+      url: `${siteOrigin}/`,
+    },
+  ]);
 });
 
-test('event schema stops advertising offers at start and records cancellations or postponements without offers', () => {
-  assert.equal(eventSchema(event, atStart).offers, undefined);
-  assert.equal(eventSchema(event, afterEnd).eventStatus, undefined);
-  assert.equal(eventSchema({ ...event, status: 'completed' }, beforeStart).offers, undefined);
+test('event schema keeps offers accurate across lifecycle statuses, online format, and fallbacks', () => {
+  assert.equal(eventSchema(event, atStart).offers?.[0]?.availability, 'https://schema.org/SoldOut');
+  assert.equal(eventSchema(event, afterEnd).eventStatus, 'https://schema.org/EventScheduled');
+  const completedSchema = eventSchema({ ...event, status: 'completed' }, beforeStart);
+  assert.equal(completedSchema.eventStatus, 'https://schema.org/EventScheduled');
+  assert.equal(completedSchema.offers?.[0]?.availability, 'https://schema.org/SoldOut');
   assert.equal(eventSchema({ ...event, status: 'cancelled' }, beforeStart).eventStatus, 'https://schema.org/EventCancelled');
   assert.equal(eventSchema({ ...event, status: 'postponed' }, beforeStart).offers, undefined);
+
+  const tgUpcoming = eventSchema(
+    { ...event, offers: undefined, registrationUrl: 'https://t.me/GantClub' },
+    beforeStart,
+  );
+  assert.equal(tgUpcoming.offers?.[0]?.price, 0);
+  assert.equal(tgUpcoming.offers?.[0]?.url, 'https://t.me/GantClub');
+  assert.equal(tgUpcoming.offers?.[0]?.availability, 'https://schema.org/InStock');
+
+  const urlFallbackUpcoming = eventSchema(
+    { ...event, offers: undefined, registrationUrl: undefined },
+    beforeStart,
+  );
+  assert.equal(urlFallbackUpcoming.offers?.[0]?.url, `${siteOrigin}${eventPath(event.slug)}`);
+  assert.equal(urlFallbackUpcoming.offers?.[0]?.priceCurrency, 'EUR');
+
+  const pastNoOffers = eventSchema(
+    { ...event, status: 'completed', offers: undefined, registrationUrl: undefined },
+    beforeStart,
+  );
+  assert.equal(pastNoOffers.offers?.[0]?.price, 0);
+  assert.equal(pastNoOffers.offers?.[0]?.availability, 'https://schema.org/SoldOut');
+
+  const onlineSchema = eventSchema(
+    { ...event, venue: undefined, format: 'Онлайн · Google Meet', offers: undefined, registrationUrl: 'https://t.me/GantClub' },
+    beforeStart,
+  );
+  assert.equal(onlineSchema.eventAttendanceMode, 'https://schema.org/OnlineEventAttendanceMode');
+  assert.deepEqual(onlineSchema.location, {
+    '@type': 'VirtualLocation',
+    url: 'https://t.me/GantClub',
+  });
+
+  const mixedOffers = eventSchema(
+    {
+      ...event,
+      offers: [
+        { price: 10, currency: 'EUR', url: 'https://fienta.com/x', availability: 'available' },
+        { price: 20, currency: 'EUR', url: 'https://fienta.com/y' },
+      ],
+    },
+    beforeStart,
+  );
+  assert.equal(mixedOffers.offers?.length, 1);
 });
 
 test('rescheduling and sold-out offers are preserved alongside a verified venue', () => {
@@ -116,7 +181,10 @@ test('rescheduling and sold-out offers are preserved alongside a verified venue'
   const schema = eventSchema(rescheduled, beforeStart);
   assert.equal(schema.eventStatus, 'https://schema.org/EventRescheduled');
   assert.equal(schema.previousStartDate, rescheduled.previousStartDate);
-  assert.equal(schema.location?.address.streetAddress, 'Test 1');
+  assert.equal(schema.location['@type'], 'Place');
+  if (schema.location['@type'] === 'Place') {
+    assert.equal(schema.location.address.streetAddress, 'Test 1');
+  }
   assert.equal(schema.offers?.[0]?.availability, 'https://schema.org/SoldOut');
 });
 
@@ -126,8 +194,10 @@ test('sitemap returns every canonical site and event URL once with valid metadat
   const xml = await response.text();
   const listed = [...xml.matchAll(/<loc>(.*?)<\/loc>/g)].map((match) => match[1]);
   const { articles } = await loadSiteCatalog();
+  const topicHubs = getTopicHubs();
   const paths = [
-    ...Object.values(sitePages).filter((path) => path !== sitePages.sitemap),
+    ...Object.values(sitePages).filter((path) => path !== sitePages.sitemap && path !== sitePages.models),
+    ...topicHubs.map((hub) => topicPath(hub.slug)),
     ...events.map((item) => eventPath(item.slug)),
     ...getPublishedArticles(articles).map((item) => articlePath(item.slug)),
   ];
@@ -144,10 +214,16 @@ test('sitemap returns every canonical site and event URL once with valid metadat
   assert.ok(listed.includes(`${siteOrigin}/en/`));
   assert.ok(listed.includes(`${siteOrigin}/et/`));
   assert.ok(listed.includes(`${siteOrigin}/uk/`));
+  assert.ok(listed.includes(`${siteOrigin}/en/events/`));
+  assert.ok(listed.includes(`${siteOrigin}/et/events/`));
+  assert.ok(listed.includes(`${siteOrigin}/uk/events/`));
+  assert.ok(listed.includes(`${siteOrigin}/events/topic/psychology/`));
   assert.ok(!listed.includes(`${siteOrigin}/sitemap/`));
+  assert.ok(!listed.includes(`${siteOrigin}/models/`));
 
   const emptyXml = buildSitemapXml([], beforeStart);
   assert.ok(emptyXml.includes('<lastmod>2026-07-10</lastmod>'));
+  assert.ok(emptyXml.includes(`${siteOrigin}/events/topic/psychology/`));
 });
 
 test('robots.txt allows public routes and names the canonical sitemap', async () => {
@@ -307,9 +383,14 @@ test('llms-full.txt, rss.xml, Entity SEO fields, and hreflang alternates render 
   assert.equal(resolveLocaleFromPath('/uk/'), 'uk');
   assert.equal(resolveLocaleFromPath('/events/'), 'ru');
   assert.equal(getNavigationForLocale('et')[0].label, 'Kava');
+  assert.equal(getNavigationForLocale('et')[0].href, sitePages.etEvents);
   assert.equal(getNavigationForLocale('en')[0].label, 'Events');
+  assert.equal(getNavigationForLocale('en')[0].href, sitePages.enEvents);
   assert.equal(getNavigationForLocale('uk')[0].label, 'Афіша');
+  assert.equal(getNavigationForLocale('uk')[0].href, sitePages.ukEvents);
   assert.equal(getNavigationForLocale('ru')[0].label, 'Афиша');
+  assert.equal(getNavigationForLocale('ru')[0].href, sitePages.events);
+  assert.equal(eventsAlternates.length, 5);
 
   assert.equal(organizationSchema.alternateName, 'GANT Discussion Club');
   assert.equal(organizationSchema.founder.name, clubFounder.name);
@@ -354,7 +435,10 @@ test('buildTicketUrl, serializeJsonLd, faqPageSchema, eventListSchema, and venue
   assert.equal(listSchema.itemListElement[0].url, `${siteOrigin}${eventPath(event.slug)}`);
 
   const namedVenueSchema = eventSchema({ ...event, venue: { name: 'Secret Studio' } }, beforeStart);
-  assert.equal(namedVenueSchema.location.name, 'Secret Studio');
+  assert.equal(namedVenueSchema.location['@type'], 'Place');
+  if (namedVenueSchema.location['@type'] === 'Place') {
+    assert.equal(namedVenueSchema.location.name, 'Secret Studio');
+  }
 });
 
 test('eventSchema includes GeoCoordinates, image, speakers, and SvelteKit server loaders resolve routes or 404', async () => {
@@ -368,11 +452,14 @@ test('eventSchema includes GeoCoordinates, image, speakers, and SvelteKit server
     image: { url: '/images/test.webp', alt: 'Alt', width: 800, height: 600 },
   };
   const schema = eventSchema(fullEvent, beforeStart);
-  assert.deepEqual(schema.location?.geo, {
-    '@type': 'GeoCoordinates',
-    latitude: 59.439437,
-    longitude: 24.755928,
-  });
+  assert.equal(schema.location['@type'], 'Place');
+  if (schema.location['@type'] === 'Place') {
+    assert.deepEqual(schema.location.geo, {
+      '@type': 'GeoCoordinates',
+      latitude: 59.439437,
+      longitude: 24.755928,
+    });
+  }
   assert.deepEqual(schema.inLanguage, ['ru']);
   assert.deepEqual(schema.image, [`${siteOrigin}/images/test.webp`]);
   assert.deepEqual(schema.performer, [{ '@type': 'Person', name: 'Станислав Круз', jobTitle: 'Основатель клуба' }]);
@@ -390,7 +477,7 @@ test('eventSchema includes GeoCoordinates, image, speakers, and SvelteKit server
   assert.ok(Number.isFinite(layoutData.initialTime) && layoutData.initialTime > 0);
   assert.equal('events' in layoutData, false);
 
-  const [homeData, eventsData, archiveData, contactsData, enData, etData, ukData, newsListData, sitemapData] = await Promise.all([
+  const [homeData, eventsData, archiveData, contactsData, enData, etData, ukData, enEventsData, etEventsData, ukEventsData, newsListData, sitemapData] = await Promise.all([
     loadHomePage(),
     loadEventsPage(),
     loadArchivePage(),
@@ -398,6 +485,9 @@ test('eventSchema includes GeoCoordinates, image, speakers, and SvelteKit server
     loadEnPage(),
     loadEtPage(),
     loadUkPage(),
+    loadEnEventsPage(),
+    loadEtEventsPage(),
+    loadUkEventsPage(),
     loadNewsListPage(),
     loadSitemapPage(),
   ]);
@@ -410,6 +500,9 @@ test('eventSchema includes GeoCoordinates, image, speakers, and SvelteKit server
   assert.equal(enData.events.length, events.length);
   assert.equal(etData.events.length, events.length);
   assert.equal(ukData.events.length, events.length);
+  assert.equal(enEventsData.events.length, events.length);
+  assert.equal(etEventsData.events.length, events.length);
+  assert.equal(ukEventsData.events.length, events.length);
   assert.ok(newsListData.articles.length > 0 && newsListData.articles.every((item) => item.body === ''));
   assert.equal(sitemapData.events.length, events.length);
   assert.equal(sitemapData.articles.length, newsListData.articles.length);
@@ -418,16 +511,38 @@ test('eventSchema includes GeoCoordinates, image, speakers, and SvelteKit server
   assert.equal(layoutTrailingSlash, 'always');
 
   const noGeoSchema = eventSchema({ ...event, languages: [], venue: { streetAddress: 'Tondi 27' }, offers: [{ price: 10, currency: 'EUR', url: 'https://fienta.com/x' }] }, beforeStart);
-  assert.equal(noGeoSchema.location?.geo, undefined);
+  assert.equal(noGeoSchema.location['@type'], 'Place');
+  if (noGeoSchema.location['@type'] === 'Place') {
+    assert.equal(noGeoSchema.location.geo, undefined);
+  }
   assert.equal(noGeoSchema.inLanguage, undefined);
-  assert.equal(noGeoSchema.offers, undefined);
+  assert.equal(noGeoSchema.offers?.[0]?.availability, 'https://schema.org/InStock');
+  assert.equal(noGeoSchema.offers?.[0]?.url, `${'https://fienta.com/x'}?utm_source=gantclub.ee&utm_medium=site&utm_campaign=test-event`);
 
   const slugs = (await eventEntries()).map((entry: { slug: string }) => entry.slug);
   assert.deepEqual(slugs, events.map((ev) => ev.slug));
   const found = await loadEventPage({ params: { slug: 'love-market' } });
   assert.equal(found.event.slug, 'love-market');
+  assert.ok(Array.isArray(found.sameTopicEvents));
   await assert.rejects(
     () => loadEventPage({ params: { slug: 'does-not-exist' } }),
+    (err: unknown) => (err as { status?: number })?.status === 404,
+  );
+
+  const hubSlugs = (await topicEntries()).map((entry: { topic: string }) => entry.topic);
+  assert.equal(hubSlugs.length, getTopicHubs().length);
+  assert.ok(hubSlugs.includes('psychology'));
+  assert.equal(findTopicBySlug('psychology')?.category, 'Психология и саморазвитие');
+  assert.equal(findTopicByCategory('Психология и саморазвитие')?.slug, 'psychology');
+  assert.equal(findTopicByCategory('Несуществующая категория'), undefined);
+  const psychTopic = await loadTopicPage({ params: { topic: 'psychology' } });
+  assert.equal(psychTopic.topic.slug, 'psychology');
+  assert.ok(Array.isArray(psychTopic.events));
+  const partiesTopic = await loadTopicPage({ params: { topic: 'parties' } });
+  assert.equal(partiesTopic.topic.slug, 'parties');
+  assert.ok(partiesTopic.events.length > 0);
+  await assert.rejects(
+    () => loadTopicPage({ params: { topic: 'no-such-topic' } }),
     (err: unknown) => (err as { status?: number })?.status === 404,
   );
 
@@ -465,6 +580,45 @@ test('resolveEventEndDate and buildEventPageTitle cover explicit, offset, UTC, s
     buildEventPageTitle({ ...event, speakers: undefined }),
     'Встреча для теста — дискуссия в Таллинне | GANT Club',
   );
+  const compactTitle = buildEventPageTitle({
+    ...event,
+    title: 'Рынок любви. Мужчины выходят из игры?',
+    speakers: [{ name: 'Станислав Круз' }],
+  });
+  assert.equal(compactTitle, 'Рынок любви. Мужчины выходят из игры? | GANT Club');
+  assert.ok(compactTitle.length <= 60);
+
+  const clampedLongTitle = buildEventPageTitle({
+    ...event,
+    title: 'Искусственный интеллект: как стать нужным на рынке труда?',
+    speakers: [{ name: 'Денис Степулёнок' }],
+  });
+  assert.ok(clampedLongTitle.length <= 60);
+  assert.ok(clampedLongTitle.endsWith(' | GANT Club'));
+
+  assert.equal(
+    clampSeoText('Короткое описание.', 155),
+    'Короткое описание.',
+  );
+  assert.ok(
+    clampSeoText('Очень длинное описание встречи в дискуссионном клубе GANT в Таллинне, которое превышает допустимый лимит в сто пятьдесят пять символов и должно обрезаться по границе слова.', 155).length <= 155,
+  );
+  assert.equal(clampSeoText('A'.repeat(30), 10), 'AAAAAAAAA…');
+  assert.equal(buildMetaDescription('Краткий текст.'), 'Краткий текст.');
+  assert.equal(buildMetaDescription('Короткое описание статьи.', 14), 'Короткое…');
+  assert.ok(buildArticlePageTitle({ title: 'Короткая статья' }).length <= 60);
+  assert.ok(
+    buildArticlePageTitle({ title: 'Очень длинный заголовок учебника по безопасности и поисковому продвижению' }).length <= 60,
+  );
+  const taggedDup = buildEventPageTitle({ ...event, speakers: undefined }, '12.01.2026');
+  assert.ok(taggedDup.includes('(12.01.2026) | GANT Club'));
+  assert.ok(taggedDup.length <= 60);
+  const longTaggedDup = buildEventPageTitle(
+    { ...event, title: 'Дискуссионный вечер "Зависимость и созависимость"', speakers: undefined },
+    '12.01.2026',
+  );
+  assert.ok(longTaggedDup.endsWith('(12.01.2026) | GANT Club'));
+  assert.ok(longTaggedDup.length <= 60);
 });
 
 test('hooks.server handle sets html lang attribute for ru, en, et, and uk routes', async () => {

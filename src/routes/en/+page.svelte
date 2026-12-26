@@ -78,7 +78,7 @@
     <p>{t('overview.lead')}</p>
     <p><a class="text-link" href="/account/">Annual membership — {clubPlan.amount / 100} € for all club events, including parties.</a></p>
     <div class="page-links">
-      <a class="button button-primary" href={sitePages.events}>{t('overview.scheduleCta')} <ArrowRight size={17} aria-hidden="true" /></a>
+      <a class="button button-primary" href={sitePages.enEvents}>{t('overview.scheduleCta')} <ArrowRight size={17} aria-hidden="true" /></a>
       <a class="text-link" href={telegramUrl} target="_blank" rel="noopener noreferrer">
         Telegram @GantClub <ArrowUpRight size={16} aria-hidden="true" />
       </a>

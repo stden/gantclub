@@ -1,6 +1,7 @@
 import { articlePath, getPublishedArticles, type ClubArticle } from './articles.ts';
 import { eventPath, getEventStatus, tallinnCalendarDay, type ClubEvent } from './events.ts';
 import { absoluteUrl, sitePages } from './site.ts';
+import { getTopicHubs, topicPath } from './topics.ts';
 
 interface SitemapImage {
   url: string;
@@ -95,7 +96,10 @@ export function buildSitemapXml(
     STATIC_PAGES_LASTMOD,
   );
 
-  type SitemapStaticPath = Exclude<(typeof sitePages)[keyof typeof sitePages], typeof sitePages.sitemap>;
+  type SitemapStaticPath = Exclude<
+    (typeof sitePages)[keyof typeof sitePages],
+    typeof sitePages.sitemap | typeof sitePages.models
+  >;
 
   const pageMeta: Record<
     SitemapStaticPath,
@@ -115,7 +119,6 @@ export function buildSitemapXml(
     [sitePages.events]: { lastmod: scheduleLastMod, changefreq: 'daily', priority: '0.9' },
     [sitePages.archive]: { lastmod: scheduleLastMod, changefreq: 'weekly', priority: '0.7' },
     [sitePages.news]: { lastmod: newsLastMod, changefreq: 'weekly', priority: '0.8' },
-    [sitePages.models]: { lastmod: STATIC_PAGES_LASTMOD, changefreq: 'weekly', priority: '0.7' },
     [sitePages.about]: {
       lastmod: STATIC_PAGES_LASTMOD,
       changefreq: 'monthly',
@@ -131,6 +134,9 @@ export function buildSitemapXml(
     [sitePages.en]: { lastmod: scheduleLastMod, changefreq: 'weekly', priority: '0.8' },
     [sitePages.et]: { lastmod: scheduleLastMod, changefreq: 'weekly', priority: '0.8' },
     [sitePages.uk]: { lastmod: scheduleLastMod, changefreq: 'weekly', priority: '0.8' },
+    [sitePages.enEvents]: { lastmod: scheduleLastMod, changefreq: 'daily', priority: '0.8' },
+    [sitePages.etEvents]: { lastmod: scheduleLastMod, changefreq: 'daily', priority: '0.8' },
+    [sitePages.ukEvents]: { lastmod: scheduleLastMod, changefreq: 'daily', priority: '0.8' },
   };
 
   const staticPaths: readonly SitemapStaticPath[] = [
@@ -138,12 +144,14 @@ export function buildSitemapXml(
     sitePages.events,
     sitePages.archive,
     sitePages.news,
-    sitePages.models,
     sitePages.about,
     sitePages.contacts,
     sitePages.en,
     sitePages.et,
     sitePages.uk,
+    sitePages.enEvents,
+    sitePages.etEvents,
+    sitePages.ukEvents,
   ];
 
   const staticEntries: SitemapUrlEntry[] = staticPaths.map((path) => {
@@ -157,7 +165,20 @@ export function buildSitemapXml(
     };
   });
 
-  const entries = [...staticEntries, ...eventEntries, ...articleEntries];
+  const topicEntries: SitemapUrlEntry[] = getTopicHubs().map((hub) => {
+    const hubDates = allEvents
+      .filter((event) => event.category === hub.category)
+      .map((event) => eventLastMod(event, releaseDay))
+      .sort();
+    return {
+      loc: absoluteUrl(topicPath(hub.slug)),
+      lastmod: hubDates.length > 0 ? hubDates[hubDates.length - 1] : STATIC_PAGES_LASTMOD,
+      changefreq: 'weekly',
+      priority: '0.8',
+    };
+  });
+
+  const entries = [...staticEntries, ...topicEntries, ...eventEntries, ...articleEntries];
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
         xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">

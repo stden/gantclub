@@ -575,6 +575,7 @@ section[id], footer[id] { scroll-margin-block-start: 18px; }
 .archive-topic-group { margin-block-end: clamp(28px, 5vw, 44px); }
 .archive-topic-header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
   padding-block-end: 10px;
@@ -583,6 +584,7 @@ section[id], footer[id] { scroll-margin-block-start: 18px; }
 }
 .archive-topic-header h3 { font-size: clamp(20px, 3vw, 26px); letter-spacing: -.02em; }
 .archive-topic-header .topic-count { background: var(--surface); border: 1px solid var(--line); }
+.archive-topic-link { margin-inline-start: auto; font-size: 14px; }
 .event-detail { display: grid; gap: 22px; max-inline-size: 810px; }
 .related-events, .first-visit { margin-block-start: clamp(28px, 5vw, 56px); }
 .detail-block {

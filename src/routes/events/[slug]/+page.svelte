@@ -8,10 +8,11 @@
   import { buildEventIcsDataUri, getEventCalendarUrl } from '../../../lib/calendar';
   import { buildGoogleMapsUrl, eventPath, formatEventDate, formatEventTime, formatTicketPrice, getEventStatus, getSchedule, getTicketOffer, getVenueKey, getVenueLabel, telegramUrl, type ClubEvent } from '../../../lib/events';
   import { languageNames, statusLabels } from '../../../lib/event-labels';
-  import { breadcrumbsSchema, buildEventPageTitle, buildTicketUrl, eventSchema, sitePages } from '../../../lib/site';
+  import { breadcrumbsSchema, buildEventPageTitle, buildMetaDescription, buildTicketUrl, eventSchema, sitePages } from '../../../lib/site';
   import { getSiteClock } from '../../../lib/site-clock';
+  import { findTopicByCategory, topicPath } from '../../../lib/topics';
 
-  let { data }: { data: { event: ClubEvent; events: ClubEvent[] } } = $props();
+  let { data }: { data: { event: ClubEvent; events: ClubEvent[]; sameTopicEvents?: ClubEvent[]; titleTag?: string } } = $props();
   const now = getSiteClock();
   let event = $derived(data.event);
   let status = $derived(getEventStatus(event, now()));
@@ -19,6 +20,8 @@
   let schedule = $derived(getSchedule(now(), data.events));
   let archived = $derived(schedule.past.some(({ slug }) => slug === event.slug));
   let related = $derived(schedule.upcoming.filter(({ slug }) => slug !== event.slug).slice(0, 3));
+  let sameTopic = $derived(data.sameTopicEvents ?? []);
+  let topicHub = $derived(findTopicByCategory(event.category));
   let venueKey = $derived(getVenueKey(event.venue));
   let hasImoGuide = $derived(venueKey === 'lootsi-8' && event.venue?.name === 'IMO Lounge');
   let hasVenueCoords = $derived(event.venue?.lat !== undefined && event.venue?.lon !== undefined);
@@ -34,13 +37,20 @@
   ]);
 </script>
 
-<PageMeta title={buildEventPageTitle(event)} description={event.description} path={eventPath(event.slug)}
+<PageMeta title={buildEventPageTitle(event, data.titleTag)} description={buildMetaDescription(event.description)} path={eventPath(event.slug)}
   image={event.image} structuredData={[eventSchema(event, now()), breadcrumbsSchema(breadcrumbs)]} />
 
 <article class="shell content-page">
   <div class="page-intro">
     <Breadcrumbs items={breadcrumbs} />
-    <p class="event-kicker"><span>{event.category}</span><span class="event-status" data-status={status}>{statusLabels[status]}</span></p>
+    <p class="event-kicker">
+      {#if topicHub}
+        <a class="text-link" href={topicPath(topicHub.slug)}>{event.category}</a>
+      {:else}
+        <span>{event.category}</span>
+      {/if}
+      <span class="event-status" data-status={status}>{statusLabels[status]}</span>
+    </p>
     <h1>{event.title}</h1>
     <p>{event.description}</p>
     {#if hasImoGuide}
@@ -233,6 +243,21 @@
       </div>
       <ul class="event-list compact-list">
         {#each related as item (item.slug)}
+          <li><EventCard event={item} now={now()} variant="compact" /></li>
+        {/each}
+      </ul>
+    </section>
+  {/if}
+  {#if sameTopic.length}
+    <section class="related-events" aria-labelledby="same-topic-title">
+      <div class="section-heading">
+        <h2 class="page-section-title" id="same-topic-title">Ещё по теме «{event.category}»</h2>
+        {#if topicHub}
+          <a class="text-link" href={topicPath(topicHub.slug)}>Все встречи темы <ArrowRight size={17} aria-hidden="true" /></a>
+        {/if}
+      </div>
+      <ul class="event-list compact-list">
+        {#each sameTopic as item (item.slug)}
           <li><EventCard event={item} now={now()} variant="compact" /></li>
         {/each}
       </ul>

@@ -5,7 +5,7 @@
   import VenuesMap from '../../lib/components/VenuesMap.svelte';
   import { contactEmail, contactPhone, getClubVenues, telegramUrl, type ClubEvent } from '../../lib/events';
   import { getSiteClock } from '../../lib/site-clock';
-  import { breadcrumbsSchema, clubFounder, clubTechDirector, sitePages } from '../../lib/site';
+  import { breadcrumbsSchema, clubFounder, clubTechDirector, organizationSchema, sitePages } from '../../lib/site';
 
   let { data }: { data: { events: ClubEvent[] } } = $props();
   const now = getSiteClock();
@@ -20,7 +20,7 @@
 
 <PageMeta title="Контакты и площадки клуба в Таллинне — GANT Club"
   description="Как связаться с дискуссионным клубом GANT Club и карта площадок в Таллинне, где проходят встречи клуба."
-  path={sitePages.contacts} structuredData={breadcrumbsSchema(breadcrumbs)} />
+  path={sitePages.contacts} structuredData={[organizationSchema, breadcrumbsSchema(breadcrumbs)]} />
 
 <div class="shell content-page">
   <div class="page-intro">

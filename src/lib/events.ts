@@ -478,3 +478,35 @@ export function groupEventsByTopic(events: readonly ClubEvent[]): EventTopicGrou
 export function getClubVenues(records: readonly ClubEvent[], now: Date): ClubVenueSummary[] {
   return buildClubVenues(sortEventsChronologically(records), now);
 }
+
+export function getSameTopicEvents(
+  events: readonly ClubEvent[],
+  current: ClubEvent,
+  now: Date,
+  limit = 3,
+): ClubEvent[] {
+  const sameCategory = events.filter(
+    (item) => item.category === current.category && item.slug !== current.slug,
+  );
+  const { upcoming, past } = getSchedule(now, sameCategory);
+  return [...upcoming, ...past].slice(0, limit).map(toEventSummary);
+}
+
+export function resolveEventTitleTag(
+  events: readonly ClubEvent[],
+  current: ClubEvent,
+): string | undefined {
+  const targetTitle = current.title.trim();
+  const sameTitle = events.filter((item) => item.title.trim() === targetTitle);
+  if (sameTitle.length <= 1) return undefined;
+
+  const isoDay = current.startDate.slice(0, 10);
+  const [year, month, day] = isoDay.split('-');
+  const dateLabel = `${day}.${month}.${year}`;
+  const sameDay = sameTitle
+    .filter((item) => item.startDate.slice(0, 10) === isoDay)
+    .sort((a, b) => a.slug.localeCompare(b.slug));
+  if (sameDay.length <= 1) return dateLabel;
+  const order = Math.max(1, sameDay.findIndex((item) => item.slug === current.slug) + 1);
+  return `${dateLabel} #${order}`;
+}

@@ -6,10 +6,12 @@
   import PageMeta from '../../lib/components/PageMeta.svelte';
   import UpcomingEmpty from '../../lib/components/UpcomingEmpty.svelte';
   import { getSchedule, telegramUrl, type ClubEvent } from '../../lib/events';
-  import { breadcrumbsSchema, eventListSchema, sitePages } from '../../lib/site';
+  import { breadcrumbsSchema, eventListSchema, eventsAlternates, sitePages } from '../../lib/site';
   import { getSiteClock } from '../../lib/site-clock';
+  import { getTopicHubs, topicPath } from '../../lib/topics';
 
   let { data }: { data: { events: ClubEvent[] } } = $props();
+  const topicHubs = getTopicHubs();
   const breadcrumbs = [
     { name: 'Главная', path: sitePages.home },
     { name: 'Афиша', path: sitePages.events },
@@ -29,7 +31,7 @@
 
 <PageMeta title="Афиша мероприятий в Таллинне: лекции и встречи — GANT Club"
   description="Куда сходить в Таллинне: ближайшие лекции, дискуссии и культурные встречи GANT Club на русском языке. Темы, даты, площадки, спикеры и билеты."
-  path={sitePages.events} structuredData={[breadcrumbsSchema(breadcrumbs), eventListSchema(schedule.upcoming)]} />
+  path={sitePages.events} alternates={eventsAlternates} structuredData={[breadcrumbsSchema(breadcrumbs), eventListSchema(schedule.upcoming)]} />
 
 <div class="shell content-page">
   <div class="page-intro">
@@ -67,6 +69,17 @@
     {:else}
       <UpcomingEmpty />
     {/if}
+    <section class="related-events" aria-labelledby="topics-hub-title">
+      <div class="section-heading">
+        <h2 class="page-section-title" id="topics-hub-title">Тематические разделы клуба</h2>
+        <a class="text-link" href={sitePages.archive}>Весь архив <ArrowRight size={17} aria-hidden="true" /></a>
+      </div>
+      <nav class="topic-nav" aria-label="Темы встреч GANT Club">
+        {#each topicHubs as hub (hub.slug)}
+          <a class="topic-pill" href={topicPath(hub.slug)}>{hub.category}</a>
+        {/each}
+      </nav>
+    </section>
     <aside class="telegram-callout" aria-label="Анонсы клуба в Telegram">
       <div>
         <p class="eyebrow">Анонсы в Telegram</p>

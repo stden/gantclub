@@ -96,5 +96,6 @@ paths = [
 ]
 regexes = [
   '''8f3c2e7b4a915d60e12c8b4f903a7d1e''',
+  '''a8aea3b2c8a5e7f5bf74fc9affe5f6a6''',
   '''0123456789abcdef0123456789abcdef''',
 ]

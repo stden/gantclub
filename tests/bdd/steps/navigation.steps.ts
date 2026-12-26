@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { createRawSnippet } from 'svelte';
 import type { ClubEvent } from '../../../src/lib/events.ts';
 import type { SiteTextsMap } from '../../../src/lib/site-texts.ts';
-import { buildArticleMatrix, buildEventMatrix, buildLlmCatalogSample } from '../fixtures.ts';
+import { baseEvent, buildArticleMatrix, buildEventMatrix, buildLlmCatalogSample } from '../fixtures.ts';
 import type { StepRegistry } from '../gherkin.ts';
 import { flushSync, loadSvelteComponent, type DomHarness } from '../svelte-dom.ts';
 
@@ -104,7 +107,7 @@ export function registerNavigationSteps(registry: StepRegistry<NavigationBddCont
 
       try {
         const handle = ctx.harness.mount(LayoutPage, {
-          data: { initialTime: Date.UTC(2026, 6, 1, 12, 0) },
+          data: { initialTime: undefined },
           children,
         });
         for (const fn of timeoutCbs) fn();
@@ -233,6 +236,33 @@ export function registerNavigationSteps(registry: StepRegistry<NavigationBddCont
 
         const hEmpty = ctx.harness.mountWithClock(Page, { data: { events: [] } });
         assert.ok(ctx.harness.mountTarget.textContent?.includes('GANT'));
+        hEmpty.unmount();
+      }
+    })
+    .define('I mount EnEventsPage, EtEventsPage, and UkEventsPage with paid, free, Telegram, past, and empty event sets', async (ctx) => {
+      for (const routePath of [
+        'src/routes/en/events/+page.svelte',
+        'src/routes/et/events/+page.svelte',
+        'src/routes/uk/events/+page.svelte',
+      ]) {
+        const Page = await loadSvelteComponent(routePath);
+        const hPop = ctx.harness.mountWithClock(Page, {
+          data: {
+            events: [
+              baseEvent,
+              m.freeTicket,
+              m.techTelegram,
+              { ...baseEvent, slug: 'no-cta-upcoming', offers: undefined, registrationUrl: undefined },
+              m.pastTopicA,
+            ],
+          },
+        });
+        assert.ok(ctx.harness.mountTarget.textContent?.includes('@GantClub'));
+        assert.ok(ctx.harness.mountTarget.textContent?.includes(m.pastTopicA.title));
+        hPop.unmount();
+
+        const hEmpty = ctx.harness.mountWithClock(Page, { data: { events: [] } });
+        assert.ok(ctx.harness.mountTarget.textContent?.includes('@GantClub'));
         hEmpty.unmount();
       }
     })
@@ -484,5 +514,35 @@ export function registerNavigationSteps(registry: StepRegistry<NavigationBddCont
       ctx.layoutHandle?.unmount();
       ctx.layoutHandle = null;
     })
-    .define('ModelsPage displays running models, specs, capability pills, notices, and empty filter message', () => {});
+    .define('ModelsPage displays running models, specs, capability pills, notices, and empty filter message', () => {})
+    .define('I mount NewsArticlePage with an oversized headline and excerpt', async (ctx) => {
+      const NewsArticlePage = await loadSvelteComponent('src/routes/news/[slug]/+page.svelte');
+      const longArticle = {
+        ...richArticle,
+        slug: 'long-headline-seo-check',
+        title: 'Большой подробный январский обзор дискуссий клуба GANT в Таллинне для всех участников и гостей города',
+        summary:
+          'Развёрнутое введение к январскому обзору интеллектуального клуба GANT в Таллинне, подробно описывающее расписание встреч, темы обсуждений, правила диалога, спикеров и возможности участия для новых гостей.',
+      };
+      ctx.layoutHandle = ctx.harness.mount(NewsArticlePage, { data: { article: longArticle } });
+    })
+    .define('NewsArticlePage title is at most 60 chars and meta description is at most 155 chars', (ctx) => {
+      const docTitle = ctx.harness.document.title.trim();
+      const metaDesc =
+        ctx.harness.document
+          .querySelector('meta[name="description"]')
+          ?.getAttribute('content')
+          ?.trim() ?? '';
+      assert.ok(docTitle.length > 0 && docTitle.length <= 60, `Expected <=60 chars title, got ${docTitle.length}: ${docTitle}`);
+      assert.ok(metaDesc.length > 0 && metaDesc.length <= 155, `Expected <=155 chars desc, got ${metaDesc.length}: ${metaDesc}`);
+      ctx.layoutHandle?.unmount();
+      ctx.layoutHandle = null;
+    })
+    .define('static IndexNow key files are present with exact 32-char keys', () => {
+      const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
+      for (const key of ['a8aea3b2c8a5e7f5bf74fc9affe5f6a6', '8f3c2e7b4a915d60e12c8b4f903a7d1e']) {
+        const keyPath = path.join(repoRoot, 'static', `${key}.txt`);
+        assert.equal(fs.readFileSync(keyPath, 'utf8').trim(), key);
+      }
+    });
 }

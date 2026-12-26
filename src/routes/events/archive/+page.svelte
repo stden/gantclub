@@ -7,6 +7,7 @@
   import { getSchedule, groupEventsByTopic, telegramUrl, type ClubEvent } from '../../../lib/events';
   import { breadcrumbsSchema, sitePages } from '../../../lib/site';
   import { getSiteClock } from '../../../lib/site-clock';
+  import { findTopicByCategory, topicPath } from '../../../lib/topics';
 
   let { data }: { data: { events: ClubEvent[] } } = $props();
   const breadcrumbs = [
@@ -20,9 +21,12 @@
   let schedule = $derived(getSchedule(now(), data.events));
   let topicGroups = $derived(groupEventsByTopic(schedule.past));
   let activeTopic = $derived(topicGroups.some((g) => g.slug === selectedTopic) ? selectedTopic : '');
-  let visibleGroups = $derived(activeTopic
-    ? topicGroups.filter((g) => g.slug === activeTopic)
-    : topicGroups);
+  let visibleGroups = $derived(
+    (activeTopic ? topicGroups.filter((g) => g.slug === activeTopic) : topicGroups).map((group) => ({
+      ...group,
+      topicHub: findTopicByCategory(group.topic),
+    })),
+  );
 
   onMount(() => { canFilter = true; });
 </script>
@@ -72,6 +76,9 @@
         <div class="archive-topic-header">
           <h3 id={`${group.slug}-title`}>{group.topic}</h3>
           <span class="topic-count">{group.events.length}</span>
+          {#if group.topicHub}
+            <a class="text-link archive-topic-link" href={topicPath(group.topicHub.slug)}>Все встречи темы <ArrowRight size={16} aria-hidden="true" /></a>
+          {/if}
         </div>
         <ul class="event-list compact-list">
           {#each group.events as event (event.slug)}

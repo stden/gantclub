@@ -49,7 +49,7 @@ export function registerEventsSteps(registry: StepRegistry<EventsBddContext>): v
     .define('I mount ArchivePage with two topics of past events', async (ctx) => {
       const ArchivePage = await loadSvelteComponent('src/routes/events/archive/+page.svelte');
       ctx.mountHandle = ctx.harness.mountWithClock(ArchivePage, {
-        data: { events: [m.pastTopicA, m.pastTopicB] },
+        data: { events: [m.pastTopicA, { ...m.pastTopicB, category: 'Психология и саморазвитие' }] },
       });
     })
     .define('I click the first topic pill and then click all topics', (ctx) => {
@@ -140,13 +140,19 @@ export function registerEventsSteps(registry: StepRegistry<EventsBddContext>): v
       hBlankStreet.unmount();
 
       ctx.mountHandle = ctx.harness.mountWithClock(Detail, {
-        data: { event: m.minimalPast, events: [m.minimalPast, m.freeTicket] },
+        data: {
+          event: { ...m.minimalPast, category: 'Психология и саморазвитие' },
+          events: [m.minimalPast, m.freeTicket],
+          sameTopicEvents: [m.freeTicket],
+          titleTag: '10.03.2026',
+        },
       });
     })
     .define('the archived breadcrumb and past Telegram callout render cleanly', (ctx) => {
       const text = ctx.harness.mountTarget.textContent ?? '';
       assert.ok(text.includes('Эта встреча уже прошла'));
       assert.ok(text.includes('Ближайшие встречи клуба'));
+      assert.ok(text.includes('Ещё по теме «Психология и саморазвитие»'));
       ctx.mountHandle?.unmount();
     })
     .define(/^I mount ClubHero across omitted locale, "ru", "en", "et", "uk", and no-featured states$/, async (ctx) => {
@@ -173,5 +179,71 @@ export function registerEventsSteps(registry: StepRegistry<EventsBddContext>): v
         handle.unmount();
       }
     })
-    .define('each ClubHero renders the right CTA button and fallback values', () => {});
+    .define('each ClubHero renders the right CTA button and fallback values', () => {})
+    .define('I mount TopicPage across populated, club-upcoming fallback, and empty states', async (ctx) => {
+      const TopicPage = await loadSvelteComponent('src/routes/events/topic/[topic]/+page.svelte');
+      const topic = {
+        slug: 'psychology',
+        category: 'Психология и саморазвитие',
+        title: 'Психология и саморазвитие в Таллинне | GANT Club',
+        heading: 'Психология и саморазвитие в Таллинне',
+        description: 'Описание темы.',
+        intro: ['Первый абзац.'],
+        faq: [{ question: 'Вопрос?', answer: 'Ответ.' }],
+      };
+
+      ctx.mountHandle = ctx.harness.mountWithClock(TopicPage, {
+        data: {
+          topic,
+          events: [{ ...m.freeTicket, category: topic.category }, { ...m.pastTopicA, category: topic.category }],
+          clubUpcoming: [m.techTelegram],
+        },
+      });
+      const popText = ctx.harness.mountTarget.textContent ?? '';
+      assert.ok(popText.includes('Ближайшие встречи по теме (1)'));
+      assert.ok(popText.includes('Прошедшие встречи по теме (1)'));
+      ctx.mountHandle.unmount();
+
+      ctx.mountHandle = ctx.harness.mountWithClock(TopicPage, {
+        data: { topic, events: [], clubUpcoming: [m.techTelegram] },
+      });
+      assert.ok((ctx.harness.mountTarget.textContent ?? '').includes('Ближайшие встречи GANT Club'));
+      ctx.mountHandle.unmount();
+
+      ctx.mountHandle = ctx.harness.mountWithClock(TopicPage, {
+        data: { topic, events: [], clubUpcoming: [] },
+      });
+    })
+    .define('TopicPage renders topic heading, event cards, FAQ items, and cross-topic links', (ctx) => {
+      const text = ctx.harness.mountTarget.textContent ?? '';
+      assert.ok(text.includes('Психология и саморазвитие в Таллинне'));
+      assert.ok(text.includes('Частые вопросы по теме'));
+      assert.ok(text.includes('Другие темы клуба'));
+      ctx.mountHandle?.unmount();
+    })
+    .define('I mount EventDetailPage with an oversized title and description', async (ctx) => {
+      const Detail = await loadSvelteComponent('src/routes/events/[slug]/+page.svelte');
+      const longEvent: ClubEvent = {
+        ...baseEvent,
+        slug: 'long-seo-debate-evening',
+        title: 'Очень длинное название дискуссионной встречи клуба GANT в центре Таллинна о будущем и культуре',
+        description:
+          'Очень длинное описание предстоящей встречи дискуссионного клуба GANT в Таллинне с множеством подробностей про формат вечера, вопросы модератору, живое общение, аргументацию, обмен опытом и участие гостей в уютной атмосфере центра города.',
+      };
+      ctx.mountHandle = ctx.harness.mountWithClock(Detail, {
+        data: { event: longEvent, events: [longEvent] },
+      });
+    })
+    .define('document title is at most 60 chars and meta description is at most 155 chars', (ctx) => {
+      const docTitle = ctx.harness.document.title.trim();
+      const metaDesc =
+        ctx.harness.document
+          .querySelector('meta[name="description"]')
+          ?.getAttribute('content')
+          ?.trim() ?? '';
+      assert.ok(docTitle.length > 0 && docTitle.length <= 60, `Expected <=60 chars title, got ${docTitle.length}: ${docTitle}`);
+      assert.ok(metaDesc.length > 0 && metaDesc.length <= 155, `Expected <=155 chars desc, got ${metaDesc.length}: ${metaDesc}`);
+      ctx.mountHandle?.unmount();
+      ctx.mountHandle = null;
+    });
 }

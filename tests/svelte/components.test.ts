@@ -105,6 +105,10 @@ const [
   { default: ClubHero },
   { default: ArchivePage },
   { default: EventDetailPage },
+  { default: TopicPage },
+  { default: EnEventsPage },
+  { default: EtEventsPage },
+  { default: UkEventsPage },
   { default: NewsArticlePage },
   { default: ModelsPage },
   { default: HolidayEffects },
@@ -133,6 +137,10 @@ const [
   import('../../src/lib/components/ClubHero.svelte'),
   import('../../src/routes/events/archive/+page.svelte'),
   import('../../src/routes/events/[slug]/+page.svelte'),
+  import('../../src/routes/events/topic/[topic]/+page.svelte'),
+  import('../../src/routes/en/events/+page.svelte'),
+  import('../../src/routes/et/events/+page.svelte'),
+  import('../../src/routes/uk/events/+page.svelte'),
   import('../../src/routes/news/[slug]/+page.svelte'),
   import('../../src/routes/models/+page.svelte'),
   import('../../src/lib/components/HolidayEffects.svelte'),
@@ -827,6 +835,55 @@ test('all remaining Svelte components and routes render cleanly across locales a
     ),
   );
   assert.ok(render(AccountPage).body.includes('Клубная карта'));
+
+  const psychHubRender = render(TopicPage, {
+    props: {
+      data: {
+        topic: {
+          slug: 'psychology',
+          category: 'Психология и саморазвитие',
+          title: 'Психология и саморазвитие в Таллинне | GANT Club',
+          heading: 'Психология и саморазвитие в Таллинне',
+          description: 'Описание темы.',
+          intro: ['Первый абзац.'],
+          faq: [{ question: 'Вопрос?', answer: 'Ответ.' }],
+        },
+        events: [richEvent, pastEvent],
+        clubUpcoming: [sampleEvent],
+      },
+    },
+  });
+  assert.ok(psychHubRender.body.includes('Психология и саморазвитие в Таллинне'));
+  assert.ok(psychHubRender.body.includes('Другие темы клуба'));
+
+  for (const Page of [EnEventsPage, EtEventsPage, UkEventsPage]) {
+    const populated = render(Page, {
+      props: { data: { events: [richEvent, freeEvent, telegramOnlyEvent, pastEvent] } },
+    });
+    assert.ok(populated.body.includes('@GantClub'));
+    assert.ok(populated.head.includes('hreflang="uk"'));
+    assert.ok(render(Page, { props: { data: { events: [] } } }).body.includes('@GantClub'));
+  }
+
+  const sameTopicDetailHtml = render(EventDetailPage, {
+    props: {
+      data: {
+        event: { ...richEvent, category: 'Психология и саморазвитие' },
+        events: [richEvent],
+        sameTopicEvents: [sampleEvent],
+        titleTag: '20.02.2027',
+      },
+    },
+  }).body;
+  assert.ok(sameTopicDetailHtml.includes('Ещё по теме «Психология и саморазвитие»'));
+  assert.ok(sameTopicDetailHtml.includes('/events/topic/psychology/'));
+
+  const modelsRender = render(ModelsPage, {
+    props: {
+      data: { catalog: { available: false, totalLocal: 0, runningCount: 0, totalSizeBytes: 0, models: [] } },
+    },
+  });
+  assert.ok(modelsRender.head.includes('name="robots" content="noindex, follow"'));
 
   const christmasHtml = render(HolidayEffects, {
     props: { now: new Date('2026-12-24T20:00:00+02:00'), locale: 'ru' },

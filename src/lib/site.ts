@@ -3,6 +3,7 @@ import { contactEmail, contactPhone, eventPath, getEventStatus, telegramUrl, typ
 
 export const siteOrigin = 'https://gantclub.ee';
 export const siteName = 'GANT Club';
+export const fientaOrganizerUrl = 'https://fienta.com/o/25435';
 export const sitePages = {
   home: '/',
   events: '/events/',
@@ -14,6 +15,9 @@ export const sitePages = {
   en: '/en/',
   et: '/et/',
   uk: '/uk/',
+  enEvents: '/en/events/',
+  etEvents: '/et/events/',
+  ukEvents: '/uk/events/',
   sitemap: '/sitemap/',
 } as const;
 
@@ -34,6 +38,14 @@ export const homeAlternates = [
   { hreflang: 'et', path: sitePages.et },
   { hreflang: 'uk', path: sitePages.uk },
   { hreflang: 'x-default', path: sitePages.home },
+] as const;
+
+export const eventsAlternates = [
+  { hreflang: 'ru', path: sitePages.events },
+  { hreflang: 'en', path: sitePages.enEvents },
+  { hreflang: 'et', path: sitePages.etEvents },
+  { hreflang: 'uk', path: sitePages.ukEvents },
+  { hreflang: 'x-default', path: sitePages.events },
 ] as const;
 
 export const primaryNavigation = [
@@ -60,7 +72,7 @@ export const accountLabelByLocale: Record<Locale, string> = {
 
 const navigationLabelsByLocale: Record<Locale, readonly { href: string; label: string }[]> = {
   et: [
-    { href: sitePages.events, label: 'Kava' },
+    { href: sitePages.etEvents, label: 'Kava' },
     { href: sitePages.archive, label: 'Arhiiv' },
     { href: sitePages.news, label: 'Uudised' },
     { href: sitePages.about, label: 'Klubist' },
@@ -68,14 +80,14 @@ const navigationLabelsByLocale: Record<Locale, readonly { href: string; label: s
   ],
   ru: primaryNavigation,
   en: [
-    { href: sitePages.events, label: 'Events' },
+    { href: sitePages.enEvents, label: 'Events' },
     { href: sitePages.archive, label: 'Archive' },
     { href: sitePages.news, label: 'News' },
     { href: sitePages.about, label: 'About' },
     { href: sitePages.contacts, label: 'Contacts' },
   ],
   uk: [
-    { href: sitePages.events, label: 'Афіша' },
+    { href: sitePages.ukEvents, label: 'Афіша' },
     { href: sitePages.archive, label: 'Архів' },
     { href: sitePages.news, label: 'Новини' },
     { href: sitePages.about, label: 'Про клуб' },
@@ -355,7 +367,7 @@ export const organizationSchema = {
   areaServed: { '@type': 'City', name: 'Tallinn' },
   knowsLanguage: ['ru', 'en', 'et', 'uk'],
   knowsAbout: ['Дискуссии', 'Культура', 'Искусственный интеллект', 'Релокация', 'Финансовая безопасность', 'Отношения'],
-  sameAs: [telegramUrl],
+  sameAs: [telegramUrl, fientaOrganizerUrl],
 };
 
 export const websiteSchema = {
@@ -448,12 +460,38 @@ export function resolveEventEndDate(startDate: string, endDate?: string): string
   return `${new Date(endMs + offsetMinutes * 60_000).toISOString().slice(0, 19)}${offsetMatch[0]}`;
 }
 
-export function buildEventPageTitle(event: ClubEvent): string {
-  const primarySpeaker = event.speakers?.[0]?.name;
-  if (primarySpeaker) {
-    return `${event.title} — ${primarySpeaker}, Таллинн | ${siteName}`;
-  }
-  return `${event.title} — ${event.category.toLowerCase()} в Таллинне | ${siteName}`;
+export function clampSeoText(text: string, maxLength: number): string {
+  const clean = text.replace(/\s+/g, ' ').trim();
+  if (clean.length <= maxLength) return clean;
+  const limit = maxLength - 1;
+  const slice = clean.slice(0, limit);
+  const lastSpace = slice.lastIndexOf(' ');
+  const cut = lastSpace >= Math.floor(maxLength * 0.6) ? slice.slice(0, lastSpace) : slice;
+  return `${cut.replace(/[\s.,;:—–-]+$/u, '')}…`;
+}
+
+export function buildMetaDescription(text: string, maxLength = 155): string {
+  return clampSeoText(text, maxLength);
+}
+
+export function buildArticlePageTitle(article: Pick<ClubArticle, 'title'>): string {
+  const cleanTitle = article.title.replace(/\s+/g, ' ').trim();
+  const suffix = ` — ${siteName}`;
+  return `${clampSeoText(cleanTitle, 60 - suffix.length)}${suffix}`;
+}
+
+export function buildEventPageTitle(event: ClubEvent, duplicateTag?: string): string {
+  const cleanTitle = event.title.replace(/\s+/g, ' ').trim();
+  const suffix = `${duplicateTag ? ` (${duplicateTag})` : ''} | ${siteName}`;
+  const primarySpeaker = event.speakers?.[0]?.name.trim();
+  const descriptor = primarySpeaker
+    ? `${primarySpeaker}, Таллинн`
+    : `${event.category.toLowerCase()} в Таллинне`;
+  const full = `${cleanTitle} — ${descriptor}${suffix}`;
+  if (full.length <= 60) return full;
+
+  const compact = `${cleanTitle}${suffix}`;
+  return compact.length <= 60 ? compact : `${clampSeoText(cleanTitle, 60 - suffix.length)}${suffix}`;
 }
 
 const eventStatuses = {
@@ -461,8 +499,8 @@ const eventStatuses = {
   cancelled: 'EventCancelled',
   postponed: 'EventPostponed',
   rescheduled: 'EventRescheduled',
-  completed: undefined,
-} satisfies Record<ClubEvent['status'], string | undefined>;
+  completed: 'EventScheduled',
+} satisfies Record<ClubEvent['status'], string>;
 
 interface SchemaPlace {
   '@type': 'Place';
@@ -481,51 +519,99 @@ interface SchemaPlace {
   };
 }
 
+interface SchemaVirtualLocation {
+  '@type': 'VirtualLocation';
+  url: string;
+}
+
+interface SchemaOffer {
+  '@type': 'Offer';
+  price: number;
+  priceCurrency: string;
+  url: string;
+  validFrom: string;
+  availability: string;
+}
+
 export function eventSchema(event: ClubEvent, now: Date) {
   const displayStatus = getEventStatus(event, now);
-  const status = displayStatus === 'completed' ? undefined : eventStatuses[event.status];
+  const status = displayStatus === 'completed' ? 'EventScheduled' : eventStatuses[event.status];
   const url = absoluteUrl(eventPath(event.slug));
   const venue = event.venue;
-  const location: SchemaPlace = venue?.streetAddress
+  const primaryOffer = event.offers?.[0];
+  const fallbackOfferUrl = primaryOffer
+    ? buildTicketUrl(primaryOffer.url, event.slug)
+    : (event.registrationUrl ?? url);
+  const isOnline = !venue?.streetAddress && /онлайн|online|google meet|zoom/i.test(event.format ?? '');
+  const location: SchemaPlace | SchemaVirtualLocation = isOnline
     ? {
-        '@type': 'Place',
-        name: venue.name,
-        address: {
-          '@type': 'PostalAddress',
-          streetAddress: venue.streetAddress,
-          addressLocality: 'Tallinn',
-          postalCode: venue.postalCode,
-          addressCountry: 'EE',
-        },
-        ...(venue.lat !== undefined && venue.lon !== undefined
-          ? {
-              geo: {
-                '@type': 'GeoCoordinates',
-                latitude: venue.lat,
-                longitude: venue.lon,
-              },
-            }
-          : {}),
+        '@type': 'VirtualLocation',
+        url: fallbackOfferUrl,
       }
-    : {
-        '@type': 'Place',
-        name: venue?.name ?? 'Таллинн',
-        address: {
-          '@type': 'PostalAddress',
-          addressLocality: 'Tallinn',
-          addressCountry: 'EE',
-        },
-      };
-  const hasPublicOffers = displayStatus === 'registration-open' || displayStatus === 'sold-out';
+    : venue?.streetAddress
+      ? {
+          '@type': 'Place',
+          name: venue.name,
+          address: {
+            '@type': 'PostalAddress',
+            streetAddress: venue.streetAddress,
+            addressLocality: 'Tallinn',
+            postalCode: venue.postalCode,
+            addressCountry: 'EE',
+          },
+          ...(venue.lat !== undefined && venue.lon !== undefined
+            ? {
+                geo: {
+                  '@type': 'GeoCoordinates',
+                  latitude: venue.lat,
+                  longitude: venue.lon,
+                },
+              }
+            : {}),
+        }
+      : {
+          '@type': 'Place',
+          name: venue?.name ?? 'Таллинн',
+          address: {
+            '@type': 'PostalAddress',
+            addressLocality: 'Tallinn',
+            addressCountry: 'EE',
+          },
+        };
   const validFrom = formatOfferValidFrom(event.startDate);
-  const offers = hasPublicOffers ? event.offers?.filter((offer) => offer.availability).map((offer) => ({
-    '@type': 'Offer',
-    price: offer.price,
-    priceCurrency: offer.currency,
-    url: buildTicketUrl(offer.url, event.slug),
-    validFrom,
-    availability: offer.availability === 'available' ? `${schemaContext}/InStock` : `${schemaContext}/SoldOut`,
-  })) : undefined;
+  let offers: SchemaOffer[] | undefined;
+  if (displayStatus === 'registration-open' || displayStatus === 'sold-out') {
+    offers = event.offers!.filter((offer) => offer.availability).map((offer) => ({
+      '@type': 'Offer',
+      price: offer.price,
+      priceCurrency: offer.currency,
+      url: buildTicketUrl(offer.url, event.slug),
+      validFrom,
+      availability: offer.availability === 'available' ? `${schemaContext}/InStock` : `${schemaContext}/SoldOut`,
+    }));
+  } else if (displayStatus === 'upcoming') {
+    offers = [
+      {
+        '@type': 'Offer',
+        price: primaryOffer?.price ?? 0,
+        priceCurrency: primaryOffer?.currency ?? 'EUR',
+        url: fallbackOfferUrl,
+        validFrom,
+        availability: `${schemaContext}/InStock`,
+      },
+    ];
+  } else if (displayStatus === 'in-progress' || displayStatus === 'completed') {
+    offers = [
+      {
+        '@type': 'Offer',
+        price: primaryOffer?.price ?? 0,
+        priceCurrency: primaryOffer?.currency ?? 'EUR',
+        url: fallbackOfferUrl,
+        validFrom,
+        availability: `${schemaContext}/SoldOut`,
+      },
+    ];
+  }
 
   return {
     '@context': schemaContext,
@@ -536,9 +622,11 @@ export function eventSchema(event: ClubEvent, now: Date) {
     description: event.description,
     startDate: event.startDate,
     endDate: resolveEventEndDate(event.startDate, event.endDate),
-    eventStatus: status && `${schemaContext}/${status}`,
+    eventStatus: `${schemaContext}/${status}`,
     previousStartDate: status === 'EventRescheduled' ? event.previousStartDate : undefined,
-    eventAttendanceMode: `${schemaContext}/OfflineEventAttendanceMode`,
+    eventAttendanceMode: isOnline
+      ? `${schemaContext}/OnlineEventAttendanceMode`
+      : `${schemaContext}/OfflineEventAttendanceMode`,
     inLanguage: event.languages?.length ? event.languages : undefined,
     image: [absoluteUrl(event.image ? event.image.url : socialImage.url)],
     location,
@@ -549,8 +637,8 @@ export function eventSchema(event: ClubEvent, now: Date) {
           name: speaker.name,
           ...(speaker.role ? { jobTitle: speaker.role } : {}),
         }))
-      : undefined,
-    offers: offers?.length ? offers : undefined,
+      : [{ '@type': 'Organization', '@id': organizationId, name: siteName, url: homeUrl }],
+    offers,
   };
 }
 
