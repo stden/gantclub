@@ -42,8 +42,18 @@ impl tracing::Subscriber for CaptureSubscriber {
 }
 
 fn replace_db_name_with_test(raw: &str) -> String {
-    let re = regex::Regex::new(r"/gantclub(\?.*)?$").unwrap();
-    re.replace(raw, "/gantclub_test$1").to_string()
+    let mut parsed = url::Url::parse(raw).expect("valid PostgreSQL URL");
+    let db_name = parsed.path().trim_start_matches('/').to_string();
+    if db_name.ends_with("_test") {
+        return raw.to_string();
+    }
+    if db_name == "gantclub" {
+        parsed.set_path("/gantclub_test");
+        return parsed.to_string();
+    }
+    panic!(
+        "refusing to use unmapped non-test database {db_name:?} from DATABASE_URL; set TEST_DATABASE_URL explicitly"
+    );
 }
 
 fn test_base_pg_url() -> String {
