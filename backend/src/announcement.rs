@@ -226,9 +226,7 @@ fn match_venue(meta_text: &str, preset_venues: &[EventVenue]) -> Option<EventVen
         }
     }
     let caps = VENUE_PLACE_RE.captures(meta_text)?;
-    let raw_place = caps
-        .get(1)?
-        .as_str()
+    let raw_place = caps[1]
         .trim_end_matches('.')
         .replace(", Tallinn", "")
         .replace(", Таллинн", "");

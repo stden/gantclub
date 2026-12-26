@@ -230,10 +230,10 @@
     <div class="member-billing" aria-live="polite">
       <p class="member-price"><strong>{clubPlan.amount / 100} €</strong> за год</p>
       {#if sub?.status === 'active'}
-        <p>Карта действует до {formatDate(sub.periodEnd)}.</p>
+        <p>{`Карта действует до ${formatDate(sub.periodEnd)}.`}</p>
         {#if !sub.canRenew}<p>Продлить можно за 7 дней до окончания срока.</p>{/if}
       {:else if sub?.status === 'expired'}
-        <p>Срок действия карты истёк {formatDate(sub.periodEnd)}.</p>
+        <p>{`Срок действия карты истёк ${formatDate(sub.periodEnd)}.`}</p>
       {/if}
       <p>Клубная карта на 12 месяцев: посещение всех мероприятий GANT Club, включая вечеринки. Приоритетная посадка на встречах клуба. Без автоматических списаний.</p>
       {#if account?.billingError}
@@ -334,9 +334,9 @@
                           {item.verified ? 'Подтверждён' : 'Заявка'}
                         </span>
                         {#if item.status === 'active' && item.periodEnd}
-                          <span class="member-badge is-active-sub">Карта до {formatDate(item.periodEnd)}</span>
+                          <span class="member-badge is-active-sub">{`Карта до ${formatDate(item.periodEnd)}`}</span>
                         {:else if item.status === 'expired' && item.periodEnd}
-                          <span class="member-badge">Истекла {formatDate(item.periodEnd)}</span>
+                          <span class="member-badge">{`Истекла ${formatDate(item.periodEnd)}`}</span>
                         {:else}
                           <span class="member-badge">Нет подписки</span>
                         {/if}
@@ -370,7 +370,7 @@
                 <button type="button" class="button button-outline" disabled={directoryLoading || directory.page <= 1} onclick={() => { void openDirectory(directory!.page - 1, false); }}>
                   Назад
                 </button>
-                <span class="member-hint">Стр. {directory.page} из {directory.pages}</span>
+                <span class="member-hint">{`Стр. ${directory.page} из ${directory.pages}`}</span>
                 <button type="button" class="button button-outline" disabled={directoryLoading || directory.page >= directory.pages} onclick={() => { void openDirectory(directory!.page + 1, false); }}>
                   Далее
                 </button>
@@ -446,14 +446,14 @@
       <form class="member-stack" method="post" onsubmit={submit}>
         {#if account?.pending}
           <h2>Подтвердите email</h2>
-          <p>Свяжем {names[account.pending.provider]} с вашим кабинетом. Укажите адрес, которым пользуетесь в клубе.</p>
+          <p>{`Свяжем ${names[account.pending.provider]} с вашим кабинетом. Укажите адрес, которым пользуетесь в клубе.`}</p>
         {:else}
           <h2>Вход и регистрация</h2>
           <div class="member-providers">
             {#each providers as provider (provider)}
               <button type="button" class="button button-outline" disabled={busy || !account?.providers.includes(provider)}
                 onclick={() => go('auth/' + provider)}>
-                Войти через {names[provider]} <ArrowRight size={16} />
+                {`Войти через ${names[provider]} `}<ArrowRight size={16} />
               </button>
             {/each}
           </div>

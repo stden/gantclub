@@ -558,6 +558,14 @@ impl FientaSyncService {
 
     /// Spawn the periodic background synchronization task when enabled with a positive interval.
     pub fn spawn_background(&self) -> Option<tokio::task::JoinHandle<()>> {
+        self.spawn_background_with_delay(Duration::from_secs(10))
+    }
+
+    /// Spawn the periodic background synchronization task with a custom initial delay.
+    pub fn spawn_background_with_delay(
+        &self,
+        initial_delay: Duration,
+    ) -> Option<tokio::task::JoinHandle<()>> {
         let cfg = self.config.as_ref()?;
         if cfg.interval_secs == 0 {
             return None;
@@ -569,7 +577,7 @@ impl FientaSyncService {
             svc,
             organizer_id,
             interval_secs,
-            Duration::from_secs(10),
+            initial_delay,
         )))
     }
 
@@ -1281,8 +1289,10 @@ pub fn parse_fienta_price(raw: Option<&str>) -> Option<f64> {
         return Some(0.0);
     }
     let cap = PRICE_NUM_RE.captures(text)?;
-    let normalized = cap.get(1)?.as_str().replace(',', ".");
-    let val = normalized.parse::<f64>().ok()?;
+    let normalized = cap[1].replace(',', ".");
+    let val = normalized
+        .parse::<f64>()
+        .expect("matched price digits parse as f64");
     (val.is_finite() && val >= 0.0).then_some(val)
 }
 
@@ -1310,7 +1320,7 @@ pub fn fienta_url_slug_key(raw: &str) -> Option<String> {
         return None;
     }
     let caps = FIENTA_URL_SLUG_RE.captures(url.path())?;
-    Some(caps.get(1)?.as_str().to_ascii_lowercase())
+    Some(caps[1].to_ascii_lowercase())
 }
 
 fn sanitize_slug_raw(raw: &str) -> String {
@@ -1514,6 +1524,7 @@ mod tests {
         assert_eq!(parse_fienta_price(Some("Free")), Some(0.0));
         assert_eq!(parse_fienta_price(Some("Бесплатно")), Some(0.0));
         assert_eq!(parse_fienta_price(Some("")), None);
+        assert_eq!(parse_fienta_price(Some("TBD")), None);
         assert_eq!(parse_fienta_price(None), None);
 
         assert_eq!(map_fienta_category(&["music".into()]), "Вечеринка");
@@ -1530,6 +1541,8 @@ mod tests {
             Some("christmas-party-2029")
         );
         assert_eq!(fienta_url_slug_key("https://example.com/foo"), None);
+        assert_eq!(fienta_url_slug_key("not a url"), None);
+        assert_eq!(fienta_url_slug_key("mailto:test@fienta.com"), None);
 
         let mut used = HashSet::new();
         used.insert("my-event".to_string());
@@ -1766,7 +1779,6 @@ mod tests {
 
     #[tokio::test]
     async fn error_display_service_flags_and_spawn_background_paths() {
-        crate::init_test_tracing();
         assert!(FientaSyncError::Disabled
             .to_string()
             .contains("FIENTA_ORGANIZER_ID"));
@@ -2151,46 +2163,24 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let store = ContentStore::new(pool, dir.path().to_path_buf(), dir.path().join("up"));
 
-        assert!(download_cover_image(
-            &http,
-            &store,
-            "https://evil.example/a.png",
-            "s",
-            &mock.uri(),
-            "alt"
-        )
-        .await
-        .is_none());
-        assert!(download_cover_image(
-            &http,
-            &store,
-            &format!("{}/missing.png", mock.uri()),
-            "s",
-            &mock.uri(),
-            "alt"
-        )
-        .await
-        .is_none());
-        assert!(download_cover_image(
-            &http,
-            &store,
-            &format!("{}/empty.png", mock.uri()),
-            "s",
-            &mock.uri(),
-            "alt"
-        )
-        .await
-        .is_none());
-        assert!(download_cover_image(
-            &http,
-            &store,
-            &format!("{}/corrupt.png", mock.uri()),
-            "s",
-            &mock.uri(),
-            "alt"
-        )
-        .await
-        .is_none());
+        for url in [
+            "https://evil.example/a.png".to_string(),
+            format!("{}/missing.png", mock.uri()),
+            format!("{}/empty.png", mock.uri()),
+            format!("{}/corrupt.png", mock.uri()),
+            "http://127.0.0.1:1/img.png".to_string(),
+        ] {
+            let origin = if url.starts_with("http://127.0.0.1:1") {
+                "http://127.0.0.1:1".to_string()
+            } else {
+                mock.uri()
+            };
+            assert!(
+                download_cover_image(&http, &store, &url, "s", &origin, "alt")
+                    .await
+                    .is_none()
+            );
+        }
     }
 
     #[test]
@@ -2677,7 +2667,28 @@ mod tests {
             Mock, MockServer, ResponseTemplate,
         };
 
-        crate::init_test_tracing();
+        // Also cover ET/EN locale skip warn!
+        let partial_mock = MockServer::start().await;
+        Mock::given(method("GET"))
+            .and(path("/api/v1/public/events"))
+            .and(wiremock::matchers::query_param("locale", "ru"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
+                "events": []
+            })))
+            .mount(&partial_mock)
+            .await;
+        Mock::given(method("GET"))
+            .and(path("/api/v1/public/events"))
+            .and(wiremock::matchers::query_param("locale", "et"))
+            .respond_with(ResponseTemplate::new(500))
+            .mount(&partial_mock)
+            .await;
+        Mock::given(method("GET"))
+            .and(path("/api/v1/public/events"))
+            .and(wiremock::matchers::query_param("locale", "en"))
+            .respond_with(ResponseTemplate::new(500))
+            .mount(&partial_mock)
+            .await;
 
         let ok_mock = MockServer::start().await;
         Mock::given(method("GET"))
@@ -2739,20 +2750,38 @@ mod tests {
                 api_origin: err_mock.uri(),
                 api_key: None,
             }),
-            store,
+            store: store.clone(),
             http: reqwest::Client::new(),
             lock: Arc::new(AsyncMutex::new(())),
             status: Arc::new(Mutex::new(FientaSyncStatus::default())),
         };
-        use tracing::instrument::WithSubscriber;
-        let h1 = tokio::spawn(
-            run_background_loop(ok_svc.clone(), 25435, 60, Duration::from_millis(5))
-                .with_subscriber(crate::test_tracing_subscriber()),
-        );
-        let h2 = tokio::spawn(
-            run_background_loop(err_svc.clone(), 25435, 60, Duration::from_millis(5))
-                .with_subscriber(crate::test_tracing_subscriber()),
-        );
+        let partial_svc = FientaSyncService {
+            config: Some(FientaSyncConfig {
+                organizer_id: 25435,
+                interval_secs: 60,
+                exclude_ids: HashSet::new(),
+                api_origin: partial_mock.uri(),
+                api_key: None,
+            }),
+            store: store.clone(),
+            http: reqwest::Client::new(),
+            lock: Arc::new(AsyncMutex::new(())),
+            status: Arc::new(Mutex::new(FientaSyncStatus::default())),
+        };
+        partial_svc.sync_now().await.unwrap();
+
+        let h1 = tokio::spawn(run_background_loop(
+            ok_svc.clone(),
+            25435,
+            60,
+            Duration::from_millis(5),
+        ));
+        let h2 = tokio::spawn(run_background_loop(
+            err_svc.clone(),
+            25435,
+            60,
+            Duration::from_millis(5),
+        ));
         for _ in 0..100 {
             if ok_svc.status().last_success_at.is_some() && err_svc.status().last_error.is_some() {
                 break;
@@ -2764,42 +2793,8 @@ mod tests {
         tokio::time::sleep(Duration::from_millis(50)).await;
         h1.abort();
         h2.abort();
-
-        // Also run with NoSubscriber so the tracing-log fallback branches on info!/warn! execute
-        let ok_svc2 = FientaSyncService {
-            config: ok_svc.config.clone(),
-            store: ok_svc.store.clone(),
-            http: reqwest::Client::new(),
-            lock: Arc::new(AsyncMutex::new(())),
-            status: Arc::new(Mutex::new(FientaSyncStatus::default())),
-        };
-        let err_svc2 = FientaSyncService {
-            config: err_svc.config.clone(),
-            store: err_svc.store.clone(),
-            http: reqwest::Client::new(),
-            lock: Arc::new(AsyncMutex::new(())),
-            status: Arc::new(Mutex::new(FientaSyncStatus::default())),
-        };
-        let h3 = tokio::spawn(
-            run_background_loop(ok_svc2.clone(), 25435, 60, Duration::from_millis(5))
-                .with_subscriber(tracing::subscriber::NoSubscriber::default()),
-        );
-        let h4 = tokio::spawn(
-            run_background_loop(err_svc2.clone(), 25435, 60, Duration::from_millis(5))
-                .with_subscriber(tracing::subscriber::NoSubscriber::default()),
-        );
-        for _ in 0..100 {
-            if ok_svc2.status().last_success_at.is_some() && err_svc2.status().last_error.is_some()
-            {
-                break;
-            }
-            tokio::time::sleep(Duration::from_millis(25)).await;
-        }
-        assert!(ok_svc2.status().last_success_at.is_some());
-        assert!(err_svc2.status().last_error.is_some());
-        tokio::time::sleep(Duration::from_millis(50)).await;
-        h3.abort();
-        h4.abort();
+        let _ = h1.await;
+        let _ = h2.await;
 
         // Exercise mutate_events error mapping in sync_now while read_events succeeds
         sqlx::raw_sql("DELETE FROM events; DROP TABLE event_backups;")
@@ -2829,8 +2824,6 @@ mod tests {
             matchers::{method, path, query_param},
             Mock, MockServer, ResponseTemplate,
         };
-
-        crate::init_test_tracing();
 
         // Invalid RFC3339 falls back to local time; DST fall-back & spring-forward edge cases
         assert!(

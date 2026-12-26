@@ -48,20 +48,13 @@
   } = $props();
 
   let t = $derived((key: Parameters<typeof resolveSiteText>[1]) => resolveSiteText(texts, key, locale));
-  let featuredOffer = $derived(featured ? getTicketOffer(featured, now) : undefined);
-  let featuredVenue = $derived(
-    featured
-      ? ([featured.venue?.name, featured.venue?.streetAddress].filter(Boolean).join(', ') || t('hero.cityFallback'))
-      : '',
-  );
-  let featuredDateLabel = $derived.by(() => {
-    if (!featured) return '';
-    if (locale === 'en') return `${dateEn.format(Date.parse(featured.startDate))} · ${featured.startDate.slice(11, 16)}`;
-    if (locale === 'et') return `${dateEt.format(Date.parse(featured.startDate))} · ${featured.startDate.slice(11, 16)}`;
-    if (locale === 'uk') return `${dateUk.format(Date.parse(featured.startDate))} · ${featured.startDate.slice(11, 16)}`;
-    const parts = getEventDateParts(featured);
-    return `${parts.day} ${parts.month} · ${featured.startDate.slice(11, 16)}`;
-  });
+  function formatFeaturedDate(event: ClubEvent, lang: Locale): string {
+    if (lang === 'en') return `${dateEn.format(Date.parse(event.startDate))} · ${event.startDate.slice(11, 16)}`;
+    if (lang === 'et') return `${dateEt.format(Date.parse(event.startDate))} · ${event.startDate.slice(11, 16)}`;
+    if (lang === 'uk') return `${dateUk.format(Date.parse(event.startDate))} · ${event.startDate.slice(11, 16)}`;
+    const parts = getEventDateParts(event);
+    return `${parts.day} ${parts.month} · ${event.startDate.slice(11, 16)}`;
+  }
 </script>
 
 <svelte:head>
@@ -106,6 +99,10 @@
     </div>
 
     {#if featured}
+      {@const featuredOffer = getTicketOffer(featured, now)}
+      {@const featuredVenue =
+        [featured.venue?.name, featured.venue?.streetAddress].filter(Boolean).join(', ') || t('hero.cityFallback')}
+      {@const featuredDateLabel = formatFeaturedDate(featured, locale)}
       <article class="hero-ticket" aria-label={`${t('hero.nextLabel')}: ${featured.title}`}>
         <a class="hero-ticket__media" href={eventPath(featured.slug)} tabindex="-1" aria-hidden="true">
           <img

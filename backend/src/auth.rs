@@ -158,5 +158,29 @@ mod tests {
             verify_session(&format!("{non_json}.{non_json_sig}"), secret, Some(0)),
             None
         );
+
+        assert_eq!(verify_session("no-dot-token", secret, Some(0)), None);
+        assert_eq!(verify_session(".sig", secret, Some(0)), None);
+        assert_eq!(verify_session("payload.", secret, Some(0)), None);
+
+        let token = sign_session("alice", secret, Some(1_000));
+        assert_eq!(verify_session(&token, "wrong-secret", Some(1_000)), None);
+        assert_eq!(
+            verify_session(&token, secret, Some(1_000)),
+            Some("alice".to_string())
+        );
+        assert_eq!(
+            verify_session(&token, secret, Some(1_000 + SESSION_TTL_SEC * 1000 + 1)),
+            None
+        );
+
+        let empty_user = sign_session("", secret, Some(1_000));
+        assert_eq!(verify_session(&empty_user, secret, Some(1_000)), None);
+
+        let live_token = sign_session("bob", secret, None);
+        assert_eq!(
+            verify_session(&live_token, secret, None),
+            Some("bob".to_string())
+        );
     }
 }

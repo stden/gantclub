@@ -98,6 +98,12 @@ async fn event_writes_update_public_filters_and_reject_stale_versions() {
     let updated = admin("update_event", change.clone()).await.unwrap();
     assert_ne!(created["version"], updated["version"]);
     assert!(admin("update_event", change).await.is_err());
+    assert!(admin(
+        "update_event",
+        json!({"slug": "moon", "event": {"title": 12345}})
+    )
+    .await
+    .is_err());
     let mut delete = json!({"id":"talk-1", "expectedVersion":created["version"]});
     assert!(admin("delete_event", delete.clone()).await.is_err());
 

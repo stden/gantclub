@@ -119,3 +119,79 @@ fn binary_uses_current_dir_when_gantclub_root_unset_and_exits_on_bad_config() {
         .expect("spawn gantclub-backend");
     assert!(!status.success());
 }
+
+#[tokio::test]
+async fn binary_exits_on_db_connect_schema_and_port_bind_errors() {
+    // 1. connect_pool error (unreachable port)
+    let root = tempdir().unwrap();
+    std::fs::write(
+        root.path().join(".env.admin"),
+        "ADMIN_USER=ed\nADMIN_PASSWORD_HASH=s:aa\nSESSION_SECRET=sec\nDATABASE_URL=postgresql://u:p@127.0.0.1:1/db\n",
+    )
+    .unwrap();
+    let st_connect = Command::new(env!("CARGO_BIN_EXE_gantclub-backend"))
+        .env("GANTCLUB_ROOT", root.path())
+        .env("ADMIN_PORT", "0")
+        .env_remove("DATABASE_URL")
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status()
+        .expect("spawn gantclub-backend");
+    assert!(!st_connect.success());
+
+    // 2. init_schema error (connect succeeds, nonexistent search_path rejects CREATE TABLE)
+    let base = test_base_pg_url();
+    let sep = if base.contains('?') { '&' } else { '?' };
+    let missing_schema_url = format!("{base}{sep}options=-c%20search_path%3Dnonexistent_bin_test");
+    std::fs::write(
+        root.path().join(".env.admin"),
+        format!(
+            "ADMIN_USER=ed\nADMIN_PASSWORD_HASH=s:aa\nSESSION_SECRET=sec\nDATABASE_URL={missing_schema_url}\n"
+        ),
+    )
+    .unwrap();
+    let st_schema = Command::new(env!("CARGO_BIN_EXE_gantclub-backend"))
+        .env("GANTCLUB_ROOT", root.path())
+        .env("ADMIN_PORT", "0")
+        .env_remove("DATABASE_URL")
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status()
+        .expect("spawn gantclub-backend");
+    assert!(!st_schema.success());
+
+    // 3. TcpListener::bind error (port already occupied)
+    let schema = format!("binerr_{}", &Uuid::new_v4().simple().to_string()[..12]);
+    let admin = connect_pool(&base).await.unwrap();
+    sqlx::query(sqlx::AssertSqlSafe(format!("CREATE SCHEMA {schema}")))
+        .execute(&admin)
+        .await
+        .unwrap();
+    let schema_url = format!("{base}{sep}options=-c%20search_path%3D{schema}%2Cpublic");
+    std::fs::write(
+        root.path().join(".env.admin"),
+        format!(
+            "ADMIN_USER=ed\nADMIN_PASSWORD_HASH=s:aa\nSESSION_SECRET=sec\nDATABASE_URL={schema_url}\n"
+        ),
+    )
+    .unwrap();
+    let occupied = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let busy_port = occupied.local_addr().unwrap().port();
+    let st_bind = Command::new(env!("CARGO_BIN_EXE_gantclub-backend"))
+        .env("GANTCLUB_ROOT", root.path())
+        .env("ADMIN_PORT", busy_port.to_string())
+        .env_remove("DATABASE_URL")
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status()
+        .expect("spawn gantclub-backend");
+    assert!(!st_bind.success());
+    drop(occupied);
+
+    let _ = sqlx::query(sqlx::AssertSqlSafe(format!(
+        "DROP SCHEMA IF EXISTS {schema} CASCADE"
+    )))
+    .execute(&admin)
+    .await;
+    admin.close().await;
+}

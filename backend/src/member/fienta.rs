@@ -238,7 +238,7 @@ impl FientaClient {
             .with_timeout(Duration::from_secs(8))
             .with_user_agent("gantclub-backend/0.1")
             .build_client()
-            .ok()?;
+            .expect("static valid HTTP client");
         let ticket_id = parse_pos_id(env.get("FIENTA_TICKET_TYPE_ID"))?;
         // Never reinterpret the existing ticket as annual, even if its price changes.
         let annual_ticket_id =
@@ -521,14 +521,15 @@ fn parse_paid_order(
         (LEGACY_PLAN_AMOUNT_CENTS, LEGACY_PLAN_MONTHS)
     };
     let id = order.get("id")?.as_i64()?;
+    let payment = order.get("payment")?;
     if id <= 0
         || order.get("status")?.as_str()? != "COMPLETED"
         || order.get("event_id")?.as_i64()? != event_id
         || order.get("event")?.get("id")?.as_i64()? != event_id
         || order.get("payment_source").and_then(|v| v.as_str()) == Some("complimentary")
         || order.get("currency")?.as_str()? != CLUB_PLAN_CURRENCY
-        || order.get("payment")?.get("currency")?.as_str()? != CLUB_PLAN_CURRENCY
-        || order.get("payment")?.get("total")?.as_i64()? != price
+        || payment.get("currency")?.as_str()? != CLUB_PLAN_CURRENCY
+        || payment.get("total")?.as_i64()? != price
         || !matches_amount_val(order.get("amount")?, price)
         || !matches_amount_val(order.get("refunded_amount")?, 0)
     {
@@ -1229,5 +1230,121 @@ mod tests {
         let fetched = api_45.fetch_orders().await.unwrap();
         assert_eq!(fetched.len(), 1);
         assert_eq!(fetched[0].email, "paid@example.org");
+
+        // Cover api_sale_url_inner ticket-types fetch error (line 411)
+        Mock::given(method("GET"))
+            .and(path("/api/v1/events/46"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+                "success": { "code": 200 },
+                "data": {
+                    "id": 46,
+                    "url": "https://fienta.com/e46",
+                    "buy_tickets_url": "https://fienta.com/e46",
+                    "is_published": true,
+                    "event_status": "scheduled",
+                    "sale_status": "onSale"
+                }
+            })))
+            .mount(&server)
+            .await;
+        Mock::given(method("GET"))
+            .and(path("/api/v1/events/46/ticket-types"))
+            .respond_with(ResponseTemplate::new(500))
+            .mount(&server)
+            .await;
+        let api_46 = FientaClient::Api {
+            http: reqwest::Client::new(),
+            api_key: "k".into(),
+            event_id: 46,
+            ticket_id: 41,
+            annual_ticket_id: Some(57),
+            api_origin: server.uri(),
+        };
+        assert!(api_46.plan_available().await.is_err());
+
+        // Cover public plan_available() truncated body res.text().await error
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let srv_task = tokio::spawn(async move {
+            use tokio::io::{AsyncReadExt, AsyncWriteExt};
+            let (mut sock, _) = listener.accept().await.unwrap();
+            let mut buf = [0u8; 512];
+            let _ = sock.read(&mut buf).await;
+            let _ = sock
+                .write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 500\r\n\r\nshort")
+                .await;
+        });
+        let pub_trunc = FientaClient::Public {
+            http: reqwest::Client::new(),
+            event_url: format!("http://{addr}/trunc"),
+            ticket_id: 41,
+            annual_ticket_id: Some(57),
+        };
+        assert!(pub_trunc.plan_available().await.is_err());
+        let _ = srv_task.await;
+
+        // Cover all remaining malformed JSON ? paths in parse_paid_order
+        let base_order = || {
+            json!({
+                "id": 900,
+                "status": "COMPLETED",
+                "event_id": 45,
+                "event": { "id": 45 },
+                "payment_source": "fienta",
+                "currency": "EUR",
+                "amount": "45.00",
+                "payment": { "currency": "EUR", "total": 4500 },
+                "refunded_amount": 0,
+                "tickets": [{ "price": 4500, "rows": [{ "ticket_type": { "id": 57, "qty": 1 } }] }],
+                "buyer": { "email": "ok@example.org" },
+                "completed_at": "2025-01-01T02:00:00+02:00"
+            })
+        };
+        let now_ms = 2_000_000_000_000i64;
+        assert!(parse_paid_order(&base_order(), 45, 57, now_ms, true).is_some());
+
+        let mut bad = base_order();
+        bad["event"] = json!({});
+        assert!(parse_paid_order(&bad, 45, 57, now_ms, true).is_none());
+
+        let mut bad = base_order();
+        bad["event"] = json!({ "id": "not-int" });
+        assert!(parse_paid_order(&bad, 45, 57, now_ms, true).is_none());
+
+        let mut bad = base_order();
+        bad["payment"]["currency"] = json!(123);
+        assert!(parse_paid_order(&bad, 45, 57, now_ms, true).is_none());
+
+        let mut bad = base_order();
+        bad["payment"] = json!({ "currency": "EUR" });
+        assert!(parse_paid_order(&bad, 45, 57, now_ms, true).is_none());
+
+        let mut bad = base_order();
+        bad["payment"]["total"] = json!("4500");
+        assert!(parse_paid_order(&bad, 45, 57, now_ms, true).is_none());
+
+        let mut bad = base_order();
+        bad["tickets"][0] = json!({ "rows": [{ "ticket_type": { "id": 57, "qty": 1 } }] });
+        assert!(parse_paid_order(&bad, 45, 57, now_ms, true).is_none());
+
+        let mut bad = base_order();
+        bad["tickets"][0] = json!({ "price": 4500 });
+        assert!(parse_paid_order(&bad, 45, 57, now_ms, true).is_none());
+
+        let mut bad = base_order();
+        bad["tickets"][0]["rows"][0]["ticket_type"] = json!({ "qty": 1 });
+        assert!(parse_paid_order(&bad, 45, 57, now_ms, true).is_none());
+
+        let mut bad = base_order();
+        bad["tickets"][0]["rows"][0]["ticket_type"] = json!({ "id": 57 });
+        assert!(parse_paid_order(&bad, 45, 57, now_ms, true).is_none());
+
+        let mut bad = base_order();
+        bad["buyer"]["email"] = json!("not-an-email");
+        assert!(parse_paid_order(&bad, 45, 57, now_ms, true).is_none());
+
+        let mut bad = base_order();
+        bad["buyer"]["email"] = json!(123);
+        assert!(parse_paid_order(&bad, 45, 57, now_ms, true).is_none());
     }
 }

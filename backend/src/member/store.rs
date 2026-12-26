@@ -301,7 +301,7 @@ impl MemberStore {
     }
 
     pub async fn save(&self, profile: &MemberProfile) -> Result<(), MemberError> {
-        let payload = serde_json::to_value(profile)?;
+        let payload = serde_json::to_value(profile).expect("MemberProfile serializes to JSON");
         sqlx::query("UPDATE members SET profile = $1, updated = $2 WHERE email = $3")
             .bind(payload)
             .bind(now_secs())
@@ -341,7 +341,7 @@ impl MemberStore {
         )
         .bind(Uuid::new_v4().to_string())
         .bind(email)
-        .bind(serde_json::to_value(&first_profile)?)
+        .bind(serde_json::to_value(&first_profile).expect("MemberProfile serializes to JSON"))
         .bind(now)
         .execute(&mut *tx)
         .await?;
@@ -373,7 +373,7 @@ impl MemberStore {
 
         if let Some(prof) = profile {
             sqlx::query("UPDATE members SET profile = $1, updated = $2 WHERE email = $3")
-                .bind(serde_json::to_value(prof)?)
+                .bind(serde_json::to_value(prof).expect("MemberProfile serializes to JSON"))
                 .bind(now)
                 .bind(email)
                 .execute(&mut *tx)
@@ -495,7 +495,7 @@ impl MemberStore {
              ON CONFLICT (email) DO NOTHING",
         )
         .bind(&profile.email)
-        .bind(serde_json::to_value(profile)?)
+        .bind(serde_json::to_value(profile).expect("MemberProfile serializes to JSON"))
         .bind(now_secs())
         .bind(digest_hex(&code))
         .execute(&self.pool)
@@ -553,7 +553,7 @@ impl MemberStore {
             "UPDATE applications SET profile = $1, updated = $2
              WHERE session_hash = $3 AND email = $4 AND expires > $5",
         )
-        .bind(serde_json::to_value(profile)?)
+        .bind(serde_json::to_value(profile).expect("MemberProfile serializes to JSON"))
         .bind(now_secs())
         .bind(digest_hex(token))
         .bind(&profile.email)
@@ -592,7 +592,7 @@ impl MemberStore {
             .await?;
         sqlx::query("INSERT INTO flows (token, data, expires) VALUES ($1, $2, $3)")
             .bind(digest_hex(token))
-            .bind(serde_json::to_value(flow)?)
+            .bind(serde_json::to_value(flow).expect("LoginFlow serializes to JSON"))
             .bind(now + FLOW_SECONDS)
             .execute(&self.pool)
             .await?;
@@ -647,5 +647,448 @@ impl MemberStore {
             .execute(&self.pool)
             .await?;
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    fn sample_profile(email: &str) -> MemberProfile {
+        MemberProfile {
+            name: "Анна".to_string(),
+            phone: "+372 5555 1234".to_string(),
+            telegram: "@anna".to_string(),
+            email: email.to_string(),
+            occupation: "Инженер".to_string(),
+            social: "https://example.org/anna".to_string(),
+        }
+    }
+
+    #[test]
+    fn profile_from_validates_all_fields_and_errors() {
+        let ok = profile_from(
+            &json!({
+                "name": "Анна",
+                "phone": "+372 5555 1234",
+                "telegram": "anna_tg",
+                "email": "anna@example.org",
+                "occupation": "Инженер",
+                "social": "https://example.org/anna"
+            }),
+            Some("anna@example.org"),
+        )
+        .unwrap();
+        assert_eq!(ok.telegram, "@anna_tg");
+
+        let ok_no_tg = profile_from(
+            &json!({
+                "name": "Анна",
+                "phone": "+372 5555 1234",
+                "telegram": "",
+                "email": "anna@example.org",
+                "occupation": "Инженер",
+                "social": ""
+            }),
+            None,
+        )
+        .unwrap();
+        assert!(ok_no_tg.telegram.is_empty());
+        assert!(profile_from(
+            &json!({"name": "A", "phone": "+372 5555 1234", "email": "a@example.org", "occupation": "IT", "social": "not-a-url"}),
+            None
+        )
+        .is_err());
+
+        assert!(profile_from(&json!("not-object"), None).is_err());
+        assert!(profile_from(
+            &json!({"name": "", "phone": "+372 5555 1234", "email": "a@example.org", "occupation": "IT"}),
+            None
+        )
+        .is_err());
+        assert!(profile_from(
+            &json!({"name": "A", "phone": "", "email": "a@example.org", "occupation": "IT"}),
+            None
+        )
+        .is_err());
+        assert!(profile_from(
+            &json!({"name": "A", "phone": "+372 5555 1234", "telegram": "bad\x07tg", "email": "a@example.org", "occupation": "IT"}),
+            None
+        )
+        .is_err());
+        assert!(profile_from(
+            &json!({"name": "A", "phone": "+372 5555 1234", "email": "", "occupation": "IT"}),
+            None
+        )
+        .is_err());
+        assert!(profile_from(
+            &json!({"name": "A", "phone": "+372 5555 1234", "email": "a@example.org", "occupation": ""}),
+            None
+        )
+        .is_err());
+        assert!(profile_from(
+            &json!({"name": "A", "phone": "+372 5555 1234", "email": "a@example.org", "occupation": "IT", "social": "bad\x07url"}),
+            None
+        )
+        .is_err());
+        assert!(profile_from(
+            &json!({"name": "A", "phone": "+372 5555 1234", "email": "not-email", "occupation": "IT"}),
+            None
+        )
+        .is_err());
+        assert!(profile_from(
+            &json!({"name": "A", "phone": "+372 5555 1234", "email": "a@example.org", "occupation": "IT"}),
+            Some("other@example.org")
+        )
+        .is_err());
+        assert!(profile_from(
+            &json!({"name": "A", "phone": "123", "email": "a@example.org", "occupation": "IT"}),
+            None
+        )
+        .is_err());
+        assert!(profile_from(
+            &json!({"name": "A", "phone": "+372 5555 1234", "telegram": "bad nick!", "email": "a@example.org", "occupation": "IT"}),
+            None
+        )
+        .is_err());
+        assert!(profile_from(
+            &json!({"name": "A".repeat(121), "phone": "+372 5555 1234", "email": "a@example.org", "occupation": "IT"}),
+            None
+        )
+        .is_err());
+    }
+
+    #[tokio::test]
+    async fn member_store_covers_db_error_and_corrupt_json_paths() {
+        let db_url = std::env::var("TEST_DATABASE_URL").expect("TEST_DATABASE_URL must be set");
+        let options = db_url
+            .parse::<sqlx::postgres::PgConnectOptions>()
+            .unwrap()
+            .options([("search_path", "pg_temp")]);
+        let pool = sqlx::postgres::PgPoolOptions::new()
+            .max_connections(1)
+            .connect_with(options)
+            .await
+            .unwrap();
+        crate::db::init_schema(&pool).await.unwrap();
+        let store = MemberStore::new(pool.clone());
+
+        let prof = sample_profile("alice@example.org");
+        let id = SocialIdentity {
+            provider: "google".to_string(),
+            subject: "sub-1".to_string(),
+            name: "Alice".to_string(),
+            email: "alice@example.org".to_string(),
+        };
+
+        // Happy paths in --lib compilation unit
+        let app_code = store.apply(&prof).await.unwrap().unwrap();
+        assert!(store.apply(&prof).await.unwrap().is_none());
+        let app_tok = store
+            .open_application(&prof.email, &app_code)
+            .await
+            .unwrap();
+        assert!(store.open_application(&prof.email, "wrong").await.is_err());
+        assert!(store.application("").await.unwrap().is_none());
+        assert!(store.application(&app_tok).await.unwrap().is_some());
+        assert!(store.application("missing").await.unwrap().is_none());
+        store.update_application(&app_tok, &prof).await.unwrap();
+        assert!(store.update_application("missing", &prof).await.is_err());
+
+        let sess = store
+            .login(&prof.email, Some(&id), Some(&prof))
+            .await
+            .unwrap();
+        // Conflicting identity for different email -> 409
+        let conflict = store
+            .login("bob@example.org", Some(&id), None)
+            .await
+            .unwrap_err();
+        assert_eq!(conflict.status_code(), 409);
+
+        assert!(store.member("").await.unwrap().is_none());
+        assert!(store.member(&sess).await.unwrap().is_some());
+        assert!(store.member("missing").await.unwrap().is_none());
+        store.save(&prof).await.unwrap();
+        assert!(store
+            .set_role(&prof.email, MemberRole::Admin)
+            .await
+            .unwrap());
+        assert_eq!(store.list(1).await.unwrap().total, 1);
+
+        let flow = LoginFlow::Oauth {
+            provider: "google".to_string(),
+            state: "st1".to_string(),
+            nonce: "nn1".to_string(),
+            verifier: "vf1".to_string(),
+        };
+        store.start_flow("ftok1", &flow).await.unwrap();
+        assert!(store.flow("").await.unwrap().is_none());
+        assert!(store.flow("ftok1").await.unwrap().is_some());
+        assert!(store.flow("missing").await.unwrap().is_none());
+        assert!(store
+            .take_oauth_flow("ftok1", "google", "st1")
+            .await
+            .unwrap()
+            .is_some());
+        assert!(store
+            .take_oauth_flow("ftok1", "google", "st1")
+            .await
+            .unwrap()
+            .is_none());
+        store.logout("").await.unwrap();
+        store.logout(&sess).await.unwrap();
+        store.clear_flow("").await.unwrap();
+        store.clear_flow("ftok1").await.unwrap();
+
+        // Corrupt JSONB in applications covers serde_json::from_value(val)? in application()
+        let app_corrupt = sample_profile("app_corrupt@example.org");
+        let app_c_code = store.apply(&app_corrupt).await.unwrap().unwrap();
+        let app_c_tok = store
+            .open_application(&app_corrupt.email, &app_c_code)
+            .await
+            .unwrap();
+        sqlx::query("UPDATE applications SET profile = '{\"bad\":1}'::jsonb WHERE email = 'app_corrupt@example.org'")
+            .execute(&pool)
+            .await
+            .unwrap();
+        assert!(store.application(&app_c_tok).await.is_err());
+        sqlx::query("DELETE FROM applications WHERE email = 'app_corrupt@example.org'")
+            .execute(&pool)
+            .await
+            .unwrap();
+
+        // Corrupt JSONB rows cover serde_json::from_value(val)? in member, list, application, flow, take_oauth_flow
+        let sess2 = store
+            .login("corrupt@example.org", None, None)
+            .await
+            .unwrap();
+        sqlx::query(
+            "UPDATE members SET profile = '{\"bad\":1}'::jsonb WHERE email = 'corrupt@example.org'",
+        )
+        .execute(&pool)
+        .await
+        .unwrap();
+        assert!(store.member(&sess2).await.is_err());
+        assert!(store.list(1).await.is_err());
+        sqlx::query("DELETE FROM members WHERE email = 'corrupt@example.org'")
+            .execute(&pool)
+            .await
+            .unwrap();
+
+        let bad_flow_tok = "bad-flow";
+        store.start_flow(bad_flow_tok, &flow).await.unwrap();
+        sqlx::query(
+            "UPDATE flows SET data = '{\"kind\":\"oauth\",\"provider\":\"google\",\"state\":\"st1\",\"broken\":true}'::jsonb WHERE token = $1",
+        )
+        .bind(digest_hex(bad_flow_tok))
+        .execute(&pool)
+        .await
+        .unwrap();
+        assert!(store.flow(bad_flow_tok).await.is_err());
+        assert!(store
+            .take_oauth_flow(bad_flow_tok, "google", "st1")
+            .await
+            .is_err());
+
+        // Trigger-driven error paths for every intermediate SQL query & tx.commit()
+        sqlx::raw_sql(
+            "CREATE FUNCTION pg_temp.fail_member_op() RETURNS trigger LANGUAGE plpgsql AS $$
+             BEGIN RAISE EXCEPTION 'forced member db error'; END; $$;",
+        )
+        .execute(&pool)
+        .await
+        .unwrap();
+
+        // save() DELETE FROM applications failure (L314) & login() DELETE FROM applications failure (L385)
+        let app_prof2 = sample_profile("app2@example.org");
+        store.apply(&app_prof2).await.unwrap();
+        sqlx::raw_sql(
+            "CREATE TRIGGER trg_fail_app_del BEFORE DELETE ON applications
+             FOR EACH ROW EXECUTE FUNCTION pg_temp.fail_member_op();",
+        )
+        .execute(&pool)
+        .await
+        .unwrap();
+        assert!(store.save(&app_prof2).await.is_err());
+        assert!(store.login(&app_prof2.email, None, None).await.is_err());
+        sqlx::raw_sql("DROP TRIGGER trg_fail_app_del ON applications;")
+            .execute(&pool)
+            .await
+            .unwrap();
+
+        // login() INSERT INTO members failure (L347)
+        sqlx::raw_sql(
+            "CREATE TRIGGER trg_fail_mem_ins BEFORE INSERT ON members
+             FOR EACH ROW EXECUTE FUNCTION pg_temp.fail_member_op();",
+        )
+        .execute(&pool)
+        .await
+        .unwrap();
+        assert!(store.login("m_ins@example.org", None, None).await.is_err());
+        sqlx::raw_sql("DROP TRIGGER trg_fail_mem_ins ON members;")
+            .execute(&pool)
+            .await
+            .unwrap();
+
+        // login() INSERT INTO identities failure (L358)
+        let id2 = SocialIdentity {
+            provider: "google".to_string(),
+            subject: "sub-2".to_string(),
+            name: "Two".to_string(),
+            email: "two@example.org".to_string(),
+        };
+        sqlx::raw_sql(
+            "CREATE TRIGGER trg_fail_id_ins BEFORE INSERT ON identities
+             FOR EACH ROW EXECUTE FUNCTION pg_temp.fail_member_op();",
+        )
+        .execute(&pool)
+        .await
+        .unwrap();
+        assert!(store
+            .login("id2@example.org", Some(&id2), None)
+            .await
+            .is_err());
+        sqlx::raw_sql("DROP TRIGGER trg_fail_id_ins ON identities;")
+            .execute(&pool)
+            .await
+            .unwrap();
+
+        // login() SELECT email FROM identities failure (L364) via RLS FOR SELECT division-by-zero
+        sqlx::raw_sql(
+            "ALTER TABLE identities ENABLE ROW LEVEL SECURITY;
+             ALTER TABLE identities FORCE ROW LEVEL SECURITY;
+             CREATE POLICY p_id_ins ON identities FOR INSERT WITH CHECK (true);
+             CREATE POLICY p_id_sel ON identities FOR SELECT USING ((1 / 0) = 1);",
+        )
+        .execute(&pool)
+        .await
+        .unwrap();
+        assert!(store
+            .login("id3@example.org", Some(&id2), None)
+            .await
+            .is_err());
+        sqlx::raw_sql(
+            "DROP POLICY p_id_sel ON identities;
+             DROP POLICY p_id_ins ON identities;
+             ALTER TABLE identities NO FORCE ROW LEVEL SECURITY;
+             ALTER TABLE identities DISABLE ROW LEVEL SECURITY;",
+        )
+        .execute(&pool)
+        .await
+        .unwrap();
+
+        // login() UPDATE members failure (L380)
+        sqlx::raw_sql(
+            "CREATE TRIGGER trg_fail_mem_upd BEFORE UPDATE ON members
+             FOR EACH ROW EXECUTE FUNCTION pg_temp.fail_member_op();",
+        )
+        .execute(&pool)
+        .await
+        .unwrap();
+        assert!(store.login(&prof.email, None, Some(&prof)).await.is_err());
+        sqlx::raw_sql("DROP TRIGGER trg_fail_mem_upd ON members;")
+            .execute(&pool)
+            .await
+            .unwrap();
+
+        // login() DELETE FROM sessions failure (L389)
+        sqlx::query("INSERT INTO sessions (token, email, expires) VALUES ('oldtok', 'alice@example.org', 1)")
+            .execute(&pool)
+            .await
+            .unwrap();
+        sqlx::raw_sql(
+            "CREATE TRIGGER trg_fail_sess_del BEFORE DELETE ON sessions
+             FOR EACH ROW EXECUTE FUNCTION pg_temp.fail_member_op();",
+        )
+        .execute(&pool)
+        .await
+        .unwrap();
+        assert!(store.login(&prof.email, None, None).await.is_err());
+        sqlx::raw_sql("DROP TRIGGER trg_fail_sess_del ON sessions;")
+            .execute(&pool)
+            .await
+            .unwrap();
+
+        // login() INSERT INTO sessions failure (L395)
+        sqlx::raw_sql(
+            "CREATE TRIGGER trg_fail_sess_ins BEFORE INSERT ON sessions
+             FOR EACH ROW EXECUTE FUNCTION pg_temp.fail_member_op();",
+        )
+        .execute(&pool)
+        .await
+        .unwrap();
+        assert!(store.login(&prof.email, None, None).await.is_err());
+        sqlx::raw_sql("DROP TRIGGER trg_fail_sess_ins ON sessions;")
+            .execute(&pool)
+            .await
+            .unwrap();
+
+        // login() tx.commit() failure (L396) via DEFERRABLE INITIALLY DEFERRED constraint trigger
+        sqlx::raw_sql(
+            "CREATE CONSTRAINT TRIGGER trg_fail_sess_commit AFTER INSERT ON sessions
+             DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION pg_temp.fail_member_op();",
+        )
+        .execute(&pool)
+        .await
+        .unwrap();
+        assert!(store.login(&prof.email, None, None).await.is_err());
+        sqlx::raw_sql("DROP TRIGGER trg_fail_sess_commit ON sessions;")
+            .execute(&pool)
+            .await
+            .unwrap();
+
+        // logout() UPDATE applications failure (L583)
+        let app3 = sample_profile("app3@example.org");
+        let app3_code = store.apply(&app3).await.unwrap().unwrap();
+        let app3_tok = store
+            .open_application(&app3.email, &app3_code)
+            .await
+            .unwrap();
+        sqlx::raw_sql(
+            "CREATE TRIGGER trg_fail_app_upd BEFORE UPDATE ON applications
+             FOR EACH ROW EXECUTE FUNCTION pg_temp.fail_member_op();",
+        )
+        .execute(&pool)
+        .await
+        .unwrap();
+        assert!(store.logout(&app3_tok).await.is_err());
+        sqlx::raw_sql("DROP TRIGGER trg_fail_app_upd ON applications;")
+            .execute(&pool)
+            .await
+            .unwrap();
+
+        // start_flow() INSERT INTO flows failure (L598)
+        sqlx::raw_sql(
+            "CREATE TRIGGER trg_fail_flow_ins BEFORE INSERT ON flows
+             FOR EACH ROW EXECUTE FUNCTION pg_temp.fail_member_op();",
+        )
+        .execute(&pool)
+        .await
+        .unwrap();
+        assert!(store.start_flow("ftok_fail", &flow).await.is_err());
+        sqlx::raw_sql("DROP TRIGGER trg_fail_flow_ins ON flows;")
+            .execute(&pool)
+            .await
+            .unwrap();
+
+        // list() second query failure (L461): COUNT(email) succeeds, SELECT updated fails
+        sqlx::raw_sql("ALTER TABLE applications DROP COLUMN updated;")
+            .execute(&pool)
+            .await
+            .unwrap();
+        assert!(store.list(1).await.is_err());
+
+        // Closed pool covers remaining initial .await? paths
+        pool.close().await;
+        assert!(store.login(&prof.email, None, None).await.is_err());
+        assert!(store.open_application(&prof.email, "code").await.is_err());
+        assert!(store.application("tok").await.is_err());
+        assert!(store.update_application("tok", &prof).await.is_err());
+        assert!(store.logout("tok").await.is_err());
+        assert!(store.start_flow("tok", &flow).await.is_err());
+        assert!(store.flow("tok").await.is_err());
+        assert!(store.take_oauth_flow("tok", "google", "st").await.is_err());
     }
 }

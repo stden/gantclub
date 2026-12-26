@@ -506,4 +506,26 @@ async fn jwks_cache_refetches_after_expiry_and_override_ignores_missing_provider
     }
     let fresh = oauth.fetch_jwks(&url).await.unwrap();
     assert!(fresh.keys.is_empty());
+
+    // Missing OIDC jwks_url returns an error when finishing OIDC exchange
+    let google_env = MemberEnv::from_map(HashMap::from([
+        ("GOOGLE_CLIENT_ID".into(), "gid".into()),
+        ("GOOGLE_CLIENT_SECRET".into(), "gsec".into()),
+    ]));
+    let mut oauth_no_jwks = MemberOAuth::from_env(&google_env, "https://gantclub.ee");
+    oauth_no_jwks.clients.get_mut("google").unwrap().token_url =
+        format!("{}/no-jwks/token", server.uri());
+    oauth_no_jwks.clients.get_mut("google").unwrap().jwks_url = None;
+    Mock::given(method("POST"))
+        .and(path("/no-jwks/token"))
+        .respond_with(
+            ResponseTemplate::new(200).set_body_json(json!({ "id_token": "hdr.pay.sig" })),
+        )
+        .mount(&server)
+        .await;
+    let err = oauth_no_jwks
+        .finish("google", "code", "nonce", "ver")
+        .await
+        .unwrap_err();
+    assert!(err.contains("Missing OIDC key endpoint"));
 }

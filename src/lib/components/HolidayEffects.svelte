@@ -48,8 +48,6 @@
   let canvas = $state<HTMLCanvasElement | null>(null);
 
   let phase = $derived(getHolidayPhase(now));
-  let copy = $derived(phase === 'off' ? null : getHolidayCopy(locale, phase));
-  let badgeText = $derived(phase === 'off' ? '' : formatHolidayBadge(locale, phase, now));
   let enabled = $derived(resolveHolidayEnabled({ now, storedPreference }));
   let animate = $derived(shouldAnimateHoliday({ enabled, reducedMotion, storedPreference }));
 
@@ -396,7 +394,9 @@
   });
 </script>
 
-{#if copy}
+{#if phase !== 'off'}
+  {@const copy = getHolidayCopy(locale, phase)}
+  {@const badgeText = formatHolidayBadge(locale, phase, now)}
   <div class="holiday-layer" data-holiday-phase={phase}>
     {#if enabled}
       <div class="holiday-garland-wrap" aria-hidden="true">

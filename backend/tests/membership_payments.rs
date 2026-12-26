@@ -667,4 +667,90 @@ async fn fienta_payment_url_and_error_branches_are_covered() {
         api_origin: bad_url_srv.uri(),
     };
     assert!(bad_url_api.plan_available().await.is_err());
+
+    // Cover api_sale_url_inner ticket-types HTTP 500 error in integration crate
+    let tt_err_srv = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/api/v1/events/37"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
+            "success": {"code": 200},
+            "data": {
+                "id": 37, "organizer_id": 9, "is_published": true,
+                "event_status": "scheduled", "sale_status": "onSale",
+                "url": "https://fienta.com/ru/club",
+                "buy_tickets_url": "https://fienta.com/ru/club"
+            }
+        })))
+        .mount(&tt_err_srv)
+        .await;
+    Mock::given(method("GET"))
+        .and(path("/api/v1/events/37/ticket-types"))
+        .respond_with(ResponseTemplate::new(500))
+        .mount(&tt_err_srv)
+        .await;
+    Mock::given(method("GET"))
+        .and(path("/api/v1/organizers/9/orders"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
+            "success": {"code": 200},
+            "pagination": {"page": 1, "last_page": 1},
+            "orders": [
+                {
+                    "id": 1001, "status": "COMPLETED", "event_id": 37, "event": {"id": "not-int"},
+                    "currency": "EUR", "amount": "45.00", "refunded_amount": 0,
+                    "payment": {"currency": "EUR", "total": 4500},
+                    "tickets": [{"price": 4500, "rows": [{"ticket_type": {"id": 57, "qty": 1}}]}],
+                    "buyer": {"email": "ok@example.org"},
+                    "completed_at": "2025-01-01T02:00:00+02:00"
+                },
+                {
+                    "id": 1002, "status": "COMPLETED", "event_id": 37, "event": {"id": 37},
+                    "currency": "EUR", "amount": "45.00", "refunded_amount": 0,
+                    "payment": {"currency": "EUR"},
+                    "tickets": [{"price": 4500, "rows": [{"ticket_type": {"id": 57, "qty": 1}}]}],
+                    "buyer": {"email": "ok@example.org"},
+                    "completed_at": "2025-01-01T02:00:00+02:00"
+                },
+                {
+                    "id": 1003, "status": "COMPLETED", "event_id": 37, "event": {"id": 37},
+                    "currency": "EUR", "amount": "45.00", "refunded_amount": 0,
+                    "payment": {"currency": "EUR", "total": 4500},
+                    "tickets": [{"price": 4500, "rows": [{"ticket_type": {"id": 57, "qty": 1}}]}],
+                    "buyer": {"email": 123},
+                    "completed_at": "2025-01-01T02:00:00+02:00"
+                }
+            ]
+        })))
+        .mount(&tt_err_srv)
+        .await;
+    let tt_err_api = FientaClient::Api {
+        http: reqwest::Client::new(),
+        api_key: "k".into(),
+        event_id: 37,
+        ticket_id: 41,
+        annual_ticket_id: Some(57),
+        api_origin: tt_err_srv.uri(),
+    };
+    assert!(tt_err_api.plan_available().await.is_err());
+    assert!(tt_err_api.fetch_orders().await.unwrap().is_empty());
+
+    // Cover public plan_available() truncated body res.text().await error in integration crate
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    let srv_task = tokio::spawn(async move {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let (mut sock, _) = listener.accept().await.unwrap();
+        let mut buf = [0u8; 512];
+        let _ = sock.read(&mut buf).await;
+        let _ = sock
+            .write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 500\r\n\r\nshort")
+            .await;
+    });
+    let pub_trunc = FientaClient::Public {
+        http: reqwest::Client::new(),
+        event_url: format!("http://{addr}/trunc"),
+        ticket_id: 41,
+        annual_ticket_id: Some(57),
+    };
+    assert!(pub_trunc.plan_available().await.is_err());
+    let _ = srv_task.await;
 }

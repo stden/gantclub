@@ -82,10 +82,10 @@
     </ul>
     <div class="actions">
       <a class="button button-primary" href={directions} target="_blank" rel="noopener noreferrer">
-        <Navigation size={17} aria-hidden="true" /> {t.route}
+        <Navigation size={17} aria-hidden="true" />{` ${t.route}`}
       </a>
       <a class="text-link" href={locale === 'et' ? 'https://www.ts.ee/uhistransport/' : 'https://www.ts.ee/en/public-transport/'} target="_blank" rel="noopener noreferrer">
-        {t.transport} <ArrowUpRight size={15} aria-hidden="true" />
+        {`${t.transport} `}<ArrowUpRight size={15} aria-hidden="true" />
       </a>
     </div>
   </div>

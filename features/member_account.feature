@@ -96,6 +96,10 @@ Feature: Member Account, Billing, and Club Directory
     Then the account error alert shows the directory error
     When I switch back to the profile tab and role change happens safely
     Then the profile form is visible again
+    When I reopen the club directory tab after returning to the profile tab
+    Then the account error alert shows the directory error
+    When I mount a fresh admin account whose initial directory load fails and click refresh
+    Then the account error alert shows the directory error
 
   Scenario: Signed-out error feedback on missing session and logout error path
     Given the member API returns an admin account whose logout fails

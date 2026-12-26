@@ -43,7 +43,7 @@
       <span class="news-kind-badge">{articleKindLabels[article.kind]}</span>
       <time datetime={article.publishedAt}>{formatArticleDate(article.publishedAt)}</time>
       {#if article.author}
-        <span>· {article.author}</span>
+        <span>{`· ${article.author}`}</span>
       {/if}
     </p>
     <h1>{article.title}</h1>
@@ -97,7 +97,7 @@
     {#if article.tags?.length}
       <ul class="news-tags" aria-label="Теги">
         {#each article.tags as tag (tag)}
-          <li>#{tag}</li>
+          <li>{`#${tag}`}</li>
         {/each}
       </ul>
     {/if}

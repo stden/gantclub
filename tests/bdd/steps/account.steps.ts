@@ -659,6 +659,38 @@ export function registerAccountSteps(registry: StepRegistry<AccountBddContext>):
     .define('the profile form is visible again', (ctx) => {
       assert.ok(ctx.harness.mountTarget.querySelector('form.member-form'));
     })
+    .define('I reopen the club directory tab after returning to the profile tab', async (ctx) => {
+      const dirTab = Array.from(ctx.harness.mountTarget.querySelectorAll('button[role="tab"]')).find((b) =>
+        b.textContent?.includes('Участники клуба'),
+      ) as HTMLButtonElement | undefined;
+      assert.ok(dirTab);
+      dirTab.click();
+      await flushAsync();
+    })
+    .define('I mount a fresh admin account whose initial directory load fails and click refresh', async (ctx) => {
+      ctx.harness.fetchHandler = async (input) => {
+        if (String(input).includes('directory')) {
+          return new Response(JSON.stringify({ error: 'Сбой списка участников' }), { status: 500 });
+        }
+        return new Response(JSON.stringify(f.adminSession), { status: 200 });
+      };
+      ctx.mountHandle?.unmount();
+      const AccountPage = await loadSvelteComponent('src/routes/account/+page.svelte');
+      ctx.mountHandle = ctx.harness.mount(AccountPage, {});
+      await flushAsync();
+      const dirTab = Array.from(ctx.harness.mountTarget.querySelectorAll('button[role="tab"]')).find((b) =>
+        b.textContent?.includes('Участники клуба'),
+      ) as HTMLButtonElement | undefined;
+      assert.ok(dirTab);
+      dirTab.click();
+      await flushAsync();
+      const refreshBtn = Array.from(ctx.harness.mountTarget.querySelectorAll('button')).find((b) =>
+        b.textContent?.includes('Обновить'),
+      ) as HTMLButtonElement | undefined;
+      assert.ok(refreshBtn);
+      refreshBtn.click();
+      await flushAsync();
+    })
     .define('the member API returns an admin account whose logout fails', (ctx) => {
       ctx.harness.fetchHandler = async (input) => {
         const url = String(input);

@@ -439,7 +439,7 @@ impl McpResource for JsonResource {
                 }
             };
             Ok(ResourceContent {
-                uri: ResourceUri::try_new(kind.uri())?,
+                uri: ResourceUri::try_new(kind.uri()).expect("static valid MCP resource URI"),
                 mime_type: "application/json".to_string(),
                 text: serde_json::to_string_pretty(&value).unwrap_or_default(),
             })
@@ -1146,8 +1146,11 @@ pub fn build_mcp_server(
                             .ok_or_else(|| {
                                 crate::store::StoreError::not_found("Event not found")
                             })?;
-                        let mut obj: serde_json::Map<String, Value> =
-                            serde_json::from_value(serde_json::to_value(&cur.events[idx])?)?;
+                        let mut obj = serde_json::to_value(&cur.events[idx])
+                            .expect("EventRecord serializes to JSON")
+                            .as_object()
+                            .expect("EventRecord serializes as JSON object")
+                            .clone();
                         for (k, v) in patch {
                             obj.insert(k.clone(), v.clone());
                         }

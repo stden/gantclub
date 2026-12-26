@@ -37,7 +37,6 @@
   }
 
   function showAllVenues() {
-    if (venues.length === 0) return;
     controller?.showAllVenues();
   }
 
@@ -70,8 +69,7 @@
       selectedKey = requestedVenue;
     }
 
-    if (!mapWrapper) return;
-    const stopObserving = observeMapMount(mapWrapper, window, () => {
+    const stopObserving = observeMapMount(mapWrapper!, window, () => {
       void initMap();
     });
 
@@ -98,8 +96,7 @@
         >
           <span class="venue-item__top">
             <span class="venue-item__title">
-              <MapPin size={16} aria-hidden="true" />
-              {venue.title}
+              <MapPin size={16} aria-hidden="true" />{` ${venue.title}`}
             </span>
             {#if venue.upcomingEvents.length > 0}
               <span class="venue-badge venue-badge--upcoming">
@@ -108,7 +105,7 @@
                   : `${venue.upcomingEvents.length} встречи впереди`}
               </span>
             {:else}
-              <span class="venue-badge">Архив ({venue.pastEvents.length})</span>
+              <span class="venue-badge">{`Архив (${venue.pastEvents.length})`}</span>
             {/if}
           </span>
           <span class="venue-item__address">
@@ -130,7 +127,7 @@
         {#if !mapReady}
           <div class="venues-map-placeholder">
             <MapPin size={22} aria-hidden="true" />
-            <span>Карта площадок в Таллинне ({venues.length} адресов)</span>
+            <span>{`Карта площадок в Таллинне (${venues.length} адресов)`}</span>
           </div>
         {/if}
       </div>
@@ -153,10 +150,10 @@
         <div class="venue-detail-card__head">
           <div>
             <p class="eyebrow venue-detail-card__district">
-              {activeVenue.district ?? 'Таллинн'}{activeVenue.postalCode ? ` · ${activeVenue.postalCode}` : ''}
+              {`${activeVenue.district ?? 'Таллинн'}${activeVenue.postalCode ? ` · ${activeVenue.postalCode}` : ''}`}
             </p>
             <h3>{activeVenue.title}</h3>
-            <p class="venue-detail-card__addr">{activeVenue.streetAddress}, Таллинн</p>
+            <p class="venue-detail-card__addr">{`${activeVenue.streetAddress}, Таллинн`}</p>
           </div>
           <div class="venue-detail-card__links">
             <a class="button button-outline" href={activeVenue.googleMapsUrl} target="_blank" rel="noopener noreferrer">

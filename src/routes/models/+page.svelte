@@ -92,7 +92,7 @@
   </section>
 
   {#if syncError}
-    <p class="llm-notice" role="status">Показан последний снимок каталога ({syncError}).</p>
+    <p class="llm-notice" role="status">{`Показан последний снимок каталога (${syncError}).`}</p>
   {/if}
 
   <section class="detail-block llm-toolbar" aria-label="Фильтр локальных моделей">
@@ -106,7 +106,7 @@
     </label>
     <label class="llm-toggle">
       <input type="checkbox" bind:checked={runningOnly} />
-      <span>Только в памяти ({catalog.runningCount})</span>
+      <span>{`Только в памяти (${catalog.runningCount})`}</span>
     </label>
     {#if allCapabilities.length > 0}
       <div class="llm-cap-filters" role="group" aria-label="Фильтр по возможностям">
@@ -115,7 +115,7 @@
           class="llm-pill {capability === '' ? 'is-active' : ''}"
           onclick={() => (capability = '')}
         >
-          Все ({catalog.models.length})
+          {`Все (${catalog.models.length})`}
         </button>
         {#each allCapabilities as cap (cap)}
           <button
@@ -133,7 +133,7 @@
   {#if !catalog.available && catalog.models.length === 0}
     <section class="detail-block">
       <h2>Локальный сервер Ollama недоступен</h2>
-      <p>Не удалось получить список установленных моделей ({catalog.error ?? 'нет подключения'}).</p>
+      <p>{`Не удалось получить список установленных моделей (${catalog.error ?? 'нет подключения'}).`}</p>
     </section>
   {:else if visibleModels.length === 0}
     <section class="detail-block">

@@ -583,13 +583,13 @@ pub fn parse_iso_datetime(raw: &str) -> Option<DateTime<FixedOffset>> {
     DateTime::parse_from_rfc3339(raw.trim()).ok()
 }
 
-fn parse_ascii_digits(bytes: &[u8]) -> Option<u32> {
-    let mut value = 0u32;
+fn parse_ascii_digits(bytes: &[u8]) -> Option<u16> {
+    let mut value = 0u16;
     for &b in bytes {
         if !b.is_ascii_digit() {
             return None;
         }
-        value = value * 10 + u32::from(b - b'0');
+        value = value * 10 + u16::from(b - b'0');
     }
     Some(value)
 }
@@ -600,21 +600,21 @@ pub fn to_tallinn_iso(date_str: &str, time_str: &str) -> Option<String> {
     if d.len() != 10 || d[4] != b'-' || d[7] != b'-' {
         return None;
     }
-    let year = i32::try_from(parse_ascii_digits(&d[0..4])?).ok()?;
-    let month = parse_ascii_digits(&d[5..7])?;
-    let day = parse_ascii_digits(&d[8..10])?;
+    let year = i32::from(parse_ascii_digits(&d[0..4])?);
+    let month = u32::from(parse_ascii_digits(&d[5..7])?);
+    let day = u32::from(parse_ascii_digits(&d[8..10])?);
 
     let t = time_str.as_bytes();
     let (hour, min, sec) = match t.len() {
         5 if t[2] == b':' => (
-            parse_ascii_digits(&t[0..2])?,
-            parse_ascii_digits(&t[3..5])?,
+            u32::from(parse_ascii_digits(&t[0..2])?),
+            u32::from(parse_ascii_digits(&t[3..5])?),
             0,
         ),
         8 if t[2] == b':' && t[5] == b':' => (
-            parse_ascii_digits(&t[0..2])?,
-            parse_ascii_digits(&t[3..5])?,
-            parse_ascii_digits(&t[6..8])?,
+            u32::from(parse_ascii_digits(&t[0..2])?),
+            u32::from(parse_ascii_digits(&t[3..5])?),
+            u32::from(parse_ascii_digits(&t[6..8])?),
         ),
         _ => return None,
     };

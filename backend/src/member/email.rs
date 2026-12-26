@@ -145,9 +145,10 @@ fn build_smtp_sender(env: &MemberEnv) -> Option<SendCodeFn> {
     }
     let creds = Credentials::new(user, pass);
     let builder = if port == 465 {
-        AsyncSmtpTransport::<Tokio1Executor>::relay(&host).ok()?
+        AsyncSmtpTransport::<Tokio1Executor>::relay(&host).expect("static rustls TLS parameters")
     } else {
-        AsyncSmtpTransport::<Tokio1Executor>::starttls_relay(&host).ok()?
+        AsyncSmtpTransport::<Tokio1Executor>::starttls_relay(&host)
+            .expect("static rustls TLS parameters")
     };
     let transport = builder.port(port).credentials(creds).build();
     Some(Arc::new(move |to_email: String, code: String| {
@@ -284,6 +285,15 @@ mod tests {
         p0.insert("SMTP_PORT".into(), "0".into());
         assert!(build_smtp_sender(&MemberEnv::from_map(p0)).is_none());
 
+        for drop_key in ["SMTP_USER", "SMTP_PASSWORD", "SMTP_FROM"] {
+            let mut m = base.clone();
+            m.remove(drop_key);
+            assert!(build_smtp_sender(&MemberEnv::from_map(m)).is_none());
+        }
+        let mut bad_port = base.clone();
+        bad_port.insert("SMTP_PORT".into(), "not-a-port".into());
+        assert!(build_smtp_sender(&MemberEnv::from_map(bad_port)).is_none());
+
         let mut p465 = base.clone();
         p465.insert("SMTP_PORT".into(), "465".into());
         assert!(build_smtp_sender(&MemberEnv::from_map(p465)).is_some());
@@ -366,5 +376,108 @@ mod tests {
             normalize_email("User@Example.XN--P1AI"),
             Some("user@example.xn--p1ai".into())
         );
+        assert_eq!(
+            normalize_email("User@Example.xn--p1a-i"),
+            Some("user@example.xn--p1a-i".into())
+        );
+    }
+
+    #[tokio::test]
+    async fn email_service_covers_validation_and_db_error_paths() {
+        let db_url = std::env::var("TEST_DATABASE_URL").expect("TEST_DATABASE_URL must be set");
+        let options = db_url
+            .parse::<sqlx::postgres::PgConnectOptions>()
+            .unwrap()
+            .options([("search_path", "pg_temp")]);
+        let pool = sqlx::postgres::PgPoolOptions::new()
+            .max_connections(1)
+            .connect_with(options)
+            .await
+            .unwrap();
+        crate::db::init_schema(&pool).await.unwrap();
+
+        let captured = Arc::new(std::sync::Mutex::new(String::new()));
+        let cap_clone = captured.clone();
+        let sender: SendCodeFn = Arc::new(move |_to, code| {
+            let cap = cap_clone.clone();
+            Box::pin(async move {
+                *cap.lock().unwrap() = code;
+                Ok(())
+            })
+        });
+        let env = MemberEnv::from_map(std::collections::HashMap::new());
+        let svc = MemberEmailService::from_env(pool.clone(), &env, Some(sender.clone())).unwrap();
+
+        // Invalid email & empty binding
+        assert!(matches!(
+            svc.start("not-an-email", "b1").await,
+            Err(EmailError::InvalidRequest)
+        ));
+        assert!(matches!(
+            svc.start("valid@example.org", "").await,
+            Err(EmailError::InvalidRequest)
+        ));
+
+        // Happy path + rate limit + verify
+        svc.start("valid@example.org", "b1").await.unwrap();
+        let code = captured.lock().unwrap().clone();
+        assert!(matches!(
+            svc.start("valid@example.org", "b2").await,
+            Err(EmailError::RateLimit)
+        ));
+        assert_eq!(
+            svc.verify("b1", &code).await.unwrap().as_deref(),
+            Some("valid@example.org")
+        );
+        assert_eq!(svc.verify("b1", &code).await.unwrap(), None);
+
+        // Sender error path
+        let fail_sender: SendCodeFn =
+            Arc::new(|_, _| Box::pin(async { Err("smtp fail".to_string()) }));
+        let fail_svc = MemberEmailService::from_env(pool.clone(), &env, Some(fail_sender)).unwrap();
+        assert!(matches!(
+            fail_svc.start("other@example.org", "b3").await,
+            Err(EmailError::Send(_))
+        ));
+
+        // Trigger INSERT failure on member_email_codes (covers INSERT .await?)
+        sqlx::raw_sql(
+            "CREATE FUNCTION pg_temp.fail_email_op() RETURNS trigger LANGUAGE plpgsql AS $$
+             BEGIN RAISE EXCEPTION 'forced email db error'; END; $$;
+             CREATE TRIGGER trg_fail_email_ins BEFORE INSERT ON member_email_codes
+             FOR EACH ROW EXECUTE FUNCTION pg_temp.fail_email_op();",
+        )
+        .execute(&pool)
+        .await
+        .unwrap();
+        assert!(matches!(
+            svc.start("ins@example.org", "b4").await,
+            Err(EmailError::Db(_))
+        ));
+
+        // Switch to UPDATE failure on member_email_codes (covers UPDATE .await?)
+        sqlx::raw_sql(
+            "DROP TRIGGER trg_fail_email_ins ON member_email_codes;
+             CREATE TRIGGER trg_fail_email_upd BEFORE UPDATE ON member_email_codes
+             FOR EACH ROW EXECUTE FUNCTION pg_temp.fail_email_op();",
+        )
+        .execute(&pool)
+        .await
+        .unwrap();
+        assert!(matches!(
+            svc.start("upd@example.org", "b5").await,
+            Err(EmailError::Db(_))
+        ));
+
+        // Closed pool covers initial DELETE .await? in start() and UPDATE .await? in verify()
+        pool.close().await;
+        assert!(matches!(
+            svc.start("closed@example.org", "b6").await,
+            Err(EmailError::Db(_))
+        ));
+        assert!(matches!(
+            svc.verify("b6", "123456").await,
+            Err(EmailError::Db(_))
+        ));
     }
 }
