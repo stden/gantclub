@@ -1,0 +1,61 @@
+{
+  "name": "gantclub",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "^22.18 || >=24"
+  },
+  "scripts": {
+    "dev": "vite dev",
+    "admin": "cargo run --manifest-path backend/Cargo.toml",
+    "db:seed": "node db/seed.mjs",
+    "build": "node scripts/atomic-build.mjs",
+    "preview": "vite preview",
+    "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+    "test": "node --test tests/*.test.ts tests/svelte/*.test.ts",
+    "test:rattle": "bash scripts/check-rattle.sh",
+    "test:svelte": "node --test tests/page-meta.test.ts tests/svelte/*.test.ts",
+    "test:bdd": "node --conditions=browser --test --experimental-test-coverage --test-coverage-include=\"src/**/*.svelte\" --test-coverage-lines=100 --test-coverage-branches=100 --test-coverage-functions=100 tests/bdd/run-svelte-bdd.test.ts",
+    "test:bdd:rust": "cargo test --locked --manifest-path backend/Cargo.toml --test bdd",
+    "test:bdd:e2e": "pytest tests/e2e/test_bdd_browser.py -v",
+    "test:coverage": "node --test --experimental-test-coverage --test-coverage-include=\"src/**\" --test-coverage-include=\"server/public/**\" --test-coverage-include=\"server/db.ts\" --test-coverage-include=\"scripts/**\" --test-coverage-include=\"db/seed.mjs\" --test-coverage-lines=100 --test-coverage-branches=100 --test-coverage-functions=100 tests/*.test.ts",
+    "test:e2e": "pytest tests/e2e -v",
+    "bench": "node benchmarks/bench-frontend.ts",
+    "bench:quick": "node benchmarks/bench-frontend.ts --quick",
+    "bench:rust": "cargo bench --locked --manifest-path backend/Cargo.toml --bench core --bench catalog_and_member",
+    "bench:rust:quick": "cargo bench --locked --manifest-path backend/Cargo.toml --bench core --bench catalog_and_member -- --quick",
+    "lint": "eslint . --max-warnings=0",
+    "security": "bash scripts/security-check.sh",
+    "security:static": "node scripts/check-security.mjs --root .",
+    "security:build": "node scripts/check-security.mjs --root . --build build",
+    "security:headers": "node scripts/check-security.mjs --headers https://gantclub.ee",
+    "security:audit": "npm audit --audit-level=moderate && cargo audit --file backend/Cargo.lock && cargo deny --manifest-path backend/Cargo.toml check"
+  },
+  "dependencies": {
+    "@fontsource/golos-text": "^6.0.0",
+    "@fontsource/manrope": "^6.0.0",
+    "@fontsource/playfair-display": "^6.0.0",
+    "@lucide/svelte": "^1.96.0",
+    "leaflet": "^1.9.4",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@sveltejs/adapter-static": "^4.0.2",
+    "@sveltejs/kit": "^3.7.0",
+    "@sveltejs/vite-plugin-svelte": "^7.4.0",
+    "@types/leaflet": "^1.9.23",
+    "@types/node": "^26.6.12",
+    "@types/pg": "^8.23.1",
+    "eslint": "^10.17.0",
+    "eslint-plugin-svelte": "^3.24.1",
+    "globals": "^17.15.1",
+    "happy-dom": "^21.0.4",
+    "svelte": "^5.63.0",
+    "svelte-check": "^4.8.2",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.77.0",
+    "vite": "^8.4.6"
+  }
+}

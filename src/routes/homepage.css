@@ -1,0 +1,23 @@
+.schedule-link { margin-block-start: 8px; }
+
+.venues-section {
+  padding-block: clamp(40px, 6vw, 76px);
+  border-block-end: 1px solid var(--line);
+  background: var(--paper);
+}
+
+.about-band {
+  background: var(--paper);
+}
+
+.about { display: grid; gap: 25px; padding-block: clamp(43px, 7vw, 86px); }
+.about-photo { inline-size: 100%; block-size: auto; aspect-ratio: 1.43; object-fit: cover; border-radius: 8px 8px 8px 56px; background: #503526; }
+.about-content { grid-row: 1; }
+.about-content > p:not(.eyebrow) { max-inline-size: 52ch; margin-block-start: 14px; color: var(--muted); font-size: 16px; line-height: 1.65; }
+.about-content > .text-link { margin-block-start: 9px; }
+
+@media (min-width: 760px) {
+  .about { grid-template-columns: 1fr 0.87fr; align-items: center; gap: clamp(36px, 6vw, 84px); }
+  .about-content { grid-row: auto; }
+  .about-photo { max-block-size: none; }
+}

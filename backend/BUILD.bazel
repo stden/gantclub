@@ -1,0 +1,19 @@
+load("@rattle//bazel:rules.bzl", "rattle_library")
+
+# Keep the Rust bodies unchanged. Plain Rattle checks every arithmetic operation.
+genrule(
+    name = "availability_source",
+    srcs = ["src/member/availability.rs"],
+    outs = ["availability.rt"],
+    cmd = """
+        echo '#![total]' > "$@"
+        sed 's|^// rattle: |    |' "$<" >> "$@"
+    """,
+)
+
+rattle_library(
+    name = "availability",
+    srcs = ["availability.rt"],
+    proofs = ["proofs/Lib.antt"],
+    root = "availability.rt",
+)

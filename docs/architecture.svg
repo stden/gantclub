@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 390" width="960" height="390" role="img" aria-labelledby="svg-title svg-desc">
+  <title id="svg-title">GANT Club — 100% Rust Server Architecture</title>
+  <desc id="svg-desc">All live server-side endpoints run in a single Rust binary (gantclub-backend) behind Caddy with PostgreSQL, OAuth/OIDC, SMTP, and Fienta. SvelteKit runs only at build time.</desc>
+  <style><![CDATA[
+    .bg { fill: #f8fafc; }
+    .dot { fill: #cbd5e1; opacity: 0.45; }
+    .panel { fill: #ffffff; stroke: #94a3b8; stroke-width: 1.4; }
+    .panel-dashed { fill: #fffbeb; stroke: #b45309; stroke-width: 1.6; stroke-dasharray: 6 4; }
+    .rust-zone { fill: #fff7ed; stroke: #c2410c; stroke-width: 2; }
+    .rust-sub { fill: #ffffff; stroke: #fdba74; stroke-width: 1.3; }
+    .rust-core { fill: #ffedd5; stroke: #ea580c; stroke-width: 1.1; }
+    .badge-rust { fill: #ffedd5; stroke: #ea580c; stroke-width: 1; }
+    .badge-ok { fill: #ecfdf5; stroke: #059669; stroke-width: 1; }
+    .badge-build { fill: #fef3c7; stroke: #d97706; stroke-width: 1; }
+    .t-title { font: 700 13.5px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #0f172a; }
+    .t-mod { font: 700 12.5px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #0f172a; }
+    .t-rust { font: 800 12.5px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #c2410c; }
+    .t-ok { font: 700 10px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #047857; }
+    .t-build { font: 700 10px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #b45309; }
+    .t-muted { font: 400 11.2px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #475569; }
+    .t-mono { font: 500 11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fill: #475569; }
+    .edge { fill: none; stroke: #64748b; stroke-width: 1.65; }
+    .edge-build { fill: none; stroke: #b45309; stroke-width: 1.65; stroke-dasharray: 6 4; }
+    .arr { fill: #64748b; }
+    .arr-build { fill: #b45309; }
+    @media (prefers-color-scheme: dark) {
+      .bg { fill: #0b1120; }
+      .dot { fill: #334155; opacity: 0.6; }
+      .panel { fill: #111827; stroke: #475569; }
+      .panel-dashed { fill: #1f1a0d; stroke: #fbbf24; }
+      .rust-zone { fill: #1f140d; stroke: #fb923c; }
+      .rust-sub { fill: #111827; stroke: #9a3412; }
+      .rust-core { fill: #29180d; stroke: #c2410c; }
+      .badge-rust { fill: #29180d; stroke: #fb923c; }
+      .badge-ok { fill: #052e22; stroke: #34d399; }
+      .badge-build { fill: #291e09; stroke: #fbbf24; }
+      .t-title { fill: #f8fafc; }
+      .t-mod { fill: #f8fafc; }
+      .t-rust { fill: #fb923c; }
+      .t-ok { fill: #34d399; }
+      .t-build { fill: #fbbf24; }
+      .t-muted { fill: #94a3b8; }
+      .t-mono { fill: #94a3b8; }
+      .edge { stroke: #94a3b8; }
+      .edge-build { stroke: #fbbf24; }
+      .arr { fill: #94a3b8; }
+      .arr-build { fill: #fbbf24; }
+    }
+  ]]></style>
+
+  <defs>
+    <pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.1" class="dot" />
+    </pattern>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" class="arr" />
+    </marker>
+    <marker id="arrow-build" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" class="arr-build" />
+    </marker>
+  </defs>
+
+  <rect width="960" height="390" rx="16" class="bg" />
+  <rect width="960" height="390" rx="16" fill="url(#dots)" />
+
+  <!-- Rust Server Outer Zone -->
+  <rect x="372" y="118" width="310" height="254" rx="16" class="rust-zone" />
+  <text x="527" y="142" text-anchor="middle" class="t-rust">100% RUST SERVER · gantclub-backend</text>
+  <text x="527" y="160" text-anchor="middle" class="t-mono">127.0.0.1:3842 · #![forbid(unsafe_code)]</text>
+
+  <!-- Connectors -->
+  <path d="M 174 176 C 194 176, 194 212, 212 212" class="edge" marker-end="url(#arrow)" />
+  <path d="M 174 282 C 194 282, 194 242, 212 242" class="edge" marker-end="url(#arrow)" />
+  <path d="M 277 184 L 277 63 Q 277 55 285 55 L 378 55" class="edge" marker-end="url(#arrow)" />
+  <path d="M 342 206 L 388 197" class="edge" marker-end="url(#arrow)" />
+  <path d="M 342 227 L 388 251" class="edge" marker-end="url(#arrow)" />
+  <path d="M 342 248 L 388 305" class="edge" marker-end="url(#arrow)" />
+
+  <path d="M 666 197 C 696 197, 698 152, 728 152" class="edge" marker-end="url(#arrow)" />
+  <path d="M 666 242 C 698 242, 698 168, 728 168" class="edge" marker-end="url(#arrow)" />
+  <path d="M 666 252 L 728 247" class="edge" marker-end="url(#arrow)" />
+  <path d="M 666 264 C 696 264, 698 329, 728 329" class="edge" marker-end="url(#arrow)" />
+  <path d="M 728 314 C 700 314, 704 206, 666 206" class="edge-build" marker-end="url(#arrow-build)" />
+  <path d="M 666 305 L 694 305 Q 702 305 702 295 L 702 190 Q 702 182 710 182 L 728 182" class="edge" marker-end="url(#arrow)" />
+
+  <path d="M 832 132 L 832 86" class="edge-build" marker-end="url(#arrow-build)" />
+  <path d="M 664 55 L 608 55" class="edge-build" marker-end="url(#arrow-build)" />
+
+  <!-- Edge Labels -->
+  <text x="326" y="46" text-anchor="middle" class="t-muted">/* · feeds</text>
+  <text x="636" y="46" text-anchor="middle" class="t-build">HTML</text>
+  <text x="842" y="114" class="t-build">build</text>
+
+  <!-- Status Pills (top left) -->
+  <rect x="24" y="24" width="150" height="24" rx="12" class="badge-rust" />
+  <text x="99" y="40" text-anchor="middle" class="t-rust" font-size="10">100% RUST RUNTIME</text>
+  <rect x="24" y="54" width="150" height="24" rx="12" class="badge-ok" />
+  <text x="99" y="70" text-anchor="middle" class="t-ok">NO NODE.JS RUNTIME</text>
+  <rect x="24" y="84" width="150" height="24" rx="12" class="badge-build" />
+  <text x="99" y="100" text-anchor="middle" class="t-build">BUILD-TIME ONLY SSG</text>
+
+  <!-- Client Nodes -->
+  <rect x="24" y="144" width="150" height="64" rx="10" class="panel" />
+  <text x="99" y="172" text-anchor="middle" class="t-title">Browser</text>
+  <text x="99" y="192" text-anchor="middle" class="t-muted">Visitors · members · admin</text>
+
+  <rect x="24" y="250" width="150" height="64" rx="10" class="panel" />
+  <text x="99" y="278" text-anchor="middle" class="t-title">AI Agents</text>
+  <text x="99" y="298" text-anchor="middle" class="t-muted">MCP JSON-RPC 2.0</text>
+
+  <!-- Caddy Edge -->
+  <rect x="212" y="184" width="130" height="86" rx="10" class="panel" />
+  <text x="277" y="213" text-anchor="middle" class="t-title">Caddy Edge</text>
+  <text x="277" y="233" text-anchor="middle" class="t-muted">TLS · HTTP/2-3</text>
+  <text x="277" y="251" text-anchor="middle" class="t-muted">zstd · reverse_proxy</text>
+
+  <!-- Static & Build-Time Nodes -->
+  <rect x="378" y="24" width="230" height="62" rx="10" class="panel" />
+  <text x="493" y="51" text-anchor="middle" class="t-title">Static build/</text>
+  <text x="493" y="70" text-anchor="middle" class="t-muted">file_server · zero Node.js</text>
+
+  <rect x="664" y="24" width="272" height="62" rx="10" class="panel-dashed" />
+  <text x="800" y="51" text-anchor="middle" class="t-title">Build: SvelteKit SSG</text>
+  <text x="800" y="70" text-anchor="middle" class="t-muted">adapter-static · outside runtime</text>
+
+  <!-- Rust Modules -->
+  <rect x="388" y="174" width="278" height="46" rx="8" class="rust-sub" />
+  <text x="402" y="202" class="t-mod">Admin UI &amp; API</text>
+  <text x="652" y="202" text-anchor="end" class="t-mono">/admin/ · /api/admin/*</text>
+
+  <rect x="388" y="228" width="278" height="46" rx="8" class="rust-sub" />
+  <text x="402" y="256" class="t-mod">Members &amp; OAuth</text>
+  <text x="652" y="256" text-anchor="end" class="t-mono">/api/member/*</text>
+
+  <rect x="388" y="282" width="278" height="46" rx="8" class="rust-sub" />
+  <text x="402" y="310" class="t-mod">MCP API</text>
+  <text x="652" y="310" text-anchor="end" class="t-mono">/api/mcp · .well-known</text>
+
+  <rect x="388" y="336" width="278" height="26" rx="6" class="rust-core" />
+  <text x="527" y="353" text-anchor="middle" class="t-mono">Axum · Tokio · dara-* · fienta_sync · sqlx</text>
+
+  <!-- Data & External -->
+  <rect x="728" y="132" width="208" height="66" rx="10" class="panel" />
+  <text x="832" y="161" text-anchor="middle" class="t-title">PostgreSQL</text>
+  <text x="832" y="181" text-anchor="middle" class="t-muted">events · articles · OTP</text>
+
+  <rect x="728" y="214" width="208" height="66" rx="10" class="panel" />
+  <text x="832" y="243" text-anchor="middle" class="t-title">OAuth / OIDC</text>
+  <text x="832" y="263" text-anchor="middle" class="t-muted">Google PKCE · FB · TG</text>
+
+  <rect x="728" y="296" width="208" height="66" rx="10" class="panel" />
+  <text x="832" y="325" text-anchor="middle" class="t-title">SMTP &amp; Fienta</text>
+  <text x="832" y="345" text-anchor="middle" class="t-muted">lettre · Fienta sync (15m)</text>
+</svg>
