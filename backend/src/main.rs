@@ -30,10 +30,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let bind_addr = SocketAddr::from(([127, 0, 0, 1], config.port));
     let listener = TcpListener::bind(bind_addr).await?;
-    let bound_port = listener
-        .local_addr()
-        .expect("bound listener has local addr")
-        .port();
+    let bound_port = listener.local_addr()?.port();
 
     let (app, fienta_sync) =
         build_app_with_sync(config, &member_env, store, pool, root_dir, bound_port, None);
@@ -43,7 +40,6 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     axum::serve(listener, app)
         .with_graceful_shutdown(shutdown_signal())
-        .await
-        .expect("admin server failed");
+        .await?;
     Ok(())
 }

@@ -145,10 +145,9 @@ fn build_smtp_sender(env: &MemberEnv) -> Option<SendCodeFn> {
     }
     let creds = Credentials::new(user, pass);
     let builder = if port == 465 {
-        AsyncSmtpTransport::<Tokio1Executor>::relay(&host).expect("static rustls TLS parameters")
+        AsyncSmtpTransport::<Tokio1Executor>::relay(&host).ok()?
     } else {
-        AsyncSmtpTransport::<Tokio1Executor>::starttls_relay(&host)
-            .expect("static rustls TLS parameters")
+        AsyncSmtpTransport::<Tokio1Executor>::starttls_relay(&host).ok()?
     };
     let transport = builder.port(port).credentials(creds).build();
     Some(Arc::new(move |to_email: String, code: String| {

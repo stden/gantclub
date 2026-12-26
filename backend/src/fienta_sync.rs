@@ -990,8 +990,10 @@ fn merge_existing_event(ev: &mut EventRecord, item: &MergedFientaEvent) -> bool 
     let mut changed = false;
 
     if !(ev.status == "completed" && is_sales_ended(item)) {
-        let offer = build_ticket_offer(item);
-        let next_offers = (!is_sales_ended(item)).then(|| vec![offer]);
+        let next_offers = (!is_sales_ended(item))
+            .then(|| build_ticket_offer(item))
+            .flatten()
+            .map(|offer| vec![offer]);
         if ev.offers != next_offers {
             ev.offers = next_offers;
             changed = true;
@@ -1181,7 +1183,10 @@ fn build_new_event(
         venue,
         speakers: None,
         languages: None,
-        offers: (!ended).then(|| vec![build_ticket_offer(item)]),
+        offers: (!ended)
+            .then(|| build_ticket_offer(item))
+            .flatten()
+            .map(|offer| vec![offer]),
         ticket_note: None,
         source_url: Some(item.url_ru.clone().unwrap_or_else(|| item.url.clone())),
         image,
@@ -1189,19 +1194,22 @@ fn build_new_event(
     }
 }
 
-fn build_ticket_offer(item: &MergedFientaEvent) -> TicketOffer {
-    let price = parse_fienta_price(item.price_raw.as_deref()).unwrap_or(0.0);
+fn build_ticket_offer(item: &MergedFientaEvent) -> Option<TicketOffer> {
+    let price = match item.price_raw.as_deref() {
+        Some(raw) => parse_fienta_price(Some(raw))?,
+        None => 0.0,
+    };
     let availability = match item.sale_status.as_str() {
         "soldout" | "sold_out" | "sold-out" => Some("sold-out".to_string()),
         "onsale" | "on_sale" | "on-sale" => Some("available".to_string()),
         _ => None,
     };
-    TicketOffer {
+    Some(TicketOffer {
         price,
         currency: "EUR".to_string(),
         url: item.url.clone(),
         availability,
-    }
+    })
 }
 
 /// Convert a Fienta UTC or Tallinn-local timestamp string into `Europe/Tallinn` RFC3339.
@@ -1290,9 +1298,7 @@ pub fn parse_fienta_price(raw: Option<&str>) -> Option<f64> {
     }
     let cap = PRICE_NUM_RE.captures(text)?;
     let normalized = cap[1].replace(',', ".");
-    let val = normalized
-        .parse::<f64>()
-        .expect("matched price digits parse as f64");
+    let val = normalized.parse::<f64>().ok()?;
     (val.is_finite() && val >= 0.0).then_some(val)
 }
 
@@ -1525,6 +1531,7 @@ mod tests {
         assert_eq!(parse_fienta_price(Some("Бесплатно")), Some(0.0));
         assert_eq!(parse_fienta_price(Some("")), None);
         assert_eq!(parse_fienta_price(Some("TBD")), None);
+        assert_eq!(parse_fienta_price(Some("١٥ EUR")), None);
         assert_eq!(parse_fienta_price(None), None);
 
         assert_eq!(map_fienta_category(&["music".into()]), "Вечеринка");
@@ -2915,9 +2922,30 @@ mod tests {
         };
         assert!(find_matching_event_index(&[probe_ev], &probe_item).is_none());
 
+        // Unparseable non-free price_raw rejects the offer instead of persisting a 0.0 free offer;
+        // explicit free prices keep price = 0.0.
+        let unparseable_price_item = MergedFientaEvent {
+            sale_status: "onSale".into(),
+            price_raw: Some("١٥ EUR".into()),
+            ..item_no_slug.clone()
+        };
+        let mut unparseable_ev = build_new_event(&unparseable_price_item, "unparseable", &[], None);
+        assert!(unparseable_ev.offers.is_none());
+        let free_price_item = MergedFientaEvent {
+            price_raw: Some("Free".into()),
+            ..unparseable_price_item.clone()
+        };
+        assert!(merge_existing_event(&mut unparseable_ev, &free_price_item));
+        assert_eq!(unparseable_ev.offers.as_ref().unwrap()[0].price, 0.0);
+        assert!(merge_existing_event(
+            &mut unparseable_ev,
+            &unparseable_price_item
+        ));
+        assert!(unparseable_ev.offers.is_none());
+
         // merge_existing_event: completed+salesEnded skips offers, empty summaries skip en/et, unchanged cancelled skips status write
         ev.status = "completed".into();
-        ev.offers = Some(vec![build_ticket_offer(&item_no_slug)]);
+        ev.offers = build_ticket_offer(&item_no_slug).map(|o| vec![o]);
         let scheduled_ended = MergedFientaEvent {
             event_status: "scheduled".into(),
             ..item_no_slug.clone()

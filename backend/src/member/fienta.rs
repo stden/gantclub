@@ -1238,6 +1238,7 @@ mod tests {
                 "success": { "code": 200 },
                 "data": {
                     "id": 46,
+                    "organizer_id": 9,
                     "url": "https://fienta.com/e46",
                     "buy_tickets_url": "https://fienta.com/e46",
                     "is_published": true,
@@ -1250,10 +1251,11 @@ mod tests {
         Mock::given(method("GET"))
             .and(path("/api/v1/events/46/ticket-types"))
             .respond_with(ResponseTemplate::new(500))
+            .expect(1)
             .mount(&server)
             .await;
         let api_46 = FientaClient::Api {
-            http: reqwest::Client::new(),
+            http: reqwest::Client::builder().no_proxy().build().unwrap(),
             api_key: "k".into(),
             event_id: 46,
             ticket_id: 41,
@@ -1275,7 +1277,7 @@ mod tests {
                 .await;
         });
         let pub_trunc = FientaClient::Public {
-            http: reqwest::Client::new(),
+            http: reqwest::Client::builder().no_proxy().build().unwrap(),
             event_url: format!("http://{addr}/trunc"),
             ticket_id: 41,
             annual_ticket_id: Some(57),

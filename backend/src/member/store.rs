@@ -765,6 +765,7 @@ mod tests {
         let options = db_url
             .parse::<sqlx::postgres::PgConnectOptions>()
             .unwrap()
+            .statement_cache_capacity(0)
             .options([("search_path", "pg_temp")]);
         let pool = sqlx::postgres::PgPoolOptions::new()
             .max_connections(1)
@@ -955,13 +956,20 @@ mod tests {
             .await
             .unwrap();
 
-        // login() SELECT email FROM identities failure (L364) via RLS FOR SELECT division-by-zero
-        sqlx::raw_sql(
-            "ALTER TABLE identities ENABLE ROW LEVEL SECURITY;
-             ALTER TABLE identities FORCE ROW LEVEL SECURITY;
-             CREATE POLICY p_id_ins ON identities FOR INSERT WITH CHECK (true);
-             CREATE POLICY p_id_sel ON identities FOR SELECT USING ((1 / 0) = 1);",
-        )
+        // login() SELECT email FROM identities failure (L364) via transaction-local search_path
+        // switch to a shadow schema in an AFTER INSERT trigger (superuser-safe, unlike RLS).
+        let fail_schema = format!(
+            "fail_id_{}",
+            &uuid::Uuid::new_v4().simple().to_string()[..12]
+        );
+        sqlx::raw_sql(sqlx::AssertSqlSafe(format!(
+            "CREATE SCHEMA {fail_schema};
+             CREATE TABLE {fail_schema}.identities (x integer);
+             CREATE FUNCTION pg_temp.arm_id_select_fail() RETURNS trigger LANGUAGE plpgsql AS $$
+             BEGIN PERFORM set_config('search_path', '{fail_schema}, pg_temp', true); RETURN NEW; END; $$;
+             CREATE TRIGGER trg_after_id_ins AFTER INSERT ON identities
+             FOR EACH ROW EXECUTE FUNCTION pg_temp.arm_id_select_fail();"
+        )))
         .execute(&pool)
         .await
         .unwrap();
@@ -969,12 +977,11 @@ mod tests {
             .login("id3@example.org", Some(&id2), None)
             .await
             .is_err());
-        sqlx::raw_sql(
-            "DROP POLICY p_id_sel ON identities;
-             DROP POLICY p_id_ins ON identities;
-             ALTER TABLE identities NO FORCE ROW LEVEL SECURITY;
-             ALTER TABLE identities DISABLE ROW LEVEL SECURITY;",
-        )
+        sqlx::raw_sql(sqlx::AssertSqlSafe(format!(
+            "DROP TRIGGER trg_after_id_ins ON identities;
+             DROP FUNCTION pg_temp.arm_id_select_fail();
+             DROP SCHEMA {fail_schema} CASCADE;"
+        )))
         .execute(&pool)
         .await
         .unwrap();

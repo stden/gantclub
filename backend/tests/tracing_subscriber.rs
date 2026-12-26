@@ -41,6 +41,21 @@ impl tracing::Subscriber for CaptureSubscriber {
     fn exit(&self, _span: &tracing::span::Id) {}
 }
 
+fn replace_db_name_with_test(raw: &str) -> String {
+    let mut parsed = url::Url::parse(raw).expect("valid PostgreSQL URL");
+    let db_name = parsed.path().trim_start_matches('/').to_string();
+    if db_name.ends_with("_test") {
+        return raw.to_string();
+    }
+    if db_name == "gantclub" {
+        parsed.set_path("/gantclub_test");
+        return parsed.to_string();
+    }
+    panic!(
+        "refusing to use unmapped non-test database {db_name:?} from DATABASE_URL; set TEST_DATABASE_URL explicitly"
+    );
+}
+
 fn test_base_pg_url() -> String {
     if let Ok(url) = std::env::var("TEST_DATABASE_URL") {
         let trimmed = url.trim();
@@ -48,11 +63,15 @@ fn test_base_pg_url() -> String {
             return trimmed.to_string();
         }
     }
+    if let Ok(url) = std::env::var("DATABASE_URL") {
+        let trimmed = url.trim();
+        if !trimmed.is_empty() {
+            return replace_db_name_with_test(trimmed);
+        }
+    }
     let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..");
     let cfg = load_admin_config_from(&root, &HashMap::new()).unwrap();
-    let re = regex::Regex::new(r"/gantclub(\?.*)?$").unwrap();
-    re.replace(&cfg.database_url, "/gantclub_test$1")
-        .to_string()
+    replace_db_name_with_test(&cfg.database_url)
 }
 
 #[tokio::test]
