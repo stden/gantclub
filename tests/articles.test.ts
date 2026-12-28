@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import { test } from 'node:test';
 import {
   articleKindLabels,
@@ -164,4 +166,52 @@ test('parseArticleBlocks parses headings, lists, multi-line paragraphs, and fenc
     { type: 'paragraph', text: 'Финальный абзац' },
     { type: 'code', code: 'unclosed code at EOF' },
   ]);
+});
+
+test('db/seed.json ships the five new 4-language technical guides with TOC, WebP covers, and clean markup', () => {
+  const newSlugs = [
+    'modern-web-and-gantclub-stack',
+    'rust-and-svelte-profiling',
+    'ai-agents-security-and-design',
+    'local-llm-ollama-and-mcp',
+    'llm-providers-and-docker',
+  ];
+  const seed = JSON.parse(fs.readFileSync(path.resolve('db/seed.json'), 'utf8')) as {
+    articles: ArticleRecord[];
+  };
+  validateArticles(seed.articles);
+
+  const bySlug = new Map(seed.articles.map((article) => [article.slug, article]));
+  const portRe = /\b(?:3842|11434|4183|8080|5432)\b/;
+
+  for (const slug of newSlugs) {
+    const raw = bySlug.get(slug);
+    assert.ok(raw, `Missing seeded article: ${slug}`);
+    assert.equal(raw.kind, 'article');
+    assert.equal(raw.status, 'published');
+    assert.ok(raw.image, `Missing cover image for ${slug}`);
+    assert.equal(raw.image.width, 1200);
+    assert.equal(raw.image.height, 675);
+    const coverPath = path.resolve('static', raw.image.url.replace(/^\/+/, ''));
+    assert.ok(fs.existsSync(coverPath) && fs.statSync(coverPath).size > 0, `Missing cover file: ${coverPath}`);
+
+    for (const locale of ['ru', 'en', 'et', 'uk'] as const) {
+      assert.ok(raw.title[locale]?.trim(), `Missing title.${locale} for ${slug}`);
+      assert.ok(raw.summary[locale]?.trim(), `Missing summary.${locale} for ${slug}`);
+      const body: string = raw.body[locale]?.trim() ?? '';
+      assert.ok(body.length > 0, `Missing body.${locale} for ${slug}`);
+      assert.equal(body.includes('**'), false, `Raw ** found in ${slug} (${locale})`);
+      assert.equal(/\n\|.*\|/.test(body), false, `Raw pipe table found in ${slug} (${locale})`);
+      assert.equal(portRe.test(body), false, `Hardcoded port found in ${slug} (${locale})`);
+      const h2Count = parseArticleBlocks(body).filter(
+        (block) => block.type === 'heading' && block.level === 2,
+      ).length;
+      assert.ok(h2Count >= 3, `Expected >= 3 h2 sections in ${slug} (${locale}), got ${h2Count}`);
+    }
+
+    const [normalized] = normalizeArticleRecords([raw]);
+    const schema = articleSchema(normalized);
+    assert.equal(schema['@type'], 'Article');
+    assert.equal(schema.url, `${siteOrigin}/news/${slug}/`);
+  }
 });

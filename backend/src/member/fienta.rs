@@ -1349,4 +1349,44 @@ mod tests {
         bad["buyer"]["email"] = json!(123);
         assert!(parse_paid_order(&bad, 45, 57, now_ms, true).is_none());
     }
+
+    #[tokio::test]
+    async fn api_get_inner_reports_network_and_json_decode_errors() {
+        use crate::member::fienta::FientaClient;
+        use wiremock::{matchers::method, Mock, MockServer, ResponseTemplate};
+
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let closed_port = listener.local_addr().unwrap().port();
+        drop(listener);
+
+        let unreachable_client = FientaClient::Api {
+            http: reqwest::Client::new(),
+            api_key: String::from("test-fixture"),
+            event_id: 123,
+            ticket_id: 56,
+            annual_ticket_id: Some(57),
+            api_origin: format!("http://127.0.0.1:{closed_port}"),
+        };
+        assert!(unreachable_client.fetch_orders().await.is_err());
+        assert!(unreachable_client.plan_available().await.is_err());
+        assert!(unreachable_client.checkout_url("a@b.ee").await.is_err());
+
+        let server = MockServer::start().await;
+        Mock::given(method("GET"))
+            .respond_with(ResponseTemplate::new(200).set_body_string("not-valid-json"))
+            .mount(&server)
+            .await;
+
+        let bad_json_client = FientaClient::Api {
+            http: reqwest::Client::new(),
+            api_key: String::from("test-fixture"),
+            event_id: 123,
+            ticket_id: 56,
+            annual_ticket_id: Some(57),
+            api_origin: server.uri(),
+        };
+        assert!(bad_json_client.fetch_orders().await.is_err());
+        assert!(bad_json_client.plan_available().await.is_err());
+        assert!(bad_json_client.checkout_url("a@b.ee").await.is_err());
+    }
 }

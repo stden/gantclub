@@ -294,17 +294,56 @@ export function getTicketOffer(event: ClubEvent, now: Date) {
 
 export function getEventStatus(event: ClubEvent, now: Date): EventDisplayStatus {
   if (event.status === 'cancelled' || event.status === 'postponed') return event.status;
-  if (isPastAt(event, now.getTime(), tallinnCalendarDay(now))) return 'completed';
-  if (now.getTime() >= Date.parse(event.startDate)) return 'in-progress';
-  if (getTicketOffer(event, now)) return 'registration-open';
-  if (salesMayBeOpen(event, now) && event.offers?.length && event.offers.every((offer) => offer.availability === 'sold-out')) {
-    return 'sold-out';
+  const nowMs = now.getTime();
+  if (event.status === 'completed') return 'completed';
+  if (event.endDate ? nowMs >= Date.parse(event.endDate) : tallinnCalendarDay(now) > event.startDate.slice(0, 10)) {
+    return 'completed';
+  }
+  const startMs = Date.parse(event.startDate);
+  if (nowMs >= startMs) return 'in-progress';
+  if (event.status === 'scheduled' || event.status === 'rescheduled') {
+    if (event.offers?.some((offer) => offer.availability === 'available')) return 'registration-open';
+    if (event.offers?.length && event.offers.every((offer) => offer.availability === 'sold-out')) {
+      return 'sold-out';
+    }
   }
   return 'upcoming';
 }
 
 export function eventPath(slug: string) {
   return `/events/${slug}/`;
+}
+
+const MONTHS_BY_LOCALE: Record<Locale, readonly string[]> = {
+  ru: RU_MONTHS_GENITIVE,
+  en: [
+    'January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December',
+  ],
+  et: [
+    'jaanuar', 'veebruar', 'märts', 'aprill', 'mai', 'juuni',
+    'juuli', 'august', 'september', 'oktoober', 'november', 'detsember',
+  ],
+  uk: [
+    'січня', 'лютого', 'березня', 'квітня', 'травня', 'червня',
+    'липня', 'серпня', 'вересня', 'жовтня', 'листопада', 'грудня',
+  ],
+};
+
+const YEAR_SUFFIX_BY_LOCALE: Record<Locale, string> = {
+  ru: ' г.',
+  en: '',
+  et: '',
+  uk: ' р.',
+};
+
+export function formatLocalizedDate(iso: string, locale: Locale, includeYear = true): string {
+  const year = iso.slice(0, 4);
+  const month = Number(iso.slice(5, 7));
+  const day = Number(iso.slice(8, 10));
+  const daySuffix = locale === 'et' ? '.' : '';
+  const base = `${day}${daySuffix} ${MONTHS_BY_LOCALE[locale][month - 1]}`;
+  return includeYear ? `${base} ${year}${YEAR_SUFFIX_BY_LOCALE[locale]}` : base;
 }
 
 export function formatEventDate(event: ClubEvent, withWeekday = false) {
@@ -343,9 +382,22 @@ export function formatTicketPrice(offer: TicketOffer) {
   return priceFormatter.format(offer.price);
 }
 
+const CITY_BY_LOCALE: Record<Locale, string> = {
+  ru: 'Таллинн',
+  en: 'Tallinn',
+  et: 'Tallinn',
+  uk: 'Таллінн',
+};
+
 export function getVenueLabel(event: ClubEvent, locale: Locale = 'ru') {
-  const city = { ru: 'Таллинн', en: 'Tallinn', et: 'Tallinn', uk: 'Таллінн' }[locale];
-  return [event.venue?.name, event.venue?.streetAddress, city].filter(Boolean).join(', ');
+  const venue = event.venue;
+  const name = venue?.name;
+  const street = venue?.streetAddress;
+  const city = CITY_BY_LOCALE[locale];
+  if (name && street) return `${name}, ${street}, ${city}`;
+  if (name) return `${name}, ${city}`;
+  if (street) return `${street}, ${city}`;
+  return city;
 }
 
 export function buildGoogleMapsUrl(venue?: EventVenue, action: 'search' | 'directions' = 'search'): string | undefined {

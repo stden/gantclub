@@ -1,18 +1,3 @@
-<script module lang="ts">
-  const dateUk = new Intl.DateTimeFormat('uk-UA', {
-    timeZone: 'Europe/Tallinn',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  });
-  const timeUk = new Intl.DateTimeFormat('uk-UA', {
-    timeZone: 'Europe/Tallinn',
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23',
-  });
-</script>
-
 <script lang="ts">
   import { ArrowRight, ArrowUpRight, MapPin } from '@lucide/svelte';
   import Breadcrumbs from '../../lib/components/Breadcrumbs.svelte';
@@ -25,6 +10,7 @@
   import {
     buildGoogleMapsUrl,
     eventPath,
+    formatLocalizedDate,
     formatTicketPrice,
     getClubVenues,
     getSchedule,
@@ -49,10 +35,13 @@
 
   let { data }: { data: { events: ClubEvent[]; rawEvents?: EventRecord[]; siteTexts?: SiteTextsMap } } = $props();
   const now = getSiteClock();
-  let t = $derived((key: Parameters<typeof resolveSiteText>[1]) => resolveSiteText(data.siteTexts, key, 'uk'));
+  let currentNow = $derived(now());
+  function t(key: Parameters<typeof resolveSiteText>[1]) {
+    return resolveSiteText(data.siteTexts, key, 'uk');
+  }
   let eventsUk = $derived(data.rawEvents ? normalizeEventRecords(data.rawEvents, 'uk') : data.events);
-  let schedule = $derived(getSchedule(now(), eventsUk));
-  let venues = $derived(getClubVenues(eventsUk, now()));
+  let schedule = $derived(getSchedule(currentNow, eventsUk));
+  let venues = $derived(getClubVenues(eventsUk, currentNow));
 
   let breadcrumbs = $derived([
     { name: t('overview.breadcrumbHome'), path: sitePages.home },
@@ -69,7 +58,7 @@
   structuredData={[organizationSchema, breadcrumbsSchema(breadcrumbs), faqPageSchema(ukClubFaq)]}
 />
 
-<ClubHero locale="uk" featured={schedule.upcoming[0]} now={now()} eventsHref="#uk-upcoming-title" texts={data.siteTexts} />
+<ClubHero locale="uk" featured={schedule.upcoming[0]} now={currentNow} eventsHref="#uk-upcoming-title" texts={data.siteTexts} />
 
 <div class="shell content-page" lang="uk">
   <div class="page-intro">
@@ -111,10 +100,10 @@
       <h2 id="uk-upcoming-title">{t('overview.upcomingHeading')} ({schedule.upcoming.length})</h2>
       <dl class="detail-list">
         {#each schedule.upcoming as event (event.slug)}
-          {@const offer = getTicketOffer(event, now())}
+          {@const offer = getTicketOffer(event, currentNow)}
           <div>
             <dt>
-              <EventMetaLink href={getEventCalendarUrl(event, now(), 'uk')} text={`${dateUk.format(Date.parse(event.startDate))} · ${timeUk.format(Date.parse(event.startDate))}`} kind="calendar" locale="uk" />
+              <EventMetaLink href={getEventCalendarUrl(event, currentNow, 'uk')} text={`${formatLocalizedDate(event.startDate, 'uk')} · ${event.startDate.slice(11, 16)}`} kind="calendar" locale="uk" />
             </dt>
             <dd>
               <strong><a class="text-link" href={eventPath(event.slug)}>{event.title}</a></strong>

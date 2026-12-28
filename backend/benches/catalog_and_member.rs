@@ -1,12 +1,19 @@
 #![forbid(unsafe_code)]
 //! Benchmarks for event/article catalog validation, formatting, and member utilities.
 
-use std::hint::black_box;
+use std::{
+    collections::{HashMap, HashSet},
+    hint::black_box,
+};
 
 use chrono::{TimeZone, Utc};
 use criterion::{criterion_group, criterion_main, BatchSize, Criterion};
 use gantclub_backend::{
     auth::{check_rate_limit, new_login_limiter, verify_username},
+    fienta_sync::{
+        build_safe_slug, classify_event_topic, html_to_paragraphs, parse_fienta_datetime_tallinn,
+        strip_legal_entities,
+    },
     member::{
         availability::{subscription_flags, ticket_in_stock},
         email::normalize_email,
@@ -18,6 +25,8 @@ use gantclub_backend::{
         sanitize_article_record, to_tallinn_iso, validate_articles, validate_events, venue_key,
         venue_label, ArticleRecord, EventRecord,
     },
+    ollama::is_loopback_ollama_url,
+    site_texts::{is_valid_text_key, merge_site_texts, SiteTextOverride},
 };
 use serde::Deserialize;
 use serde_json::json;
@@ -161,5 +170,100 @@ fn bench_member(c: &mut Criterion) {
     group.finish();
 }
 
-criterion_group!(benches, bench_catalog, bench_member);
+fn bench_fienta_sync(c: &mut Criterion) {
+    let categories = vec!["Discussion".to_string(), "Culture".to_string()];
+    let html = "\
+        <p>Вечерняя встреча клуба о <strong>современных технологиях</strong> и ИИ.</p>\
+        <ul><li>Разбор реальных кейсов</li><li>Живая дискуссия с гостями</li></ul>\
+        <p>Билеты на Fienta. Организатор: Example OÜ.</p>";
+    let mut used = HashSet::new();
+    used.insert("christmas-party".to_string());
+
+    let mut group = c.benchmark_group("fienta_sync");
+    group.bench_function("classify_event_topic", |b| {
+        b.iter(|| {
+            classify_event_topic(
+                black_box("ИИ и будущее работы"),
+                black_box("Разговор про нейросети, продуктивность и психологию."),
+                black_box(&categories),
+            )
+        });
+    });
+    group.bench_function("strip_legal_entities", |b| {
+        b.iter(|| {
+            strip_legal_entities(black_box(
+                "GANT Club OÜ приглашает на вечер, организованный Sample MTÜ (reg. 12345678).",
+            ))
+        });
+    });
+    group.bench_function("html_to_paragraphs", |b| {
+        b.iter(|| html_to_paragraphs(black_box(html)));
+    });
+    group.bench_function("parse_fienta_datetime_tallinn", |b| {
+        b.iter(|| {
+            parse_fienta_datetime_tallinn(
+                black_box(Some("2027-01-17T14:00:00Z")),
+                black_box(Some("2027-01-17 16:00:00")),
+            )
+        });
+    });
+    group.bench_function("build_safe_slug", |b| {
+        b.iter(|| {
+            build_safe_slug(
+                black_box(Some("christmas-party")),
+                black_box(42_001),
+                black_box(&used),
+            )
+        });
+    });
+    group.finish();
+}
+
+fn bench_site_and_ollama(c: &mut Criterion) {
+    let mut overrides = HashMap::new();
+    overrides.insert(
+        "hero.eyebrow".to_string(),
+        SiteTextOverride {
+            ru: "Дискуссионный клуб".to_string(),
+            en: "Discussion Club".to_string(),
+            et: "Aruteluklubi".to_string(),
+            uk: "Дискусійний клуб".to_string(),
+            updated_at: "2026-12-28T12:00:00Z".to_string(),
+        },
+    );
+    overrides.insert(
+        "custom.note".to_string(),
+        SiteTextOverride {
+            ru: "Тест".to_string(),
+            en: String::new(),
+            et: String::new(),
+            uk: String::new(),
+            updated_at: "2026-12-28T12:00:00Z".to_string(),
+        },
+    );
+
+    let mut group = c.benchmark_group("site_and_ollama");
+    group.bench_function("merge_site_texts", |b| {
+        b.iter_batched(
+            || overrides.clone(),
+            |ov| merge_site_texts(black_box(ov)),
+            BatchSize::SmallInput,
+        );
+    });
+    group.bench_function("is_valid_text_key", |b| {
+        b.iter(|| is_valid_text_key(black_box("hero.primary_cta")));
+    });
+    group.bench_function("is_loopback_ollama_url", |b| {
+        b.iter(|| is_loopback_ollama_url(black_box("http://127.0.0.1:11434")));
+    });
+    group.finish();
+}
+
+criterion_group!(
+    benches,
+    bench_catalog,
+    bench_member,
+    bench_fienta_sync,
+    bench_site_and_ollama
+);
 criterion_main!(benches);

@@ -6,7 +6,7 @@ Tallinnas tegutseva GantClub.ee aruteluklubi veebileht. SvelteKit genereerib ehi
 
 ## Arhitektuur
 
-Kogu serveripoolne käitusloogika töötab ühes **Rusti** binaarfailis (`gantclub-backend`, hallatav systemdi kaudu, kuulab aadressil `127.0.0.1:3842`, `#![forbid(unsafe_code)]`). SvelteKit töötab ainult ehitamise ajal, luues staatilised failid, mida serveerib Caddy — tootmises puudub Node.js käituskeskkond.
+Kogu serveripoolne käitusloogika töötab ühes **Rusti** binaarfailis (`gantclub-backend`, hallatav systemdi kaudu, kuulab ainult loopback-aadressil `127.0.0.1` env-pordil, `#![forbid(unsafe_code)]`). SvelteKit töötab ainult ehitamise ajal, luues staatilised failid, mida serveerib Caddy — tootmises puudub Node.js käituskeskkond.
 
 ![GANT Clubi 100% Rusti serveri arhitektuur](docs/architecture.svg)
 

@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { ArrowLeft, ArrowUpRight } from '@lucide/svelte';
   import Breadcrumbs from '../../../lib/components/Breadcrumbs.svelte';
   import PageMeta from '../../../lib/components/PageMeta.svelte';
   import {
@@ -14,6 +13,7 @@
 
   let { data }: { data: { article: ClubArticle } } = $props();
   let article = $derived(data.article);
+  let canonicalPath = $derived(articlePath(article.slug));
   let blocks = $derived(parseArticleBlocks(article.body));
   let tocItems = $derived(
     blocks.filter(
@@ -24,14 +24,14 @@
   let breadcrumbs = $derived([
     { name: 'Главная', path: sitePages.home },
     { name: 'Новости и статьи', path: sitePages.news },
-    { name: article.title, path: articlePath(article.slug) },
+    { name: article.title, path: canonicalPath },
   ]);
 </script>
 
 <PageMeta
   title={buildArticlePageTitle(article)}
   description={buildMetaDescription(article.summary)}
-  path={articlePath(article.slug)}
+  path={canonicalPath}
   image={article.image}
   structuredData={[breadcrumbsSchema(breadcrumbs), articleSchema(article)]}
 />
@@ -104,11 +104,11 @@
 
     <div class="page-links">
       <a class="text-link" href={sitePages.news}>
-        <ArrowLeft size={17} aria-hidden="true" /> Все новости и статьи
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7" /><path d="M19 12H5" /></svg> Все новости и статьи
       </a>
       {#if article.sourceUrl}
         <a class="text-link" href={article.sourceUrl} target="_blank" rel="noopener noreferrer">
-          Источник <ArrowUpRight size={17} aria-hidden="true" />
+          Источник <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /><path d="M7 17 17 7" /></svg>
         </a>
       {/if}
     </div>

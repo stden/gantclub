@@ -79,7 +79,7 @@ test('openDatabase validates schema name, supports transactions with rollback, a
   assert.equal(catalog.events.length, 10);
 
   const seededArticles = await readArticlesCatalog(handle.db);
-  assert.equal(seededArticles.length, 5);
+  assert.equal(seededArticles.length, 10);
 
   await handle.db.withTransaction(async (tx) => {
     await writeArticlesCatalog(tx, [seededArticles[0]]);
@@ -94,7 +94,7 @@ test('openDatabase validates schema name, supports transactions with rollback, a
   await handle.db.withTransaction(async (tx) => {
     await writeArticlesCatalog(tx, seededArticles);
   });
-  assert.equal((await readArticlesCatalog(handle.db)).length, 5);
+  assert.equal((await readArticlesCatalog(handle.db)).length, 10);
 
   // Exercise empty arrays & minimal venue fields (all nullable columns null) and rollback path
   await assert.rejects(
@@ -122,12 +122,17 @@ test('openDatabase validates schema name, supports transactions with rollback, a
   clearSiteCatalogCache();
   const loaded = await loadSiteCatalog({ connectionString: resolveTestDatabaseUrl(), forceReload: true });
   assert.equal(loaded.events.length, 10);
-  assert.equal(loaded.articles.length, 5);
+  assert.equal(loaded.articles.length, 10);
   assert.ok(loaded.articles.some((article) => article.slug === 'discussion-ideas'));
   assert.ok(loaded.articles.some((article) => article.slug === 'web-security-and-seo-textbook'));
+  assert.ok(loaded.articles.some((article) => article.slug === 'modern-web-and-gantclub-stack'));
+  assert.ok(loaded.articles.some((article) => article.slug === 'rust-and-svelte-profiling'));
+  assert.ok(loaded.articles.some((article) => article.slug === 'ai-agents-security-and-design'));
+  assert.ok(loaded.articles.some((article) => article.slug === 'local-llm-ollama-and-mcp'));
+  assert.ok(loaded.articles.some((article) => article.slug === 'llm-providers-and-docker'));
   const cached = await loadSiteCatalog({ connectionString: resolveTestDatabaseUrl() });
   assert.equal(cached.events.length, 10);
-  assert.equal(cached.articles.length, 5);
+  assert.equal(cached.articles.length, 10);
 
   assert.deepEqual(await readSiteTexts(handle.db), {});
   await handle.db.query(

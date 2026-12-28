@@ -402,7 +402,7 @@
           <!-- Rust Server Outer Container -->
           <rect x="372" y="118" width="310" height="254" rx="16" class="rust-zone" />
           <text id="rust-zone-title" x="527" y="142" text-anchor="middle" font-size="12.5" font-weight="800" fill="var(--rust)">100% RUST SERVER · gantclub-backend</text>
-          <text id="rust-zone-sub" x="527" y="160" text-anchor="middle" font-size="11.5" fill="var(--muted)" class="mono">127.0.0.1:3842 · systemd · unsafe forbidden</text>
+          <text id="rust-zone-sub" x="527" y="160" text-anchor="middle" font-size="11.5" fill="var(--muted)" class="mono">loopback · systemd · unsafe forbidden</text>
 
           <!-- Edges -->
           <path class="edge" data-flows="static,member,admin" d="M 174 176 C 194 176, 194 212, 212 212" marker-end="url(#arr)" />
@@ -539,7 +539,7 @@
         themeLight: "Theme: Light",
         themeDark: "Theme: Dark",
         rustTitle: "100% RUST SERVER · gantclub-backend",
-        rustSub: "127.0.0.1:3842 · systemd · unsafe forbidden",
+        rustSub: "loopback · systemd · unsafe forbidden",
         lblStatic: "/* · feeds",
         lblHtml: "HTML",
         lblBuild: "build",
@@ -569,7 +569,7 @@
           all: {
             title: "Complete Runtime Overview",
             desc: "Every dynamic endpoint runs inside gantclub-backend (Rust, Axum + Tokio + dara). Caddy serves static HTML directly from build/ with zero Node.js runtime in production.",
-            chips: ["backend/src/main.rs", "backend/src/lib.rs", "gantclub-admin.service", "127.0.0.1:3842"]
+            chips: ["backend/src/main.rs", "backend/src/lib.rs", "gantclub-admin.service", "127.0.0.1 (env port)"]
           },
           static: {
             title: "Static Delivery (Zero Node.js)",
@@ -678,7 +678,7 @@
         themeLight: "Teema: Hele",
         themeDark: "Teema: Tume",
         rustTitle: "100% RUSTI SERVER · gantclub-backend",
-        rustSub: "127.0.0.1:3842 · systemd · unsafe keelatud",
+        rustSub: "loopback · systemd · unsafe keelatud",
         lblStatic: "/* · vood",
         lblHtml: "HTML",
         lblBuild: "ehitus",
@@ -708,7 +708,7 @@
           all: {
             title: "Kogu käitusaja ülevaade",
             desc: "Kõik dünaamilised päringud töötleb gantclub-backend (Rust, Axum + Tokio + dara). Caddy serveerib staatilist HTML-i otse kataloogist build/ ilma Node.js runtime'ita.",
-            chips: ["backend/src/main.rs", "backend/src/lib.rs", "gantclub-admin.service", "127.0.0.1:3842"]
+            chips: ["backend/src/main.rs", "backend/src/lib.rs", "gantclub-admin.service", "127.0.0.1 (env port)"]
           },
           static: {
             title: "Staatiliste failide serveerimine",
@@ -817,7 +817,7 @@
         themeLight: "Тема: Светлая",
         themeDark: "Тема: Тёмная",
         rustTitle: "100% RUST СЕРВЕР · gantclub-backend",
-        rustSub: "127.0.0.1:3842 · systemd · unsafe запрещён",
+        rustSub: "loopback · systemd · unsafe запрещён",
         lblStatic: "/* · фиды",
         lblHtml: "HTML",
         lblBuild: "сборка",
@@ -847,7 +847,7 @@
           all: {
             title: "Общая схема работы",
             desc: "Все динамические запросы обрабатывает gantclub-backend (Rust, Axum + Tokio + dara). Caddy отдаёт статический HTML напрямую из build/ без Node.js runtime в production.",
-            chips: ["backend/src/main.rs", "backend/src/lib.rs", "gantclub-admin.service", "127.0.0.1:3842"]
+            chips: ["backend/src/main.rs", "backend/src/lib.rs", "gantclub-admin.service", "127.0.0.1 (env port)"]
           },
           static: {
             title: "Раздача статики (без Node.js)",

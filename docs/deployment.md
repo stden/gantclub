@@ -17,7 +17,7 @@ npm ci
 npm run check
 npm test
 npm run build
-npm run preview -- --host 127.0.0.1 --port 4183
+npm run preview -- --host 127.0.0.1
 ```
 
 ## Activating a Release

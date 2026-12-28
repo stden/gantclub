@@ -1,3 +1,14 @@
+<script module lang="ts">
+  import { breadcrumbsSchema, sitePages } from '../../../lib/site';
+
+  const breadcrumbs = [
+    { name: 'Главная', path: sitePages.home },
+    { name: 'Афиша', path: sitePages.events },
+    { name: 'Архив встреч', path: sitePages.archive },
+  ];
+  const archiveStructuredData = breadcrumbsSchema(breadcrumbs);
+</script>
+
 <script lang="ts">
   import { onMount } from 'svelte';
   import { ArrowRight, ArrowUpRight } from '@lucide/svelte';
@@ -5,35 +16,30 @@
   import EventCard from '../../../lib/components/EventCard.svelte';
   import PageMeta from '../../../lib/components/PageMeta.svelte';
   import { getSchedule, groupEventsByTopic, telegramUrl, type ClubEvent } from '../../../lib/events';
-  import { breadcrumbsSchema, sitePages } from '../../../lib/site';
   import { getSiteClock } from '../../../lib/site-clock';
   import { findTopicByCategory, topicPath } from '../../../lib/topics';
 
   let { data }: { data: { events: ClubEvent[] } } = $props();
-  const breadcrumbs = [
-    { name: 'Главная', path: sitePages.home },
-    { name: 'Афиша', path: sitePages.events },
-    { name: 'Архив встреч', path: sitePages.archive },
-  ];
   const now = getSiteClock();
+  let currentNow = $derived(now());
   let canFilter = $state(false);
   let selectedTopic = $state('');
-  let schedule = $derived(getSchedule(now(), data.events));
-  let topicGroups = $derived(groupEventsByTopic(schedule.past));
-  let activeTopic = $derived(topicGroups.some((g) => g.slug === selectedTopic) ? selectedTopic : '');
-  let visibleGroups = $derived(
-    (activeTopic ? topicGroups.filter((g) => g.slug === activeTopic) : topicGroups).map((group) => ({
+  let schedule = $derived(getSchedule(currentNow, data.events));
+  let topicGroups = $derived(
+    groupEventsByTopic(schedule.past).map((group) => ({
       ...group,
       topicHub: findTopicByCategory(group.topic),
     })),
   );
+  let activeTopic = $derived(topicGroups.some((g) => g.slug === selectedTopic) ? selectedTopic : '');
+  let visibleGroups = $derived(activeTopic ? topicGroups.filter((g) => g.slug === activeTopic) : topicGroups);
 
   onMount(() => { canFilter = true; });
 </script>
 
 <PageMeta title="Архив встреч и лекций в Таллинне — GANT Club"
   description="Прошедшие лекции, дебаты и дискуссии GANT Club в Таллинне: темы, спикеры, вопросы вечера и переход к ближайшим событиям клуба."
-  path={sitePages.archive} structuredData={breadcrumbsSchema(breadcrumbs)} />
+  path={sitePages.archive} structuredData={archiveStructuredData} />
 
 <div class="shell content-page">
   <div class="page-intro">
@@ -82,7 +88,7 @@
         </div>
         <ul class="event-list compact-list">
           {#each group.events as event (event.slug)}
-            <li><EventCard {event} now={now()} variant="compact" /></li>
+            <li><EventCard {event} now={currentNow} variant="compact" /></li>
           {/each}
         </ul>
       </section>

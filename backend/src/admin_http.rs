@@ -194,7 +194,15 @@ async fn login(
         .trim();
     let password = body.get("password").and_then(Value::as_str).unwrap_or("");
     let ok_user = verify_username(username, &s.config.username);
-    let ok_pass = ok_user && verify_password(password, &s.config.password_hash);
+    let ok_pass = if ok_user {
+        let pwd = password.to_string();
+        let hash = s.config.password_hash.clone();
+        tokio::task::spawn_blocking(move || verify_password(&pwd, &hash))
+            .await
+            .expect("scrypt verification task")
+    } else {
+        false
+    };
     if !ok_pass {
         if !check_rate_limit(&s.login_limiter, &ip) {
             return json_no_store(

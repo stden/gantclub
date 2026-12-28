@@ -424,3 +424,32 @@ def test_holiday_effects_render_and_toggle_cleanly(playwright_browser, base_url)
         assert failed_requests == []
     finally:
         ctx.close()
+
+
+def test_new_technical_articles_render_with_toc_and_webp_covers(playwright_browser, base_url):
+    slugs = [
+        "modern-web-and-gantclub-stack",
+        "rust-and-svelte-profiling",
+        "ai-agents-security-and-design",
+        "local-llm-ollama-and-mcp",
+        "llm-providers-and-docker",
+    ]
+    ctx, page, console_errors, page_errors, failed_requests = _new_page_with_listeners(playwright_browser)
+    try:
+        for slug in slugs:
+            response = page.goto(f"{base_url}/news/{slug}/", wait_until="networkidle")
+            assert response is not None and response.status == 200, f"Unexpected status for {slug}"
+            heading = page.locator("article h1").inner_text().strip()
+            assert len(heading) > 0, f"Empty heading for {slug}"
+            toc_links = page.locator(".article-toc a")
+            assert toc_links.count() >= 3, f"Expected >= 3 TOC links for {slug}"
+            cover = page.locator(".news-article-cover img")
+            assert cover.is_visible(), f"Cover image not visible for {slug}"
+            dims = cover.evaluate("img => ({ complete: img.complete, w: img.naturalWidth, h: img.naturalHeight })")
+            assert dims == {"complete": True, "w": 1200, "h": 675}, f"Bad cover image for {slug}: {dims}"
+            assert page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth") is True
+        assert console_errors == []
+        assert page_errors == []
+        assert failed_requests == []
+    finally:
+        ctx.close()

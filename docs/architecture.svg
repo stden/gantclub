@@ -67,7 +67,7 @@
   <!-- Rust Server Outer Zone -->
   <rect x="372" y="118" width="310" height="254" rx="16" class="rust-zone" />
   <text x="527" y="142" text-anchor="middle" class="t-rust">100% RUST SERVER · gantclub-backend</text>
-  <text x="527" y="160" text-anchor="middle" class="t-mono">127.0.0.1:3842 · #![forbid(unsafe_code)]</text>
+  <text x="527" y="160" text-anchor="middle" class="t-mono">loopback · #![forbid(unsafe_code)]</text>
 
   <!-- Connectors -->
   <path d="M 174 176 C 194 176, 194 212, 212 212" class="edge" marker-end="url(#arrow)" />

@@ -7,6 +7,7 @@ import {
   filterEventDetailNeighbors,
   formatEventDate,
   formatEventTime,
+  formatLocalizedDate,
   formatTicketPrice,
   getClubVenues,
   getEventDateParts,
@@ -91,6 +92,16 @@ test('unavailable, cancelled and postponed events do not show purchase links', (
 
 test('Tallinn dates and times preserve summer offsets and overnight dates', () => {
   assert.equal(formatEventDate(relocation), '10 декабря 2026 г.');
+  assert.equal(formatLocalizedDate(relocation.startDate, 'ru'), '10 декабря 2026 г.');
+  assert.equal(formatLocalizedDate(relocation.startDate, 'ru', false), '10 декабря');
+  assert.equal(formatLocalizedDate(relocation.startDate, 'en'), '10 December 2026');
+  assert.equal(formatLocalizedDate(relocation.startDate, 'en', false), '10 December');
+  assert.equal(formatLocalizedDate(relocation.startDate, 'et'), '10. detsember 2026');
+  assert.equal(formatLocalizedDate(relocation.startDate, 'et', false), '10. detsember');
+  assert.equal(formatLocalizedDate(relocation.startDate, 'uk'), '10 грудня 2026 р.');
+  assert.equal(formatLocalizedDate(relocation.startDate, 'uk', false), '10 грудня');
+  assert.ok(getEventCalendarUrl(relocation, beforeMeeting, 'ru', 'upcoming'));
+  assert.equal(getEventCalendarUrl(relocation, beforeMeeting, 'ru', 'completed'), undefined);
   assert.equal(formatEventTime(relocation), '18:30–20:00');
   assert.equal(formatEventDate(summerEvent), '14 июля 2026 г.');
   assert.equal(formatEventTime(summerEvent), '23:30 — 15 июля, 00:15');
@@ -487,4 +498,8 @@ test('getSameTopicEvents and resolveEventTitleTag select related topic events an
   const sameDayDup = { ...current, slug: 'a-same-day-first' };
   assert.equal(resolveEventTitleTag([current, sameDayDup], sameDayDup), '21.04.2026 #1');
   assert.equal(resolveEventTitleTag([current, sameDayDup], current), '21.04.2026 #2');
+
+  assert.equal(getVenueLabel({ ...current, venue: { name: 'IMO Lounge' } }), 'IMO Lounge, Таллинн');
+  assert.equal(getVenueLabel({ ...current, venue: { streetAddress: 'Lootsi 6' } }, 'en'), 'Lootsi 6, Tallinn');
+  assert.equal(getVenueLabel({ ...current, venue: undefined }, 'et'), 'Tallinn');
 });

@@ -485,7 +485,7 @@ pub fn merge_site_texts(mut overrides: HashMap<String, SiteTextOverride>) -> Vec
             updated_at: Some(ov.updated_at),
         });
     }
-    out.sort_by(|a, b| a.key.cmp(&b.key));
+    out.sort_unstable_by(|a, b| a.key.cmp(&b.key));
     out
 }
 

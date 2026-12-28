@@ -1,5 +1,7 @@
 <script module lang="ts">
-  const LOCALE_CONFIG = {
+  import { breadcrumbsSchema, buildTicketUrl, eventListSchema, eventsAlternates, sitePages } from '../site';
+
+  const RAW_LOCALE_CONFIG = {
     en: {
       metaTitle: 'Upcoming Events in Tallinn — GANT Club',
       metaDescription:
@@ -23,7 +25,6 @@
       telegramHeading: 'Announcements in Telegram',
       telegramBody: 'Follow @GantClub for upcoming topics, speakers, and early seats in Tallinn.',
       telegramButton: 'Open @GantClub',
-      intlLocale: 'en-GB',
     },
     et: {
       metaTitle: 'Ürituste kava Tallinnas — GANT Club',
@@ -48,7 +49,6 @@
       telegramHeading: 'Teated Telegramis',
       telegramBody: 'Liituge @GantClub kanaliga, et saada teada uutest teemadest ja esinejatest Tallinnas.',
       telegramButton: 'Ava @GantClub',
-      intlLocale: 'et-EE',
     },
     uk: {
       metaTitle: 'Афіша подій у Таллінні — GANT Club',
@@ -73,13 +73,29 @@
       telegramHeading: 'Анонси в Telegram',
       telegramBody: 'Підписуйтесь на @GantClub, щоб першими дізнаватися про нові теми, спікерів і місця в Таллінні.',
       telegramButton: 'Відкрити @GantClub',
-      intlLocale: 'uk-UA',
     },
+  } as const;
+
+  function withBreadcrumbs<T extends { homeLabel: string; homePath: string; breadcrumbLabel: string; path: string }>(cfg: T) {
+    const breadcrumbs = [
+      { name: cfg.homeLabel, path: cfg.homePath },
+      { name: cfg.breadcrumbLabel, path: cfg.path },
+    ];
+    return {
+      ...cfg,
+      breadcrumbs,
+      breadcrumbsLd: breadcrumbsSchema(breadcrumbs),
+    };
+  }
+
+  const LOCALE_CONFIG = {
+    en: withBreadcrumbs(RAW_LOCALE_CONFIG.en),
+    et: withBreadcrumbs(RAW_LOCALE_CONFIG.et),
+    uk: withBreadcrumbs(RAW_LOCALE_CONFIG.uk),
   } as const;
 </script>
 
 <script lang="ts">
-  import { ArrowRight, ArrowUpRight } from '@lucide/svelte';
   import Breadcrumbs from './Breadcrumbs.svelte';
   import EventMetaLink from './EventMetaLink.svelte';
   import PageMeta from './PageMeta.svelte';
@@ -87,6 +103,7 @@
   import {
     buildGoogleMapsUrl,
     eventPath,
+    formatLocalizedDate,
     formatTicketPrice,
     getSchedule,
     getTicketOffer,
@@ -95,49 +112,39 @@
     type ClubEvent,
   } from '../events';
   import { getSiteClock } from '../site-clock';
-  import {
-    breadcrumbsSchema,
-    buildTicketUrl,
-    eventListSchema,
-    eventsAlternates,
-    sitePages,
-  } from '../site';
 
   let { locale, events }: { locale: 'en' | 'et' | 'uk'; events: ClubEvent[] } = $props();
   const now = getSiteClock();
+  let currentNow = $derived(now());
   let copy = $derived(LOCALE_CONFIG[locale]);
-  let schedule = $derived(getSchedule(now(), events));
+  let schedule = $derived(getSchedule(currentNow, events));
   let upcomingItems = $derived(
-    schedule.upcoming.map((event) => ({ event, offer: getTicketOffer(event, now()) })),
+    schedule.upcoming.map((event) => ({
+      event,
+      offer: getTicketOffer(event, currentNow),
+      calendarHref: getEventCalendarUrl(event, currentNow, locale),
+      mapsHref: buildGoogleMapsUrl(event.venue),
+      dateLabel: `${formatLocalizedDate(event.startDate, locale)} · ${event.startDate.slice(11, 16)}`,
+      venueLabel: getVenueLabel(event, locale),
+      href: eventPath(event.slug),
+    })),
   );
   let schemaEvents = $derived(
     schedule.upcoming.length > 0 ? schedule.upcoming : schedule.past.slice(0, 6),
   );
-  let dateFmt = $derived(
-    new Intl.DateTimeFormat(copy.intlLocale, {
-      timeZone: 'Europe/Tallinn',
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-    }),
-  );
-  let timeFmt = $derived(
-    new Intl.DateTimeFormat(copy.intlLocale, {
-      timeZone: 'Europe/Tallinn',
-      hour: '2-digit',
-      minute: '2-digit',
-      hourCycle: 'h23',
-    }),
-  );
-  let breadcrumbs = $derived([
-    { name: copy.homeLabel, path: copy.homePath },
-    { name: copy.breadcrumbLabel, path: copy.path },
-  ]);
   let structuredData = $derived([
-    breadcrumbsSchema(breadcrumbs),
+    copy.breadcrumbsLd,
     ...(schemaEvents.length > 0 ? [eventListSchema(schemaEvents)] : []),
   ]);
 </script>
+
+{#snippet arrowRight(size: number)}
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg>
+{/snippet}
+
+{#snippet arrowUpRight(size: number)}
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /><path d="M7 17 17 7" /></svg>
+{/snippet}
 
 <PageMeta
   title={copy.metaTitle}
@@ -150,15 +157,15 @@
 
 <div class="shell content-page" lang={locale}>
   <div class="page-intro">
-    <Breadcrumbs items={breadcrumbs} />
+    <Breadcrumbs items={copy.breadcrumbs} />
     <h1>{copy.heading}</h1>
     <p>{copy.lead}</p>
     <div class="page-links">
       <a class="text-link" href={sitePages.archive}>
-        {copy.archiveCta} <ArrowRight size={17} aria-hidden="true" />
+        {copy.archiveCta} {@render arrowRight(17)}
       </a>
       <a class="text-link" href={telegramUrl} target="_blank" rel="noopener noreferrer">
-        Telegram @GantClub <ArrowUpRight size={16} aria-hidden="true" />
+        Telegram @GantClub {@render arrowUpRight(16)}
       </a>
     </div>
   </div>
@@ -167,30 +174,30 @@
     <h2 id="localized-upcoming-title">{copy.upcomingHeading} ({schedule.upcoming.length})</h2>
     {#if upcomingItems.length > 0}
       <dl class="detail-list">
-        {#each upcomingItems as { event, offer } (event.slug)}
+        {#each upcomingItems as { event, offer, calendarHref, mapsHref, dateLabel, venueLabel, href } (event.slug)}
           <div>
             <dt>
               <EventMetaLink
-                href={getEventCalendarUrl(event, now(), locale)}
-                text={`${dateFmt.format(Date.parse(event.startDate))} · ${timeFmt.format(Date.parse(event.startDate))}`}
+                href={calendarHref}
+                text={dateLabel}
                 kind="calendar"
                 {locale}
               />
             </dt>
             <dd>
-              <strong><a class="text-link" href={eventPath(event.slug)}>{event.title}</a></strong>
+              <strong><a class="text-link" {href}>{event.title}</a></strong>
               <p>{event.description}</p>
               <div>
                 <EventMetaLink
-                  href={buildGoogleMapsUrl(event.venue)}
-                  text={getVenueLabel(event, locale)}
+                  href={mapsHref}
+                  text={venueLabel}
                   kind="map"
                   {locale}
                 />
               </div>
               <div class="page-links">
-                <a class="text-link" href={eventPath(event.slug)}>
-                  {copy.detailsLabel} <ArrowRight size={16} aria-hidden="true" />
+                <a class="text-link" {href}>
+                  {copy.detailsLabel} {@render arrowRight(16)}
                 </a>
                 {#if offer}
                   <a
@@ -200,7 +207,7 @@
                     rel="noopener noreferrer"
                   >
                     {offer.price > 0 ? `${copy.ticketsLabel} (${formatTicketPrice(offer)})` : copy.freeLabel}
-                    <ArrowUpRight size={16} aria-hidden="true" />
+                    {@render arrowUpRight(16)}
                   </a>
                 {:else if event.registrationUrl}
                   <a
@@ -209,7 +216,7 @@
                     target="_blank"
                     rel="noopener noreferrer"
                   >
-                    {copy.telegramLabel} <ArrowUpRight size={16} aria-hidden="true" />
+                    {copy.telegramLabel} {@render arrowUpRight(16)}
                   </a>
                 {/if}
               </div>
@@ -227,7 +234,7 @@
       <div class="section-heading">
         <h2 id="localized-past-title">{copy.pastHeading}</h2>
         <a class="text-link" href={sitePages.archive}>
-          {copy.archiveCta} <ArrowRight size={17} aria-hidden="true" />
+          {copy.archiveCta} {@render arrowRight(17)}
         </a>
       </div>
       <ul class="sitemap-list">
@@ -235,7 +242,7 @@
           <li>
             <a class="sitemap-link" href={eventPath(event.slug)}>{event.title}</a>
             <span class="sitemap-note">
-              {dateFmt.format(Date.parse(event.startDate))} · {getVenueLabel(event, locale)}
+              {formatLocalizedDate(event.startDate, locale)} · {getVenueLabel(event, locale)}
             </span>
           </li>
         {/each}
@@ -249,7 +256,7 @@
       <p class="telegram-callout__text">{copy.telegramBody}</p>
     </div>
     <a class="button button-primary" href={telegramUrl} target="_blank" rel="noopener noreferrer">
-      {copy.telegramButton} <ArrowUpRight size={17} aria-hidden="true" />
+      {copy.telegramButton} {@render arrowUpRight(17)}
     </a>
   </aside>
 </div>

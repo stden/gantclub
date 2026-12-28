@@ -14,7 +14,7 @@ GANT Club separates static public delivery from privileged API execution so an a
 | --- | --- | --- |
 | Public web frontend | Prerendered static HTML/CSS/JS served directly by Caddy (`file_server`) — zero Node.js runtime in production | [atomic-build.mjs](../scripts/atomic-build.mjs), [externalize-bootstrap.mjs](../scripts/externalize-bootstrap.mjs) |
 | Externalized bootstrap & Trusted Types | Extracts SvelteKit inline boot `<script>` into hashed `/_app/immutable/entry/boot.<hash>.js`, registers `trusted-types default`, fails build if any executable inline `<script>` remains | [externalize-bootstrap.mjs](../scripts/externalize-bootstrap.mjs) |
-| Application backend | Single **Rust** binary (`gantclub-backend`) bound only to `127.0.0.1:3842`, `#![forbid(unsafe_code)]`, `[lints.rust] unsafe_code = "forbid"`, Clippy `-D warnings` | [lib.rs](../backend/src/lib.rs), [Cargo.toml](../backend/Cargo.toml) |
+| Application backend | Single **Rust** binary (`gantclub-backend`) bound only to loopback `127.0.0.1` (port configured via env), `#![forbid(unsafe_code)]`, `[lints.rust] unsafe_code = "forbid"`, Clippy `-D warnings` | [lib.rs](../backend/src/lib.rs), [Cargo.toml](../backend/Cargo.toml) |
 | Request safety & DoS caps | Global HTTP payload cap `DefaultBodyLimit::max(12 * 1024 * 1024)` (12 MiB), `catch_panic_layer()`, member JSON limit `16 KiB` (`parse_body`), upload cap `8 MiB` (`MAX_UPLOAD_BYTES`) | [lib.rs](../backend/src/lib.rs), [member/http.rs](../backend/src/member/http.rs), [store.rs](../backend/src/store.rs) |
 | Database access | PostgreSQL via `sqlx` (`tls-rustls`), parameterized queries (`$1`, `$2`, ...), constrained roles `CHECK (role IN ('member', 'admin'))` | [db.rs](../backend/src/db.rs), [store.rs](../backend/src/store.rs) |
 | Passwords & constant-time compare | Node-compatible `scrypt` (`N=16384, r=8, p=1`), `subtle::ConstantTimeEq` for hashes and HMAC signatures, SHA-256 constant-time username check (`constant_time_eq_str`) | [auth.rs](../backend/src/auth.rs) |
@@ -202,7 +202,7 @@ Run these read-only / non-destructive checks after every infrastructure, Caddy, 
    sudo chmod 600 /srv/gantclub/.env.admin /srv/gantclub/.env.members
    sudo chmod 700 /srv/gantclub/.members
    ```
-2. **Loopback isolation**: `gantclub-backend` must bind only `127.0.0.1:3842` behind Caddy TLS termination. PostgreSQL must listen only on `127.0.0.1:5432` (no public TCP exposure in firewall) using a dedicated non-superuser role (`gantclub`) owning only its own database.
+2. **Loopback isolation**: `gantclub-backend` must bind only loopback (`127.0.0.1`, port configured via env) behind Caddy TLS termination. PostgreSQL must listen only on loopback or an internal Docker network (`DATABASE_URL`, no public TCP exposure in firewall) using a dedicated non-superuser role (`gantclub`) owning only its own database.
 3. **Secret rotation schedule & procedure**:
    - **`SESSION_SECRET`**: generate `openssl rand -hex 32`, update `.env.admin`, restart `gantclub-admin.service` (all existing admin cookies invalidate immediately).
    - **`ADMIN_PASSWORD_HASH`**: run `node scripts/set-admin-password.mjs <user> <new-strong-password>`, verify `.env.admin` stays `0600`, restart `gantclub-admin.service`.

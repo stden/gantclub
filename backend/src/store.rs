@@ -1070,7 +1070,7 @@ impl ContentStore {
 
         let mut dir = tokio::fs::read_dir(&self.upload_dir).await?;
         let now = SystemTime::now();
-        while let Some(entry) = dir.next_entry().await? {
+        while let Ok(Some(entry)) = dir.next_entry().await {
             let name = entry.file_name().to_string_lossy().to_string();
             if referenced.contains(&name) || !name.ends_with(".webp") {
                 continue;

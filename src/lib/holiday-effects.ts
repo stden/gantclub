@@ -317,15 +317,23 @@ export function getHolidayCopy(locale: Locale, phase: ActiveHolidayPhase): Holid
   return HOLIDAY_COPY[locale][phase];
 }
 
+function round1(value: number): number {
+  return Math.round(value * 10) / 10;
+}
+
+function round2(value: number): number {
+  return Math.round(value * 100) / 100;
+}
+
 export function garlandArchY(x: number): number {
   const phase = (x % 480) / 480;
-  return Number((6 + 12 * (1 - Math.cos(phase * Math.PI * 2))).toFixed(2));
+  return round2(6 + 12 * (1 - Math.cos(phase * Math.PI * 2)));
 }
 
 export function buildGarlandCordPath(segments = 72): string {
   const parts: string[] = [];
   for (let i = 0; i <= segments; i += 1) {
-    const x = Number(((i / segments) * 1440).toFixed(1));
+    const x = round1((i / segments) * 1440);
     const y = garlandArchY(x);
     parts.push(`${i === 0 ? 'M' : 'L'}${x},${y}`);
   }
@@ -335,7 +343,7 @@ export function buildGarlandCordPath(segments = 72): string {
 export function buildPineNeedles(count = 132): PineNeedle[] {
   const needles: PineNeedle[] = [];
   for (let i = 0; i < count; i += 1) {
-    const x1 = Number((((i + 0.5) / count) * 1440).toFixed(1));
+    const x1 = round1(((i + 0.5) / count) * 1440);
     const y1 = garlandArchY(x1);
     const side = i % 2 === 0 ? 1 : -1;
     const angle = Math.PI / 2 + side * (0.42 + ((i * 19) % 7) * 0.14);
@@ -343,10 +351,10 @@ export function buildPineNeedles(count = 132): PineNeedle[] {
     needles.push({
       x1,
       y1,
-      x2: Number((x1 + Math.cos(angle) * len).toFixed(1)),
-      y2: Number((y1 + Math.sin(angle) * len).toFixed(1)),
+      x2: round1(x1 + Math.cos(angle) * len),
+      y2: round1(y1 + Math.sin(angle) * len),
       color: i % 11 === 0 ? PINE_COLORS[3] : PINE_COLORS[i % 3],
-      width: Number((1.1 + (i % 3) * 0.35).toFixed(2)),
+      width: round2(1.1 + (i % 3) * 0.35),
     });
   }
   return needles;
@@ -355,9 +363,9 @@ export function buildPineNeedles(count = 132): PineNeedle[] {
 export function buildGarlandBulbs(count = 28): GarlandBulb[] {
   const bulbs: GarlandBulb[] = [];
   for (let i = 0; i < count; i += 1) {
-    const cx = Number((((i + 0.5) / count) * 1440).toFixed(1));
+    const cx = round1(((i + 0.5) / count) * 1440);
     const socketY = garlandArchY(cx);
-    const cy = Number((socketY + 6.5).toFixed(1));
+    const cy = round1(socketY + 6.5);
     const palette = BULB_PALETTE[i % BULB_PALETTE.length];
     bulbs.push({
       cx,
@@ -365,8 +373,8 @@ export function buildGarlandBulbs(count = 28): GarlandBulb[] {
       socketY,
       color: palette.color,
       glowId: palette.glowId,
-      delaySec: Number(((i * 0.33) % 2.4).toFixed(2)),
-      durationSec: Number((2.2 + (i % 4) * 0.45).toFixed(2)),
+      delaySec: round2((i * 0.33) % 2.4),
+      durationSec: round2(2.2 + (i % 4) * 0.45),
     });
   }
   return bulbs;
@@ -375,7 +383,7 @@ export function buildGarlandBulbs(count = 28): GarlandBulb[] {
 export function buildHangingOrnaments(count = 9): HangingOrnament[] {
   const ornaments: HangingOrnament[] = [];
   for (let i = 0; i < count; i += 1) {
-    const x = Number((((i + 0.5) / count) * 1440).toFixed(1));
+    const x = round1(((i + 0.5) / count) * 1440);
     const topY = garlandArchY(x);
     const distFromCenter = Math.abs(x - 720);
     // Keep the center band (including the 375px mobile viewport slice) compact above hero typography.
@@ -384,12 +392,12 @@ export function buildHangingOrnaments(count = 9): HangingOrnament[] {
     ornaments.push({
       x,
       topY,
-      dropY: Number((topY + drop).toFixed(1)),
-      radius: Number(radius.toFixed(1)),
+      dropY: round1(topY + drop),
+      radius: round1(radius),
       kind: i % 3 === 1 || distFromCenter < 120 ? 'star' : 'bauble',
       gradientId: ORNAMENT_GRADIENTS[i % ORNAMENT_GRADIENTS.length],
-      swayDelaySec: Number(((i * 0.47) % 2.8).toFixed(2)),
-      swayDurationSec: Number((3.6 + (i % 3) * 0.6).toFixed(2)),
+      swayDelaySec: round2((i * 0.47) % 2.8),
+      swayDurationSec: round2(3.6 + (i % 3) * 0.6),
     });
   }
   return ornaments;
@@ -403,8 +411,8 @@ export function buildSkyStars(count = 14): SkyStar[] {
       leftPercent: ((i * 73 + 17) % 94) + 3,
       topPx: ((i * 41 + 19) % 165) + 14,
       sizePx: sizes[i % sizes.length],
-      delaySec: Number(((i * 0.43) % 3.2).toFixed(2)),
-      durationSec: Number((2.6 + (i % 3) * 0.85).toFixed(2)),
+      delaySec: round2((i * 0.43) % 3.2),
+      durationSec: round2(2.6 + (i % 3) * 0.85),
     });
   }
   return stars;

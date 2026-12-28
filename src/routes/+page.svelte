@@ -13,10 +13,13 @@
 
   let { data }: { data: { events: ClubEvent[]; siteTexts?: SiteTextsMap } } = $props();
   const now = getSiteClock();
-  let t = $derived((key: Parameters<typeof resolveSiteText>[1]) => resolveSiteText(data.siteTexts, key, 'ru'));
-  let schedule = $derived(getSchedule(now(), data.events));
+  let currentNow = $derived(now());
+  function t(key: Parameters<typeof resolveSiteText>[1]) {
+    return resolveSiteText(data.siteTexts, key, 'ru');
+  }
+  let schedule = $derived(getSchedule(currentNow, data.events));
   let featured = $derived(schedule.upcoming[0]);
-  let venues = $derived(getClubVenues(data.events, now()));
+  let venues = $derived(getClubVenues(data.events, currentNow));
 </script>
 
 <PageMeta
@@ -31,7 +34,7 @@
   ]}
 />
 
-<ClubHero locale="ru" {featured} now={now()} eventsHref="#events" texts={data.siteTexts} />
+<ClubHero locale="ru" {featured} now={currentNow} eventsHref="#events" texts={data.siteTexts} />
 
 <section class="events-section" id="events" aria-labelledby="events-title">
   <div class="shell">
@@ -42,11 +45,11 @@
       </a>
     </div>
     {#if featured}
-      <EventCard event={featured} now={now()} variant="featured" />
+      <EventCard event={featured} now={currentNow} variant="featured" />
       {#if schedule.upcoming.length > 1}
         <ul class="event-list compact-list" aria-label="Другие предстоящие встречи">
           {#each schedule.upcoming.slice(1) as event (event.slug)}
-            <li><EventCard {event} now={now()} variant="compact" /></li>
+            <li><EventCard {event} now={currentNow} variant="compact" /></li>
           {/each}
         </ul>
       {/if}
@@ -72,7 +75,7 @@
       </div>
       <ul class="event-list compact-list">
         {#each schedule.past.slice(0, 3) as event (event.slug)}
-          <li><EventCard {event} now={now()} variant="compact" /></li>
+          <li><EventCard {event} now={currentNow} variant="compact" /></li>
         {/each}
       </ul>
     </section>

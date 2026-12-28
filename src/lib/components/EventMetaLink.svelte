@@ -1,3 +1,12 @@
+<script module lang="ts">
+  const labels = {
+    ru: { calendar: 'Добавить в Google Календарь', map: 'Открыть в Google Maps' },
+    en: { calendar: 'Add to Google Calendar', map: 'Open in Google Maps' },
+    et: { calendar: 'Lisa Google kalendrisse', map: 'Ava Google Mapsis' },
+    uk: { calendar: 'Додати до Google Календаря', map: 'Відкрити в Google Maps' },
+  };
+</script>
+
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import type { Locale } from '../events';
@@ -10,12 +19,6 @@
     children?: Snippet;
   } = $props();
 
-  const labels = {
-    ru: { calendar: 'Добавить в Google Календарь', map: 'Открыть в Google Maps' },
-    en: { calendar: 'Add to Google Calendar', map: 'Open in Google Maps' },
-    et: { calendar: 'Lisa Google kalendrisse', map: 'Ava Google Mapsis' },
-    uk: { calendar: 'Додати до Google Календаря', map: 'Відкрити в Google Maps' },
-  };
   let action = $derived(labels[locale][kind]);
 </script>
 

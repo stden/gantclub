@@ -14,10 +14,11 @@
 
   let { data }: { data: { event: ClubEvent; events: ClubEvent[]; sameTopicEvents?: ClubEvent[]; titleTag?: string } } = $props();
   const now = getSiteClock();
+  let currentNow = $derived(now());
   let event = $derived(data.event);
-  let status = $derived(getEventStatus(event, now()));
-  let offer = $derived(getTicketOffer(event, now()));
-  let schedule = $derived(getSchedule(now(), data.events));
+  let status = $derived(getEventStatus(event, currentNow));
+  let offer = $derived(getTicketOffer(event, currentNow));
+  let schedule = $derived(getSchedule(currentNow, data.events));
   let archived = $derived(schedule.past.some(({ slug }) => slug === event.slug));
   let related = $derived(schedule.upcoming.filter(({ slug }) => slug !== event.slug).slice(0, 3));
   let sameTopic = $derived(data.sameTopicEvents ?? []);
@@ -27,7 +28,7 @@
   let hasVenueCoords = $derived(event.venue?.lat !== undefined && event.venue?.lon !== undefined);
   let clubMapHref = $derived(venueKey && hasVenueCoords ? `/#venue-${encodeURIComponent(venueKey)}` : '/#venues');
   let icsHref = $derived(buildEventIcsDataUri(event));
-  let googleCalHref = $derived(getEventCalendarUrl(event, now()));
+  let googleCalHref = $derived(getEventCalendarUrl(event, currentNow, 'ru', status));
   let mapQueryUrl = $derived(buildGoogleMapsUrl(event.venue));
   let breadcrumbs = $derived([
     { name: 'Главная', path: sitePages.home },
@@ -38,7 +39,7 @@
 </script>
 
 <PageMeta title={buildEventPageTitle(event, data.titleTag)} description={buildMetaDescription(event.description)} path={eventPath(event.slug)}
-  image={event.image} structuredData={[eventSchema(event, now()), breadcrumbsSchema(breadcrumbs)]} />
+  image={event.image} structuredData={[eventSchema(event, currentNow), breadcrumbsSchema(breadcrumbs)]} />
 
 <article class="shell content-page">
   <div class="page-intro">

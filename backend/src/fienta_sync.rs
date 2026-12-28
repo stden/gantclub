@@ -323,7 +323,13 @@ static DUP_PUNCT_RE: LazyLock<Regex> =
 #[must_use]
 pub fn strip_legal_entities(raw: &str) -> String {
     let cleaned = LEGAL_ENTITY_RE.replace_all(raw, "");
-    let collapsed = cleaned.split_whitespace().collect::<Vec<_>>().join(" ");
+    let mut collapsed = String::with_capacity(cleaned.len());
+    for word in cleaned.split_whitespace() {
+        if !collapsed.is_empty() {
+            collapsed.push(' ');
+        }
+        collapsed.push_str(word);
+    }
     let no_space = SPACE_BEFORE_PUNCT_RE.replace_all(&collapsed, "$1");
     DUP_PUNCT_RE
         .replace_all(&no_space, "$2")
@@ -1239,10 +1245,17 @@ pub fn parse_fienta_datetime_tallinn(utc: Option<&str>, local: Option<&str>) -> 
 #[must_use]
 pub fn html_to_paragraphs(html: &str) -> Vec<String> {
     let doc = Html::parse_fragment(html);
-    let mut out = Vec::new();
-    let mut seen = HashSet::new();
+    let mut out = Vec::with_capacity(8);
+    let mut seen = HashSet::with_capacity(8);
+    let mut raw = String::new();
     for node in doc.select(&BLOCK_SELECTOR) {
-        let raw = node.text().collect::<Vec<_>>().join(" ");
+        raw.clear();
+        for part in node.text() {
+            if !raw.is_empty() {
+                raw.push(' ');
+            }
+            raw.push_str(part);
+        }
         let text = strip_legal_entities(&raw);
         if text.is_empty() || !seen.insert(text.clone()) {
             continue;

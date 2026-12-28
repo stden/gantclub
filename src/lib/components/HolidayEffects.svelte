@@ -1,12 +1,52 @@
-<script lang="ts">
-  import { onMount, untrack } from 'svelte';
-  import type { Locale } from '../events';
+<script module lang="ts">
   import {
     buildGarlandBulbs,
     buildGarlandCordPath,
     buildHangingOrnaments,
     buildPineNeedles,
     buildSkyStars,
+  } from '../holiday-effects';
+
+  const cordPath = buildGarlandCordPath(72);
+  const pineNeedles = buildPineNeedles(132);
+  const bulbs = buildGarlandBulbs(28).map((bulb) => ({
+    ...bulb,
+    socketY2: bulb.cy - 2.8,
+    capX: bulb.cx - 1.6,
+    capY: bulb.cy - 4.2,
+    haloFill: `url(#holiday-glow-${bulb.glowId})`,
+    style: `--delay: ${bulb.delaySec}s; --dur: ${bulb.durationSec}s;`,
+  }));
+  const ornaments = buildHangingOrnaments(9).map((orn) => {
+    const glintCx = orn.x - orn.radius * 0.34;
+    const glintCy = orn.dropY - orn.radius * 0.34;
+    return {
+      ...orn,
+      style: `--sway-delay: ${orn.swayDelaySec}s; --sway-dur: ${orn.swayDurationSec}s;`,
+      lineY2: orn.dropY - orn.radius,
+      starPath:
+        orn.kind === 'star'
+          ? `M ${orn.x} ${orn.dropY - orn.radius} L ${orn.x + orn.radius * 0.24} ${orn.dropY - orn.radius * 0.24} L ${orn.x + orn.radius} ${orn.dropY} L ${orn.x + orn.radius * 0.24} ${orn.dropY + orn.radius * 0.24} L ${orn.x} ${orn.dropY + orn.radius} L ${orn.x - orn.radius * 0.24} ${orn.dropY + orn.radius * 0.24} L ${orn.x - orn.radius} ${orn.dropY} L ${orn.x - orn.radius * 0.24} ${orn.dropY - orn.radius * 0.24} Z`
+          : '',
+      capX: orn.x - 2.6,
+      capY: orn.dropY - orn.radius - 2.2,
+      fillUrl: `url(#${orn.gradientId})`,
+      glintCx,
+      glintCy,
+      glintRx: orn.radius * 0.24,
+      glintRy: orn.radius * 0.14,
+      glintTransform: `rotate(-35 ${glintCx} ${glintCy})`,
+    };
+  });
+  const stars = buildSkyStars(14).map((star) => ({
+    style: `--star-left: ${star.leftPercent}%; --star-top: ${star.topPx}px; --star-size: ${star.sizePx}px; --star-delay: ${star.delaySec}s; --star-dur: ${star.durationSec}s;`,
+  }));
+</script>
+
+<script lang="ts">
+  import { onMount, untrack } from 'svelte';
+  import type { Locale } from '../events';
+  import {
     createFireworkBurst,
     createSnowflakes,
     createTrailGlint,
@@ -36,12 +76,6 @@
     now: Date;
     locale?: Locale;
   } = $props();
-
-  const cordPath = buildGarlandCordPath(72);
-  const pineNeedles = buildPineNeedles(132);
-  const bulbs = buildGarlandBulbs(28);
-  const ornaments = buildHangingOrnaments(9);
-  const stars = buildSkyStars(14);
 
   let storedPreference = $state<HolidayPreference>(null);
   let reducedMotion = $state(false);
@@ -91,7 +125,8 @@
     ctx.fill();
     ctx.restore();
 
-    ctx.strokeStyle = `rgba(248, 251, 255, ${flake.opacity})`;
+    ctx.globalAlpha = flake.opacity;
+    ctx.strokeStyle = '#f8fbff';
     ctx.lineWidth = 0.9;
     ctx.lineCap = 'round';
     const outerTwig = r * 0.34;
@@ -176,8 +211,8 @@
     const height = window.innerHeight || 768;
     const bx = width * cxRatio;
     const by = height * cyRatio;
-    sparks = [...sparks, ...createFireworkBurst(bx, by, 42)];
-    shockwaves = [...shockwaves, { x: bx, y: by, life: 0.65, maxLife: 0.65 }];
+    sparks.push(...createFireworkBurst(bx, by, 42));
+    shockwaves.push({ x: bx, y: by, life: 0.65, maxLife: 0.65 });
   }
 
   function celebrate() {
@@ -291,7 +326,7 @@
       const stamp = performance.now();
       if (stamp - lastGlintAt >= 48 && trailGlints.length < 28) {
         lastGlintAt = stamp;
-        trailGlints = [...trailGlints, createTrailGlint(event.clientX, event.clientY)];
+        trailGlints.push(createTrailGlint(event.clientX, event.clientY));
       }
     };
 
@@ -494,41 +529,38 @@
             />
 
             {#each ornaments as orn, idx (`o-${idx}`)}
-              <g
-                class="holiday-ornament"
-                style={`--sway-delay: ${orn.swayDelaySec}s; --sway-dur: ${orn.swayDurationSec}s;`}
-              >
+              <g class="holiday-ornament" style={orn.style}>
                 <line
                   x1={orn.x}
                   y1={orn.topY}
                   x2={orn.x}
-                  y2={orn.dropY - orn.radius}
+                  y2={orn.lineY2}
                   stroke="rgba(243, 210, 125, 0.65)"
                   stroke-width="0.95"
                 />
                 {#if orn.kind === 'star'}
                   <path
-                    d={`M ${orn.x} ${orn.dropY - orn.radius} L ${orn.x + orn.radius * 0.24} ${orn.dropY - orn.radius * 0.24} L ${orn.x + orn.radius} ${orn.dropY} L ${orn.x + orn.radius * 0.24} ${orn.dropY + orn.radius * 0.24} L ${orn.x} ${orn.dropY + orn.radius} L ${orn.x - orn.radius * 0.24} ${orn.dropY + orn.radius * 0.24} L ${orn.x - orn.radius} ${orn.dropY} L ${orn.x - orn.radius * 0.24} ${orn.dropY - orn.radius * 0.24} Z`}
+                    d={orn.starPath}
                     fill="url(#bauble-gold)"
                     stroke="#fff6d4"
                     stroke-width="0.55"
                   />
                 {:else}
                   <rect
-                    x={orn.x - 2.6}
-                    y={orn.dropY - orn.radius - 2.2}
+                    x={orn.capX}
+                    y={orn.capY}
                     width="5.2"
                     height="3.2"
                     rx="1"
                     fill="url(#bauble-cap)"
                   />
-                  <circle cx={orn.x} cy={orn.dropY} r={orn.radius} fill={`url(#${orn.gradientId})`} />
+                  <circle cx={orn.x} cy={orn.dropY} r={orn.radius} fill={orn.fillUrl} />
                   <ellipse
-                    cx={orn.x - orn.radius * 0.34}
-                    cy={orn.dropY - orn.radius * 0.34}
-                    rx={orn.radius * 0.24}
-                    ry={orn.radius * 0.14}
-                    transform={`rotate(-35 ${orn.x - orn.radius * 0.34} ${orn.dropY - orn.radius * 0.34})`}
+                    cx={orn.glintCx}
+                    cy={orn.glintCy}
+                    rx={orn.glintRx}
+                    ry={orn.glintRy}
+                    transform={orn.glintTransform}
                     fill="rgba(255, 255, 255, 0.52)"
                   />
                 {/if}
@@ -540,13 +572,13 @@
                 x1={bulb.cx}
                 y1={bulb.socketY}
                 x2={bulb.cx}
-                y2={bulb.cy - 2.8}
+                y2={bulb.socketY2}
                 stroke="rgba(243, 210, 125, 0.6)"
                 stroke-width="1"
               />
               <rect
-                x={bulb.cx - 1.6}
-                y={bulb.cy - 4.2}
+                x={bulb.capX}
+                y={bulb.capY}
                 width="3.2"
                 height="2.4"
                 rx="0.7"
@@ -557,8 +589,8 @@
                 cx={bulb.cx}
                 cy={bulb.cy}
                 r="14"
-                fill={`url(#holiday-glow-${bulb.glowId})`}
-                style={`--delay: ${bulb.delaySec}s; --dur: ${bulb.durationSec}s;`}
+                fill={bulb.haloFill}
+                style={bulb.style}
               />
               <ellipse
                 class="holiday-bulb-core"
@@ -567,7 +599,7 @@
                 rx="2.3"
                 ry="3.1"
                 fill={bulb.color}
-                style={`--delay: ${bulb.delaySec}s; --dur: ${bulb.durationSec}s;`}
+                style={bulb.style}
               />
             {/each}
           </svg>
@@ -580,7 +612,7 @@
             class="holiday-star"
             viewBox="0 0 24 24"
             fill="currentColor"
-            style={`--star-left: ${star.leftPercent}%; --star-top: ${star.topPx}px; --star-size: ${star.sizePx}px; --star-delay: ${star.delaySec}s; --star-dur: ${star.durationSec}s;`}
+            style={star.style}
           >
             <path d="M12 2L14.2 9.8L22 12L14.2 14.2L12 22L9.8 14.2L2 12L9.8 9.8L12 2Z" />
           </svg>

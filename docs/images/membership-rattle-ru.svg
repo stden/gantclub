@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 460" width="1040" height="460" role="img" aria-labelledby="svg-title svg-desc">
+  <title id="svg-title">Расчёт клубной карты и формальная верификация Rattle / AnTT</title>
+  <desc id="svg-desc">Временная шкала расчёта подписки клубной карты по календарным месяцам Europe/Tallinn с окном продления 7 дней и конвейер формальной проверки контрактов через Bazel, Rattle и AnTT.</desc>
+  <style><![CDATA[
+    .bg { fill: #f8fafc; }
+    .dot { fill: #cbd5e1; opacity: 0.45; }
+    .panel-top { fill: #ecfdf5; stroke: #059669; stroke-width: 1.8; }
+    .panel-bot { fill: #f5f3ff; stroke: #6d28d9; stroke-width: 1.8; }
+    .card { fill: #ffffff; stroke: #cbd5e1; stroke-width: 1.2; }
+    .card-p { fill: #ffffff; stroke: #c4b5fd; stroke-width: 1.3; }
+    .card-ok { fill: #d1fae5; stroke: #059669; stroke-width: 1.3; }
+    .bar-active { fill: #10b981; }
+    .bar-renew { fill: #f59e0b; }
+    .bar-exp { fill: #ef4444; }
+    .bar-stack { fill: #0ea5e9; }
+    .badge-g { fill: #d1fae5; stroke: #059669; stroke-width: 1; }
+    .badge-p { fill: #ede9fe; stroke: #7c3aed; stroke-width: 1; }
+    .t-head { font: 800 18px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #0f172a; }
+    .t-sub { font: 500 12px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #475569; }
+    .t-p-g { font: 800 13px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #047857; }
+    .t-p-p { font: 800 13px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #6d28d9; }
+    .t-title { font: 700 11.2px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #0f172a; }
+    .t-muted { font: 400 10px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #475569; }
+    .t-mono { font: 500 9.6px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fill: #334155; }
+    .t-white { font: 700 10px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #ffffff; }
+    .t-b-g { font: 700 9.5px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #047857; }
+    .t-b-p { font: 700 9.5px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #6d28d9; }
+    .axis { stroke: #475569; stroke-width: 1.5; }
+    .tick { stroke: #64748b; stroke-width: 1.2; stroke-dasharray: 3 3; }
+    .edge { fill: none; stroke: #6d28d9; stroke-width: 1.6; }
+    .arr { fill: #6d28d9; }
+    @media (prefers-color-scheme: dark) {
+      .bg { fill: #0b1120; }
+      .dot { fill: #334155; opacity: 0.6; }
+      .panel-top { fill: #062118; stroke: #34d399; }
+      .panel-bot { fill: #18102e; stroke: #a78bfa; }
+      .card, .card-p { fill: #111827; stroke: #475569; }
+      .card-ok { fill: #052e22; stroke: #34d399; }
+      .badge-g { fill: #052e22; stroke: #34d399; }
+      .badge-p { fill: #2e1065; stroke: #a78bfa; }
+      .t-head, .t-title { fill: #f8fafc; }
+      .t-sub, .t-muted { fill: #94a3b8; }
+      .t-mono { fill: #cbd5e1; }
+      .t-p-g, .t-b-g { fill: #34d399; }
+      .t-p-p, .t-b-p { fill: #c4b5fd; }
+      .axis { stroke: #94a3b8; }
+      .tick { stroke: #64748b; }
+      .edge { stroke: #a78bfa; }
+      .arr { fill: #a78bfa; }
+    }
+  ]]></style>
+  <defs>
+    <pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.1" class="dot" />
+    </pattern>
+    <marker id="arrow-p" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0,1 L9,5 L0,9 z" class="arr" />
+    </marker>
+  </defs>
+
+  <rect width="1040" height="460" class="bg" />
+  <rect width="1040" height="460" fill="url(#dots)" />
+
+  <text x="28" y="34" class="t-head">Алгоритмы клубной карты и формальная верификация</text>
+  <text x="28" y="53" class="t-sub">Календарное наложение оплат Europe/Tallinn · безпереполняющая арифметика i128 · машинно проверяемые доказательства Rattle / AnTT</text>
+
+  <!-- Top panel: Timeline -->
+  <rect x="28" y="70" width="984" height="196" rx="10" class="panel-top" />
+  <text x="44" y="93" class="t-p-g">1. Срок действия и окно продления (backend/src/member/access.rs)</text>
+  <rect x="742" y="79" width="254" height="18" rx="9" class="badge-g" />
+  <text x="869" y="91.5" text-anchor="middle" class="t-b-g">45 € / 12 мес. · legacy 20 € / 6 мес.</text>
+
+  <!-- Timeline axis -->
+  <line x1="60" y1="168" x2="972" y2="168" class="axis" />
+
+  <!-- Segment 1: Active -->
+  <rect x="64" y="130" width="330" height="28" rx="5" class="bar-active" />
+  <text x="229" y="148" text-anchor="middle" class="t-white">Активная карта (active = true, renewable = false)</text>
+
+  <!-- Segment 2: 7-day renewal window -->
+  <rect x="394" y="130" width="166" height="28" rx="5" class="bar-renew" />
+  <text x="477" y="148" text-anchor="middle" class="t-white">Окно 7 дн. (active+renew)</text>
+
+  <!-- Segment 3: Expired -->
+  <rect x="560" y="130" width="144" height="28" rx="5" class="bar-exp" />
+  <text x="632" y="148" text-anchor="middle" class="t-white">Истекла (renewable)</text>
+
+  <!-- Segment 4: Early renewal stack -->
+  <rect x="560" y="100" width="230" height="24" rx="5" class="bar-stack" />
+  <text x="675" y="116" text-anchor="middle" class="t-white">Раннее продление (+12 мес. от period_end)</text>
+
+  <!-- Segment 5: Late renewal restart -->
+  <rect x="704" y="130" width="258" height="28" rx="5" class="bar-active" />
+  <text x="833" y="148" text-anchor="middle" class="t-white">Позднее (+12 мес. от paid_at)</text>
+
+  <!-- Ticks -->
+  <line x1="64" y1="126" x2="64" y2="180" class="tick" />
+  <text x="64" y="194" text-anchor="middle" class="t-mono">paid_at</text>
+  <line x1="394" y1="126" x2="394" y2="180" class="tick" />
+  <text x="394" y="194" text-anchor="middle" class="t-mono">period_end − 604 800 с</text>
+  <line x1="560" y1="100" x2="560" y2="180" class="tick" />
+  <text x="560" y="194" text-anchor="middle" class="t-mono">period_end</text>
+  <line x1="704" y1="126" x2="704" y2="180" class="tick" />
+  <text x="704" y="194" text-anchor="middle" class="t-mono">paid_at₂</text>
+
+  <!-- Formula & cache cards -->
+  <rect x="44" y="208" width="560" height="44" rx="6" class="card" />
+  <text x="56" y="226" class="t-title">Алгоритм compute_periods() (сортировка заказов по paid_at)</text>
+  <text x="56" y="242" class="t-mono">start = max(prev_end, order.paid_at)  →  next_end = tallinn(start).checked_add_months(months)</text>
+
+  <rect x="618" y="208" width="378" height="44" rx="6" class="card" />
+  <text x="630" y="226" class="t-title">Двухуровневый кэш Fienta (MemberAccess)</text>
+  <text x="630" y="242" class="t-mono">plan_available: TTL 60 с · sync_orders: 30 с (force: 5 с)</text>
+
+  <!-- Bottom panel: Rattle / AnTT formal proofs -->
+  <rect x="28" y="282" width="984" height="154" rx="10" class="panel-bot" />
+  <text x="44" y="305" class="t-p-p">2. Формальная верификация контрактов (Rattle + AnTT + Bazel)</text>
+  <rect x="822" y="291" width="174" height="18" rx="9" class="badge-p" />
+  <text x="909" y="303.5" text-anchor="middle" class="t-b-p">Отказ сборки при сбое proof</text>
+
+  <rect x="44" y="320" width="218" height="98" rx="7" class="card-p" />
+  <text x="56" y="340" class="t-title">1. Rust-код + контракты</text>
+  <text x="56" y="357" class="t-mono">member/availability.rs</text>
+  <text x="56" y="375" class="t-muted">Функции на i128 (без переп.):</text>
+  <text x="56" y="391" class="t-mono">ticket_in_stock()</text>
+  <text x="56" y="406" class="t-mono">subscription_flags()</text>
+
+  <line x1="262" y1="369" x2="288" y2="369" class="edge" marker-end="url(#arrow-p)" />
+
+  <rect x="290" y="320" width="206" height="98" rx="7" class="card-p" />
+  <text x="302" y="340" class="t-title">2. Генерация в Bazel</text>
+  <text x="302" y="357" class="t-mono">backend/BUILD.bazel</text>
+  <text x="302" y="375" class="t-muted">Чтение тел функций из Rust</text>
+  <text x="302" y="391" class="t-muted">и // rattle: комментариев</text>
+  <text x="302" y="406" class="t-mono">→ временный файл .rt</text>
+
+  <line x1="496" y1="369" x2="522" y2="369" class="edge" marker-end="url(#arrow-p)" />
+
+  <rect x="524" y="320" width="204" height="98" rx="7" class="card-p" />
+  <text x="536" y="340" class="t-title">3. Rattle + AnTT</text>
+  <text x="536" y="357" class="t-mono">backend/proofs/Lib.antt</text>
+  <text x="536" y="375" class="t-muted">Требует все 3 цели даже</text>
+  <text x="536" y="391" class="t-muted">при удалении комментария</text>
+  <text x="536" y="406" class="t-mono">Linux x86-64 (AVX2)</text>
+
+  <line x1="728" y1="369" x2="754" y2="369" class="edge" marker-end="url(#arrow-p)" />
+
+  <rect x="756" y="320" width="240" height="98" rx="7" class="card-ok" />
+  <text x="768" y="340" class="t-title">✓ 3 доказанных инварианта</text>
+  <text x="768" y="361" class="t-mono">1. stock: sold≥0 ∧ pending≥0</text>
+  <text x="768" y="376" class="t-mono">   ∧ (limit=Some n → s+p &lt; n)</text>
+  <text x="768" y="394" class="t-mono">2. active: now &lt; period_end</text>
+  <text x="768" y="409" class="t-mono">3. renewable: end ≤ now+604800</text>
+</svg>

@@ -6,11 +6,11 @@
 
 ## Архитектура
 
-Вся серверная часть работает в едином бинарнике на **Rust** (`gantclub-backend`, управляется через `systemd`, слушает `127.0.0.1:3842`, `#![forbid(unsafe_code)]`). SvelteKit запускается только при сборке и создаёт статические файлы для Caddy — в production нет Node.js runtime.
+Вся серверная часть работает в едином бинарнике на **Rust** (`gantclub-backend`, управляется через `systemd`, слушает loopback `127.0.0.1` на порту из env, `#![forbid(unsafe_code)]`). SvelteKit запускается только при сборке и создаёт статические файлы для Caddy — в production нет Node.js runtime.
 
 ![Архитектура GANT Club — 100% сервер на Rust](docs/architecture.svg)
 
-[Интерактивная схема (EN / ET / RU)](docs/architecture.html) · [Подробное описание архитектуры](docs/ru/architecture.md)
+[Интерактивная схема (EN / ET / RU)](docs/architecture.html) · [Подробное описание архитектуры](docs/ru/architecture.md) · [Алгоритмы, принципы и технологии (с картинками и схемами)](docs/ru/algorithms-and-tech.md)
 
 ## Разработка
 
@@ -99,6 +99,12 @@ npm run security:audit        # Проверить зависимости чер
 - [Подробное руководство по безопасности и регламенты](docs/ru/security.md)
 - [Полная энциклопедия всех видов веб-атак (38 классов)](docs/ru/web-attacks.md)
 - [Учебник по техническому, контентному и AI SEO](docs/ru/seo-textbook.md) · [Опубликованный учебник на сайте](https://gantclub.ee/news/web-security-and-seo-textbook/)
+- [Подробный учебник по современным веб-технологиям](docs/ru/modern-web-technologies-textbook.md)
+- [Подробный учебник по всем технологиям сайта gantclub.ee](docs/ru/gantclub-technologies-textbook.md)
+- [Безопасность и самокритика UI/UX-дизайна при работе с ИИ-агентами (Claude, ChatGPT)](docs/ru/ai-agents-security-and-design.md)
+- [Как работают локальная LLM (Ollama), парсер анонсов и правила стиля через MCP](docs/ru/local-llm-ollama-and-mcp.md)
+- [Docker и Docker Compose для стека gantclub.ee](docs/ru/docker.md)
+- [Локальные LLM, OpenAI Platform, Anthropic (Claude) и Google Gemini API](docs/ru/llm-providers-guide.md)
 
 ## Участники клуба
 

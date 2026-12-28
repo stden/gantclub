@@ -1,4 +1,4 @@
-import { eventTimezone, localizeText, type Locale, type LocalizedText } from './events.ts';
+import { formatLocalizedDate, localizeText, tallinnCalendarDay, type Locale, type LocalizedText } from './events.ts';
 
 export type ArticleKind = 'article' | 'news';
 export type ArticleStatus = 'published' | 'draft';
@@ -47,19 +47,12 @@ export const articleKindLabels: Record<ArticleKind, string> = {
   article: 'Статья',
 };
 
-const articleDateFormatter = new Intl.DateTimeFormat('ru-RU', {
-  timeZone: eventTimezone,
-  day: 'numeric',
-  month: 'long',
-  year: 'numeric',
-});
-
 export function articlePath(slug: string): string {
   return `/news/${slug}/`;
 }
 
 export function formatArticleDate(isoDate: string): string {
-  return articleDateFormatter.format(new Date(isoDate));
+  return formatLocalizedDate(tallinnCalendarDay(new Date(isoDate)), 'ru', true);
 }
 
 export function splitArticleParagraphs(body: string): string[] {

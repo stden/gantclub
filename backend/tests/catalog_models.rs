@@ -513,3 +513,34 @@ fn gallery_sanitization_keeps_valid_images_and_drops_incomplete_entries() {
     let dropped = sanitize_event_record(from_value(raw).unwrap()).unwrap();
     assert!(dropped.gallery.is_none());
 }
+
+#[test]
+fn seed_json_articles_pass_rust_validation_and_sanitization() {
+    use gantclub_backend::models::ArticleRecord;
+
+    let seed_path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../db/seed.json");
+    let seed_raw = std::fs::read_to_string(&seed_path).expect("read db/seed.json");
+    let seed: Value = serde_json::from_str(&seed_raw).expect("parse db/seed.json");
+    let articles: Vec<ArticleRecord> =
+        from_value(seed["articles"].clone()).expect("deserialize seed articles");
+
+    validate_articles(&articles).expect("seed articles must pass Rust validation");
+    for article in &articles {
+        let sanitized = sanitize_article_record(article.clone());
+        assert!(!sanitized.slug.is_empty());
+    }
+
+    for expected_slug in [
+        "modern-web-and-gantclub-stack",
+        "rust-and-svelte-profiling",
+        "ai-agents-security-and-design",
+        "local-llm-ollama-and-mcp",
+        "llm-providers-and-docker",
+    ] {
+        let found = articles
+            .iter()
+            .find(|item| item.slug == expected_slug)
+            .unwrap_or_else(|| panic!("missing seed article slug: {expected_slug}"));
+        assert_eq!(found.status, "published");
+    }
+}

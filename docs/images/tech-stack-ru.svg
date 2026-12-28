@@ -1,0 +1,214 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 520" width="1040" height="520" role="img" aria-labelledby="svg-title svg-desc">
+  <title id="svg-title">Технологический стек GANT Club</title>
+  <desc id="svg-desc">Четырёхуровневая карта технологий GANT Club: Edge-уровень Caddy, статическая сборка SvelteKit, Rust-сервер gantclub-backend и слой данных, интеграций и верификации.</desc>
+  <style><![CDATA[
+    .bg { fill: #f8fafc; }
+    .dot { fill: #cbd5e1; opacity: 0.45; }
+    .panel { fill: #ffffff; stroke: #94a3b8; stroke-width: 1.4; }
+    .zone-edge { fill: #f0f9ff; stroke: #0284c7; stroke-width: 1.8; }
+    .zone-build { fill: #fffbeb; stroke: #b45309; stroke-width: 1.8; stroke-dasharray: 6 4; }
+    .zone-rust { fill: #fff7ed; stroke: #c2410c; stroke-width: 2; }
+    .zone-data { fill: #ecfdf5; stroke: #059669; stroke-width: 1.8; }
+    .zone-qa { fill: #f5f3ff; stroke: #6d28d9; stroke-width: 1.8; }
+    .card { fill: #ffffff; stroke: #cbd5e1; stroke-width: 1.2; }
+    .card-rust { fill: #ffffff; stroke: #fdba74; stroke-width: 1.3; }
+    .card-core { fill: #ffedd5; stroke: #ea580c; stroke-width: 1.1; }
+    .card-qa { fill: #ffffff; stroke: #c4b5fd; stroke-width: 1.2; }
+    .badge-edge { fill: #e0f2fe; stroke: #0284c7; stroke-width: 1; }
+    .badge-build { fill: #fef3c7; stroke: #d97706; stroke-width: 1; }
+    .badge-rust { fill: #ffedd5; stroke: #ea580c; stroke-width: 1; }
+    .badge-ok { fill: #d1fae5; stroke: #059669; stroke-width: 1; }
+    .badge-qa { fill: #ede9fe; stroke: #7c3aed; stroke-width: 1; }
+    .t-head { font: 800 18px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #0f172a; }
+    .t-sub { font: 500 12px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #475569; }
+    .t-zone-edge { font: 800 12.5px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #0369a1; }
+    .t-zone-build { font: 800 12.5px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #b45309; }
+    .t-zone-rust { font: 800 12.5px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #c2410c; }
+    .t-zone-data { font: 800 12.5px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #047857; }
+    .t-zone-qa { font: 800 12.5px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #6d28d9; }
+    .t-card { font: 700 11.5px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #0f172a; }
+    .t-muted { font: 400 10.2px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #475569; }
+    .t-mono { font: 500 9.8px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fill: #334155; }
+    .t-b-edge { font: 700 9.5px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #0369a1; }
+    .t-b-build { font: 700 9.5px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #b45309; }
+    .t-b-rust { font: 700 9.5px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #c2410c; }
+    .t-b-ok { font: 700 9.5px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #047857; }
+    .t-b-qa { font: 700 9.5px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #6d28d9; }
+    .edge { fill: none; stroke: #64748b; stroke-width: 1.5; }
+    .arr { fill: #64748b; }
+    @media (prefers-color-scheme: dark) {
+      .bg { fill: #0b1120; }
+      .dot { fill: #334155; opacity: 0.6; }
+      .panel { fill: #111827; stroke: #475569; }
+      .zone-edge { fill: #0c1d2e; stroke: #38bdf8; }
+      .zone-build { fill: #1f1a0d; stroke: #fbbf24; }
+      .zone-rust { fill: #1f140d; stroke: #fb923c; }
+      .zone-data { fill: #062118; stroke: #34d399; }
+      .zone-qa { fill: #18102e; stroke: #a78bfa; }
+      .card { fill: #111827; stroke: #475569; }
+      .card-rust { fill: #111827; stroke: #9a3412; }
+      .card-core { fill: #29180d; stroke: #c2410c; }
+      .card-qa { fill: #111827; stroke: #6d28d9; }
+      .badge-edge { fill: #082f49; stroke: #38bdf8; }
+      .badge-build { fill: #291e09; stroke: #fbbf24; }
+      .badge-rust { fill: #29180d; stroke: #fb923c; }
+      .badge-ok { fill: #052e22; stroke: #34d399; }
+      .badge-qa { fill: #2e1065; stroke: #a78bfa; }
+      .t-head { fill: #f8fafc; }
+      .t-sub, .t-muted { fill: #94a3b8; }
+      .t-mono { fill: #cbd5e1; }
+      .t-zone-edge, .t-b-edge { fill: #38bdf8; }
+      .t-zone-build, .t-b-build { fill: #fbbf24; }
+      .t-zone-rust, .t-b-rust { fill: #fb923c; }
+      .t-zone-data, .t-b-ok { fill: #34d399; }
+      .t-zone-qa, .t-b-qa { fill: #c4b5fd; }
+      .t-card { fill: #f8fafc; }
+      .edge { stroke: #94a3b8; }
+      .arr { fill: #94a3b8; }
+    }
+  ]]></style>
+  <defs>
+    <pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.1" class="dot" />
+    </pattern>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0,1 L9,5 L0,9 z" class="arr" />
+    </marker>
+  </defs>
+
+  <rect width="1040" height="520" class="bg" />
+  <rect width="1040" height="520" fill="url(#dots)" />
+
+  <!-- Header -->
+  <text x="28" y="34" class="t-head">Технологический стек GANT Club</text>
+  <text x="28" y="53" class="t-sub">Единый Rust-сервер в production · SvelteKit только на этапе сборки · формальная верификация и 100% покрытие</text>
+  <rect x="815" y="20" width="197" height="24" rx="12" class="badge-ok" />
+  <text x="913" y="36" text-anchor="middle" class="t-b-ok">0 Node.js runtime в production</text>
+
+  <!-- Layer 1: Edge / Transport -->
+  <rect x="28" y="68" width="984" height="68" rx="10" class="zone-edge" />
+  <text x="44" y="88" class="t-zone-edge">1. Периметр и транспорт (Edge)</text>
+  <rect x="890" y="75" width="106" height="18" rx="9" class="badge-edge" />
+  <text x="943" y="87.5" text-anchor="middle" class="t-b-edge">HTTPS · HTTP/3</text>
+
+  <rect x="44" y="96" width="225" height="30" rx="6" class="card" />
+  <text x="56" y="115" class="t-card">Caddy Edge</text>
+  <text x="136" y="115" class="t-muted">TLS, HTTP/2-3, zstd/gzip</text>
+
+  <rect x="281" y="96" width="235" height="30" rx="6" class="card" />
+  <text x="293" y="115" class="t-card">file_server</text>
+  <text x="366" y="115" class="t-muted">статика из симлинка build/</text>
+
+  <rect x="528" y="96" width="248" height="30" rx="6" class="card" />
+  <text x="540" y="115" class="t-card">Reverse Proxy</text>
+  <text x="630" y="115" class="t-mono">/admin /api/* /.well-known</text>
+
+  <rect x="788" y="96" width="208" height="30" rx="6" class="card" />
+  <text x="800" y="115" class="t-card">systemd</text>
+  <text x="854" y="115" class="t-mono">gantclub-admin.service</text>
+
+  <!-- Connector 1 -> 2 & 3 -->
+  <line x1="398" y1="136" x2="215" y2="152" class="edge" marker-end="url(#arrow)" />
+  <line x1="652" y1="136" x2="652" y2="152" class="edge" marker-end="url(#arrow)" />
+
+  <!-- Layer 2: Build-time (Left) + Rust Backend (Right) -->
+  <rect x="28" y="154" width="320" height="196" rx="10" class="zone-build" />
+  <text x="44" y="175" class="t-zone-build">2. Сборка статики (Build-Time)</text>
+  <rect x="242" y="162" width="90" height="18" rx="9" class="badge-build" />
+  <text x="287" y="174.5" text-anchor="middle" class="t-b-build">SSG · только CI</text>
+
+  <rect x="44" y="186" width="288" height="44" rx="6" class="card" />
+  <text x="56" y="204" class="t-card">SvelteKit 3 + Svelte 5 + adapter-static</text>
+  <text x="56" y="220" class="t-muted">TypeScript ~6.0 · Vite 8 · пререндер HTML и фидов</text>
+
+  <rect x="44" y="238" width="288" height="44" rx="6" class="card" />
+  <text x="56" y="256" class="t-card">UI, шрифты и карты</text>
+  <text x="56" y="272" class="t-muted">Leaflet 1.9 · @lucide/svelte · Fontsource (3 гарнитуры)</text>
+
+  <rect x="44" y="290" width="288" height="46" rx="6" class="card" />
+  <text x="56" y="308" class="t-card">Пост-обработка и деплой статики</text>
+  <text x="56" y="324" class="t-mono">atomic-build · externalize-bootstrap · indexnow</text>
+
+  <!-- Layer 3: Rust Backend -->
+  <rect x="364" y="154" width="648" height="196" rx="10" class="zone-rust" />
+  <text x="380" y="175" class="t-zone-rust">3. Серверный бинарник на Rust: gantclub-backend (loopback)</text>
+  <rect x="852" y="162" width="144" height="18" rx="9" class="badge-rust" />
+  <text x="924" y="174.5" text-anchor="middle" class="t-b-rust">#![forbid(unsafe_code)]</text>
+
+  <!-- Subsystems grid (2 rows x 3 cols + 1 wide core bar) -->
+  <rect x="380" y="186" width="198" height="48" rx="6" class="card-rust" />
+  <text x="392" y="205" class="t-card">Админка и анонсы</text>
+  <text x="392" y="222" class="t-mono">admin_http · auth · announcement</text>
+
+  <rect x="590" y="186" width="198" height="48" rx="6" class="card-rust" />
+  <text x="602" y="205" class="t-card">Участники, OAuth, оплата</text>
+  <text x="602" y="222" class="t-mono">oauth · email · fienta · access</text>
+
+  <rect x="800" y="186" width="196" height="48" rx="6" class="card-rust" />
+  <text x="812" y="205" class="t-card">MCP API (20 инстр.)</text>
+  <text x="812" y="222" class="t-mono">mcp.rs · JSON-RPC 2.0 · 5 URI</text>
+
+  <rect x="380" y="242" width="198" height="48" rx="6" class="card-rust" />
+  <text x="392" y="261" class="t-card">Автосинхр. Fienta</text>
+  <text x="392" y="278" class="t-mono">fienta_sync.rs (15 мин, RU/ET/EN)</text>
+
+  <rect x="590" y="242" width="198" height="48" rx="6" class="card-rust" />
+  <text x="602" y="261" class="t-card">Каталог и тексты UI</text>
+  <text x="602" y="278" class="t-mono">store · models · site_texts · db</text>
+
+  <rect x="800" y="242" width="196" height="48" rx="6" class="card-rust" />
+  <text x="812" y="261" class="t-card">Локальные LLM (Ollama)</text>
+  <text x="812" y="278" class="t-mono">ollama.rs (loopback SSRF-guard)</text>
+
+  <!-- Core bar -->
+  <rect x="380" y="298" width="616" height="38" rx="6" class="card-core" />
+  <text x="392" y="315" class="t-card">Платформа и крейты:</text>
+  <text x="526" y="315" class="t-mono">axum 0.8 · tokio · tower-http · sqlx 0.9 (rustls) · reqwest 0.13 · lettre · scraper</text>
+  <text x="392" y="329" class="t-mono">scrypt · hmac · sha2 · subtle · jsonwebtoken · chrono-tz · dara-{config,service,mcp-server,rate-limit,http-client,sanitize}</text>
+
+  <!-- Connectors to Data layer -->
+  <line x1="188" y1="350" x2="188" y2="366" class="edge" marker-end="url(#arrow)" />
+  <line x1="688" y1="350" x2="500" y2="366" class="edge" marker-end="url(#arrow)" />
+  <line x1="898" y1="350" x2="860" y2="366" class="edge" marker-end="url(#arrow)" />
+
+  <!-- Layer 4a: Data & Integrations -->
+  <rect x="28" y="368" width="600" height="128" rx="10" class="zone-data" />
+  <text x="44" y="389" class="t-zone-data">4. Данные и внешние интеграции</text>
+
+  <rect x="44" y="400" width="182" height="82" rx="6" class="card" />
+  <text x="56" y="419" class="t-card">PostgreSQL 18</text>
+  <text x="56" y="435" class="t-muted">12 таблиц · JSONB · TLS</text>
+  <text x="56" y="451" class="t-mono">events · articles · members</text>
+  <text x="56" y="466" class="t-mono">sessions · flows · site_texts</text>
+
+  <rect x="236" y="400" width="186" height="82" rx="6" class="card" />
+  <text x="248" y="419" class="t-card">Внешние провайдеры</text>
+  <text x="248" y="435" class="t-muted">Google OIDC · Facebook</text>
+  <text x="248" y="451" class="t-muted">Telegram OIDC · SMTP</text>
+  <text x="248" y="466" class="t-muted">Fienta API и чекаут</text>
+
+  <rect x="432" y="400" width="180" height="82" rx="6" class="card" />
+  <text x="444" y="419" class="t-card">Системные утилиты</text>
+  <text x="444" y="435" class="t-muted">ImageMagick (WebP, лимиты)</text>
+  <text x="444" y="451" class="t-muted">Ollama (127.0.0.1 HTTP)</text>
+  <text x="444" y="466" class="t-muted">IndexNow API (SEO)</text>
+
+  <!-- Layer 4b: Verification & QA -->
+  <rect x="644" y="368" width="368" height="128" rx="10" class="zone-qa" />
+  <text x="660" y="389" class="t-zone-qa">5. Верификация, тесты и безопасность</text>
+  <rect x="902" y="376" width="94" height="18" rx="9" class="badge-qa" />
+  <text x="949" y="388.5" text-anchor="middle" class="t-b-qa">100% покрытие</text>
+
+  <rect x="660" y="400" width="164" height="82" rx="6" class="card-qa" />
+  <text x="672" y="419" class="t-card">Тесты и доказательства</text>
+  <text x="672" y="435" class="t-muted">Rattle / AnTT / Bazel</text>
+  <text x="672" y="451" class="t-muted">BDD (7 .feature, 3 слоя)</text>
+  <text x="672" y="466" class="t-muted">Criterion · Playwright</text>
+
+  <rect x="834" y="400" width="162" height="82" rx="6" class="card-qa" />
+  <text x="846" y="419" class="t-card">Аудит безопасности</text>
+  <text x="846" y="435" class="t-muted">Gitleaks · CodeQL</text>
+  <text x="846" y="451" class="t-muted">cargo-audit · cargo-deny</text>
+  <text x="846" y="466" class="t-muted">npm audit · Ruff · Bandit</text>
+</svg>

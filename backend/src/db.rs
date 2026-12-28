@@ -39,6 +39,7 @@ const SCHEMA_STATEMENTS: &[&str] = &[
         payload JSONB NOT NULL,
         updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
     )",
+    r"CREATE INDEX IF NOT EXISTS events_position_idx ON events(position)",
     r"CREATE TABLE IF NOT EXISTS event_backups (
         filename TEXT PRIMARY KEY,
         created_at TIMESTAMPTZ NOT NULL,
@@ -55,6 +56,7 @@ const SCHEMA_STATEMENTS: &[&str] = &[
         payload JSONB NOT NULL,
         updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
     )",
+    r"CREATE INDEX IF NOT EXISTS articles_position_idx ON articles(position)",
     r"CREATE TABLE IF NOT EXISTS article_backups (
         filename TEXT PRIMARY KEY,
         created_at TIMESTAMPTZ NOT NULL,
@@ -71,6 +73,7 @@ const SCHEMA_STATEMENTS: &[&str] = &[
     r"ALTER TABLE members
         ADD COLUMN IF NOT EXISTS role TEXT NOT NULL DEFAULT 'member'
         CHECK (role IN ('member', 'admin'))",
+    r"CREATE INDEX IF NOT EXISTS members_updated_idx ON members(updated DESC)",
     r"CREATE TABLE IF NOT EXISTS identities (
         provider TEXT NOT NULL,
         subject TEXT NOT NULL,

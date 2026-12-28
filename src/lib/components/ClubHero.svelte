@@ -1,30 +1,11 @@
-<script module lang="ts">
-  const dateEn = new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'Europe/Tallinn',
-    day: 'numeric',
-    month: 'long',
-  });
-  const dateEt = new Intl.DateTimeFormat('et-EE', {
-    timeZone: 'Europe/Tallinn',
-    day: 'numeric',
-    month: 'long',
-  });
-  const dateUk = new Intl.DateTimeFormat('uk-UA', {
-    timeZone: 'Europe/Tallinn',
-    day: 'numeric',
-    month: 'long',
-  });
-</script>
-
 <script lang="ts">
-  import { ArrowDown, ArrowRight, ArrowUpRight, Calendar, MapPin } from '@lucide/svelte';
   import EventMetaLink from './EventMetaLink.svelte';
   import { getEventCalendarUrl } from '../calendar';
   import {
     buildGoogleMapsUrl,
     eventPath,
+    formatLocalizedDate,
     formatTicketPrice,
-    getEventDateParts,
     getTicketOffer,
     type ClubEvent,
     type Locale,
@@ -47,13 +28,11 @@
     texts?: SiteTextsMap;
   } = $props();
 
-  let t = $derived((key: Parameters<typeof resolveSiteText>[1]) => resolveSiteText(texts, key, locale));
+  function t(key: Parameters<typeof resolveSiteText>[1]) {
+    return resolveSiteText(texts, key, locale);
+  }
   function formatFeaturedDate(event: ClubEvent, lang: Locale): string {
-    if (lang === 'en') return `${dateEn.format(Date.parse(event.startDate))} · ${event.startDate.slice(11, 16)}`;
-    if (lang === 'et') return `${dateEt.format(Date.parse(event.startDate))} · ${event.startDate.slice(11, 16)}`;
-    if (lang === 'uk') return `${dateUk.format(Date.parse(event.startDate))} · ${event.startDate.slice(11, 16)}`;
-    const parts = getEventDateParts(event);
-    return `${parts.day} ${parts.month} · ${event.startDate.slice(11, 16)}`;
+    return `${formatLocalizedDate(event.startDate, lang, false)} · ${event.startDate.slice(11, 16)}`;
   }
 </script>
 
@@ -90,10 +69,10 @@
       <p class="hero-subtitle">{t('hero.subtitle')}</p>
       <div class="hero-actions">
         <a class="button button-gold hero-cta" href={eventsHref}>
-          {t('hero.choose')} <ArrowDown size={17} aria-hidden="true" />
+          {t('hero.choose')} <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14" /><path d="m19 12-7 7-7-7" /></svg>
         </a>
         <a class="text-link hero-secondary-link" href="/account/">
-          {t('hero.join')} <ArrowUpRight size={16} aria-hidden="true" />
+          {t('hero.join')} <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /><path d="M7 17 17 7" /></svg>
         </a>
       </div>
     </div>
@@ -119,10 +98,10 @@
           <h2 class="hero-ticket__title"><a href={eventPath(featured.slug)} lang={locale}>{featured.title}</a></h2>
           <div class="hero-ticket__meta">
             <EventMetaLink href={getEventCalendarUrl(featured, now, locale)} text={featuredDateLabel} kind="calendar" {locale}>
-              <Calendar size={16} aria-hidden="true" />
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4" /><path d="M16 2v4" /><rect width="18" height="18" x="3" y="4" rx="2" /><path d="M3 10h18" /></svg>
             </EventMetaLink>
             <EventMetaLink href={buildGoogleMapsUrl(featured.venue)} text={featuredVenue} kind="map" {locale}>
-              <MapPin size={16} aria-hidden="true" />
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" /><circle cx="12" cy="10" r="3" /></svg>
             </EventMetaLink>
           </div>
         </div>
@@ -134,7 +113,7 @@
               target="_blank"
               rel="noopener noreferrer"
             >
-              {t('hero.buyPrefix')} {formatTicketPrice(featuredOffer)} <ArrowUpRight size={17} aria-hidden="true" />
+              {t('hero.buyPrefix')} {formatTicketPrice(featuredOffer)} <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /><path d="M7 17 17 7" /></svg>
             </a>
           {:else if featuredOffer}
             <a
@@ -143,7 +122,7 @@
               target="_blank"
               rel="noopener noreferrer"
             >
-              {t('hero.freeReg')} <ArrowUpRight size={17} aria-hidden="true" />
+              {t('hero.freeReg')} <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /><path d="M7 17 17 7" /></svg>
             </a>
           {:else if featured.registrationUrl}
             <a
@@ -152,11 +131,11 @@
               target="_blank"
               rel="noopener noreferrer"
             >
-              {t('hero.register')} <ArrowUpRight size={17} aria-hidden="true" />
+              {t('hero.register')} <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /><path d="M7 17 17 7" /></svg>
             </a>
           {:else}
             <a class="button hero-ticket__button" href={eventPath(featured.slug)}>
-              {t('hero.details')} <ArrowRight size={17} aria-hidden="true" />
+              {t('hero.details')} <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg>
             </a>
           {/if}
         </div>
@@ -165,7 +144,7 @@
 
     <div class="hero-footer-link">
       <a class="text-link hero-all-link" href={sitePages.events}>
-        {t('hero.allEvents')} <ArrowUpRight size={16} aria-hidden="true" />
+        {t('hero.allEvents')} <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /><path d="M7 17 17 7" /></svg>
       </a>
     </div>
   </section>

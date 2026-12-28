@@ -7,7 +7,7 @@ import path from 'node:path';
 import { createRawSnippet } from 'svelte';
 import { compile } from 'svelte/compiler';
 import { render } from 'svelte/server';
-import type { ClubArticle } from '../../src/lib/articles.ts';
+import { normalizeArticleRecords, type ArticleRecord, type ClubArticle } from '../../src/lib/articles.ts';
 import { getClubVenues, type ClubEvent } from '../../src/lib/events.ts';
 
 const MOCK_APP_STATE_URL = 'mock://sveltekit/app-state';
@@ -912,4 +912,31 @@ test('all remaining Svelte components and routes render cleanly across locales a
     props: { now: new Date('2026-07-01T12:00:00+03:00'), locale: 'ru' },
   }).body;
   assert.equal(offSeasonHtml.includes('holiday-layer'), false);
+});
+
+test('NewsArticlePage SSR renders all five new technical guide articles with TOC and WebP covers', () => {
+  const targetSlugs = [
+    'modern-web-and-gantclub-stack',
+    'rust-and-svelte-profiling',
+    'ai-agents-security-and-design',
+    'local-llm-ollama-and-mcp',
+    'llm-providers-and-docker',
+  ];
+  const seed = JSON.parse(readFileSync(path.resolve('db/seed.json'), 'utf8')) as {
+    articles: ArticleRecord[];
+  };
+  const normalized = normalizeArticleRecords(
+    seed.articles.filter((article) => targetSlugs.includes(article.slug)),
+  );
+  assert.equal(normalized.length, targetSlugs.length);
+
+  for (const article of normalized) {
+    const html = render(NewsArticlePage, { props: { data: { article } } }).body;
+    assert.ok(html.includes('class="article-toc"'), `Missing TOC on ${article.slug}`);
+    assert.ok(html.includes('<h1'), `Missing h1 on ${article.slug}`);
+    assert.ok(html.includes('<h2'), `Missing h2 on ${article.slug}`);
+    assert.ok(article.image && html.includes(`src="${article.image.url}"`), `Missing cover src on ${article.slug}`);
+    assert.ok(html.includes('width="1200"') && html.includes('height="675"'), `Missing cover dimensions on ${article.slug}`);
+    assert.equal(html.includes('**'), false, `Raw ** rendered on ${article.slug}`);
+  }
 });

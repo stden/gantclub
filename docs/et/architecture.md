@@ -2,7 +2,7 @@
 
 # GANT Clubi arhitektuur (100% Rusti server)
 
-Kogu GANT Clubi serveripoolne käitusloogika töötab **ühes Rusti binaarfailis** (`backend/`, kompileeritud kui `gantclub-backend`, hallatav systemdi teenusena `gantclub-admin.service`, kuulab aadressil `127.0.0.1:3842`, kompileeritud direktiiviga `#![forbid(unsafe_code)]`). Tootmiskeskkonnas **puudub Node.js käituskeskkond**.
+Kogu GANT Clubi serveripoolne käitusloogika töötab **ühes Rusti binaarfailis** (`backend/`, kompileeritud kui `gantclub-backend`, hallatav systemdi teenusena `gantclub-admin.service`, kuulab loopback-aadressil `127.0.0.1` env-pordil, kompileeritud direktiiviga `#![forbid(unsafe_code)]`). Tootmiskeskkonnas **puudub Node.js käituskeskkond**.
 
 SvelteKit (`@sveltejs/adapter-static`) töötab ainult **ehitamise ajal**, genereerides staatilise HTML-i, CSS-i, JavaScripti, `robots.txt`, `sitemap.xml`, `rss.xml`, `llms.txt` ja `llms-full.txt` kataloogi `build/`. Caddy lõpetab TLS-ühenduse, serveerib staatilised failid otse ning suunab kõik dünaamilised päringud Rusti serverisse.
 
@@ -23,7 +23,7 @@ flowchart TB
     Caddy["Caddy servaproksi (TLS, HTTP/2-3, zstd/gzip)"]
     Static["Staatiline HTML kataloogis build/ (file_server, ilma Node.js-ita)"]
 
-    subgraph RustServer["Rusti server: gantclub-backend (Axum + Tokio + dara, 127.0.0.1:3842)"]
+    subgraph RustServer["Rusti server: gantclub-backend (Axum + Tokio + dara, loopback)"]
         Admin["Halduspaneel ja API (/admin/, /api/admin/*)"]
         FientaSync["Fienta sünkroniseerimine (15m, /api/admin/fienta-sync)"]
         Members["Liikmed, OAuth ja maksed (/api/member/*)"]
@@ -69,7 +69,7 @@ flowchart TB
 
 | Alamsüsteem | Lähtefailid | Marsruudid / vastutus | Peamised teegid |
 | --- | --- | --- | --- |
-| **HTTP host ja koosseis** | `backend/src/main.rs`, `backend/src/lib.rs`, `backend/src/config.rs` | Laadib `.env.admin` / `.env.members`, ühendab haldus-, liikme- ja MCP-ruuterid, määrab päringumahu piirangud ja paanikakaitse, kuulab pordil `127.0.0.1:3842` | `axum`, `tokio`, `tower-http`, `dara-config`, `dara-service` |
+| **HTTP host ja koosseis** | `backend/src/main.rs`, `backend/src/lib.rs`, `backend/src/config.rs` | Laadib `.env.admin` / `.env.members`, ühendab haldus-, liikme- ja MCP-ruuterid, määrab päringumahu piirangud ja paanikakaitse, kuulab loopback-aadressil (`127.0.0.1`) env-pordil | `axum`, `tokio`, `tower-http`, `dara-config`, `dara-service` |
 | **Halduspaneel ja API** | `backend/src/admin_http.rs`, `backend/src/auth.rs`, `backend/src/announcement.rs` | Serveerib `/admin/` ja `/api/admin/*`, scrypt parooliautentimine, päringupiiranguga sisselogimine, teadaannete parsimine, ürituste piltide üleslaadimine, ankeetide ülevaade | `axum`, `scrypt`, `subtle`, `hmac`, `dara-rate-limit`, `dara-sanitize` |
 | **Liikmed, OAuth ja maksed** | `backend/src/member/http.rs`, `oauth.rs`, `email.rs`, `fienta.rs`, `availability.rs`, `store.rs`, `access.rs` | Käsitleb `/api/member/*`, OIDC + PKCE (`S256`) koos JWKS-kontrolliga, 6-kohalisi SMTP OTP koode, Fienta hinna/tellimuste kontrolli, liikmekaardi kehtivust ja pikendamisreegleid | `reqwest`, `jsonwebtoken`, `lettre`, `scraper`, `sha2`, `chrono-tz`, `dara-http-client` |
 | **MCP API** | `backend/src/mcp.rs` | Streamable HTTP JSON-RPC 2.0 otspunkt `/api/mcp` ja avastusdokument `/.well-known/mcp.json`; avalikud lugemistööriistad, ressursid ja Bearer-kaitsega kirjutamistööriistad | `dara-mcp-server`, `serde_json` |

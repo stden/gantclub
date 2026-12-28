@@ -1,3 +1,15 @@
+<script module lang="ts">
+  import { breadcrumbsSchema, eventListSchema, eventsAlternates, sitePages } from '../../lib/site';
+  import { getTopicHubs, topicPath } from '../../lib/topics';
+
+  const topicHubs = getTopicHubs();
+  const breadcrumbs = [
+    { name: 'Главная', path: sitePages.home },
+    { name: 'Афиша', path: sitePages.events },
+  ];
+  const eventsBreadcrumbsSchema = breadcrumbsSchema(breadcrumbs);
+</script>
+
 <script lang="ts">
   import { onMount } from 'svelte';
   import { ArrowRight, ArrowUpRight } from '@lucide/svelte';
@@ -6,18 +18,12 @@
   import PageMeta from '../../lib/components/PageMeta.svelte';
   import UpcomingEmpty from '../../lib/components/UpcomingEmpty.svelte';
   import { getSchedule, telegramUrl, type ClubEvent } from '../../lib/events';
-  import { breadcrumbsSchema, eventListSchema, eventsAlternates, sitePages } from '../../lib/site';
   import { getSiteClock } from '../../lib/site-clock';
-  import { getTopicHubs, topicPath } from '../../lib/topics';
 
   let { data }: { data: { events: ClubEvent[] } } = $props();
-  const topicHubs = getTopicHubs();
-  const breadcrumbs = [
-    { name: 'Главная', path: sitePages.home },
-    { name: 'Афиша', path: sitePages.events },
-  ];
   const now = getSiteClock();
-  let schedule = $derived(getSchedule(now(), data.events));
+  let currentNow = $derived(now());
+  let schedule = $derived(getSchedule(currentNow, data.events));
   let canFilter = $state(false);
   let selectedCategory = $state('');
   let categories = $derived([...new Set(schedule.upcoming.map((event) => event.category))]);
@@ -31,7 +37,7 @@
 
 <PageMeta title="Афиша мероприятий в Таллинне: лекции и встречи — GANT Club"
   description="Куда сходить в Таллинне: ближайшие лекции, дискуссии и культурные встречи GANT Club на русском языке. Темы, даты, площадки, спикеры и билеты."
-  path={sitePages.events} alternates={eventsAlternates} structuredData={[breadcrumbsSchema(breadcrumbs), eventListSchema(schedule.upcoming)]} />
+  path={sitePages.events} alternates={eventsAlternates} structuredData={[eventsBreadcrumbsSchema, eventListSchema(schedule.upcoming)]} />
 
 <div class="shell content-page">
   <div class="page-intro">
@@ -63,7 +69,7 @@
       <p class="sr-only" aria-live="polite">Встреч в списке: {visibleEvents.length}</p>
       <ul class="event-list event-grid">
         {#each visibleEvents as event (event.slug)}
-          <li><EventCard {event} now={now()} /></li>
+          <li><EventCard {event} now={currentNow} /></li>
         {/each}
       </ul>
     {:else}

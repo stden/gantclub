@@ -384,8 +384,8 @@ fn clean_media_image(im: MediaImage) -> Option<MediaImage> {
 
 /// Validate a collection of events (unique IDs/slugs, valid dates, valid statuses, URLs).
 pub fn validate_events(events: &[EventRecord]) -> Result<(), ModelError> {
-    let mut ids = HashSet::new();
-    let mut slugs = HashSet::new();
+    let mut ids = HashSet::with_capacity(events.len());
+    let mut slugs = HashSet::with_capacity(events.len());
     for ev in events {
         if !is_valid_ident(&ev.id) {
             return Err(ModelError::Invalid(format!("Invalid event id: {}", ev.id)));
@@ -500,8 +500,8 @@ pub fn sanitize_article_record(mut art: ArticleRecord) -> ArticleRecord {
 
 /// Validate a collection of articles/news records.
 pub fn validate_articles(articles: &[ArticleRecord]) -> Result<(), ModelError> {
-    let mut ids = HashSet::new();
-    let mut slugs = HashSet::new();
+    let mut ids = HashSet::with_capacity(articles.len());
+    let mut slugs = HashSet::with_capacity(articles.len());
     for art in articles {
         if !is_valid_ident(&art.id) {
             return Err(ModelError::Invalid(format!(

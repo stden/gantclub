@@ -6,11 +6,11 @@ Website for the GantClub.ee discussion club in Tallinn. SvelteKit prerenders HTM
 
 ## Architecture
 
-All live server-side execution runs in a single **Rust** binary (`gantclub-backend`, managed by `systemd`, listening on `127.0.0.1:3842`, `#![forbid(unsafe_code)]`). SvelteKit runs strictly at build time to emit static files served by Caddy — there is no Node.js runtime in production.
+All live server-side execution runs in a single **Rust** binary (`gantclub-backend`, managed by `systemd`, listening on loopback `127.0.0.1` via env port config, `#![forbid(unsafe_code)]`). SvelteKit runs strictly at build time to emit static files served by Caddy — there is no Node.js runtime in production.
 
 ![GANT Club 100% Rust Server Architecture](docs/architecture.svg)
 
-[Interactive diagram (EN / ET / RU)](docs/architecture.html) · [Full architecture guide](docs/architecture.md)
+[Interactive diagram (EN / ET / RU)](docs/architecture.html) · [Full architecture guide](docs/architecture.md) · [Algorithms, principles & technologies (RU)](docs/ru/algorithms-and-tech.md)
 
 ## Development
 
@@ -99,6 +99,12 @@ GitHub Actions runs the dedicated [Security workflow](.github/workflows/security
 - [Security Handbook & Operational Playbooks](docs/security.md)
 - [Complete Web Attacks Encyclopedia (38 Classes)](docs/web-attacks.md)
 - [Technical, Content & AI Search (SEO / GEO) Textbook](docs/seo-textbook.md) · [Published Web Textbook](https://gantclub.ee/news/web-security-and-seo-textbook/)
+- [Comprehensive Modern Web Technologies Textbook (RU)](docs/ru/modern-web-technologies-textbook.md)
+- [Complete Textbook on All Technologies Used on gantclub.ee (RU)](docs/ru/gantclub-technologies-textbook.md)
+- [AI Agent Security & Strict UI/UX Design Self-Critique Guide (RU)](docs/ru/ai-agents-security-and-design.md)
+- [Local LLM (Ollama), Announcement Parser & MCP Style Rules Guide (RU)](docs/ru/local-llm-ollama-and-mcp.md)
+- [Docker & Docker Compose Guide for gantclub.ee (RU)](docs/ru/docker.md)
+- [Local LLMs, OpenAI Platform, Anthropic (Claude) & Google Gemini Guide (RU)](docs/ru/llm-providers-guide.md)
 
 ## Club Members
 

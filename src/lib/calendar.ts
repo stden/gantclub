@@ -1,4 +1,4 @@
-import { eventPath, eventTimezone, getEventStatus, getVenueLabel, type ClubEvent, type Locale } from './events.ts';
+import { eventPath, eventTimezone, getEventStatus, getVenueLabel, type ClubEvent, type EventDisplayStatus, type Locale } from './events.ts';
 
 const SITE_ORIGIN = 'https://gantclub.ee';
 const DEFAULT_DURATION_MS = 2 * 60 * 60 * 1000;
@@ -15,12 +15,19 @@ function formatUtcStamp(ms: number): string {
   );
 }
 
+const ICS_NEEDS_ESCAPE_RE = /[\r\n\\;,]/;
+const ICS_ESCAPE_RE = /\r?\n|[\\;,]/g;
+const ICS_ESCAPE_MAP: Record<string, string> = {
+  '\\': '\\\\',
+  ';': '\\;',
+  ',': '\\,',
+};
+const ENCODED_TIMEZONE = encodeURIComponent(eventTimezone);
+
 function escapeIcsText(value: string): string {
-  return value
-    .replace(/\\/g, '\\\\')
-    .replace(/\r?\n/g, '\\n')
-    .replace(/;/g, '\\;')
-    .replace(/,/g, '\\,');
+  return ICS_NEEDS_ESCAPE_RE.test(value)
+    ? value.replace(ICS_ESCAPE_RE, (m) => ICS_ESCAPE_MAP[m] ?? '\\n')
+    : value;
 }
 
 function resolveCalendarRange(event: ClubEvent): { startUtc: string; endUtc: string } {
@@ -68,20 +75,24 @@ export function buildEventIcsDataUri(event: ClubEvent): string {
 export function buildGoogleCalendarUrl(event: ClubEvent, locale: Locale = 'ru'): string {
   const { startUtc, endUtc } = resolveCalendarRange(event);
   const url = `${SITE_ORIGIN}${eventPath(event.slug)}`;
-  const params = new URLSearchParams({
-    action: 'TEMPLATE',
-    text: event.title,
-    dates: `${startUtc}/${endUtc}`,
-    details: `${event.description}\n\n${url}`,
-    location: getVenueLabel(event, locale),
-    ctz: eventTimezone,
-  });
-  return `https://calendar.google.com/calendar/render?${params.toString()}`;
+  return (
+    `https://calendar.google.com/calendar/render?action=TEMPLATE` +
+    `&text=${encodeURIComponent(event.title)}` +
+    `&dates=${startUtc}%2F${endUtc}` +
+    `&details=${encodeURIComponent(`${event.description}\n\n${url}`)}` +
+    `&location=${encodeURIComponent(getVenueLabel(event, locale))}` +
+    `&ctz=${ENCODED_TIMEZONE}`
+  );
 }
 
 /** Do not offer a calendar entry for dates which are no longer active. */
-export function getEventCalendarUrl(event: ClubEvent, now: Date, locale: Locale = 'ru'): string | undefined {
-  const status = getEventStatus(event, now);
+export function getEventCalendarUrl(
+  event: ClubEvent,
+  now: Date,
+  locale: Locale = 'ru',
+  precomputedStatus?: EventDisplayStatus,
+): string | undefined {
+  const status = precomputedStatus ?? getEventStatus(event, now);
   if (status === 'completed' || status === 'cancelled' || status === 'postponed') return undefined;
   return buildGoogleCalendarUrl(event, locale);
 }

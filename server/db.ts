@@ -71,6 +71,7 @@ CREATE TABLE IF NOT EXISTS events (
   payload JSONB NOT NULL,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+CREATE INDEX IF NOT EXISTS events_position_idx ON events(position);
 
 CREATE TABLE IF NOT EXISTS event_backups (
   filename TEXT PRIMARY KEY,
@@ -89,6 +90,7 @@ CREATE TABLE IF NOT EXISTS articles (
   payload JSONB NOT NULL,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+CREATE INDEX IF NOT EXISTS articles_position_idx ON articles(position);
 
 CREATE TABLE IF NOT EXISTS article_backups (
   filename TEXT PRIMARY KEY,
@@ -108,6 +110,7 @@ CREATE TABLE IF NOT EXISTS members (
 ALTER TABLE members
   ADD COLUMN IF NOT EXISTS role TEXT NOT NULL DEFAULT 'member'
   CHECK (role IN ('member', 'admin'));
+CREATE INDEX IF NOT EXISTS members_updated_idx ON members(updated DESC);
 
 CREATE TABLE IF NOT EXISTS identities (
   provider TEXT NOT NULL,

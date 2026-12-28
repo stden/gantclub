@@ -2,7 +2,7 @@
 
 # Архитектура GANT Club (весь сервер на Rust)
 
-Вся серверная часть GANT Club работает в **едином Rust-бинарнике** (`backend/`, собирается в `gantclub-backend`, управляется через `systemd` как `gantclub-admin.service`, слушает `127.0.0.1:3842`, собран с `#![forbid(unsafe_code)]`). В production **нет Node.js runtime**.
+Вся серверная часть GANT Club работает в **едином Rust-бинарнике** (`backend/`, собирается в `gantclub-backend`, управляется через `systemd` как `gantclub-admin.service`, слушает loopback `127.0.0.1` на порту из env, собран с `#![forbid(unsafe_code)]`). В production **нет Node.js runtime**.
 
 SvelteKit (`@sveltejs/adapter-static`) используется строго **на этапе сборки** для генерации статического HTML, CSS, JavaScript, `robots.txt`, `sitemap.xml`, `rss.xml`, `llms.txt` и `llms-full.txt` в каталог `build/`. Caddy завершает TLS, отдаёт статику напрямую и проксирует все динамические маршруты в Rust-сервер.
 
@@ -23,7 +23,7 @@ flowchart TB
     Caddy["Caddy Edge (TLS, HTTP/2-3, zstd/gzip)"]
     Static["Статический HTML в build/ (file_server, без Node.js runtime)"]
 
-    subgraph RustServer["Rust-сервер: gantclub-backend (Axum + Tokio + dara, 127.0.0.1:3842)"]
+    subgraph RustServer["Rust-сервер: gantclub-backend (Axum + Tokio + dara, loopback)"]
         Admin["Админка и API (/admin/, /api/admin/*)"]
         FientaSync["Автосинхр. Fienta (15м, /api/admin/fienta-sync)"]
         Members["Участники, OAuth и оплата (/api/member/*)"]
@@ -69,7 +69,7 @@ flowchart TB
 
 | Подсистема | Файлы | Маршруты / ответственность | Основные крейты |
 | --- | --- | --- | --- |
-| **HTTP-хост и композиция** | `backend/src/main.rs`, `backend/src/lib.rs`, `backend/src/config.rs` | Загрузка `.env.admin` / `.env.members`, объединение роутеров админки, кабинетов и MCP, лимиты тела запроса и защита от паник, запуск на `127.0.0.1:3842` | `axum`, `tokio`, `tower-http`, `dara-config`, `dara-service` |
+| **HTTP-хост и композиция** | `backend/src/main.rs`, `backend/src/lib.rs`, `backend/src/config.rs` | Загрузка `.env.admin` / `.env.members`, объединение роутеров админки, кабинетов и MCP, лимиты тела запроса и защита от паник, запуск на loopback (`127.0.0.1`) из env | `axum`, `tokio`, `tower-http`, `dara-config`, `dara-service` |
 | **Админка и API** | `backend/src/admin_http.rs`, `backend/src/auth.rs`, `backend/src/announcement.rs` | Раздача `/admin/` и `/api/admin/*`, авторизация `scrypt`, ограничение попыток входа, разбор объявлений, загрузка фото событий, просмотр анкет | `axum`, `scrypt`, `subtle`, `hmac`, `dara-rate-limit`, `dara-sanitize` |
 | **Участники, OAuth и оплата** | `backend/src/member/http.rs`, `oauth.rs`, `email.rs`, `fienta.rs`, `availability.rs`, `store.rs`, `access.rs` | Обработка `/api/member/*`, OIDC + PKCE (`S256`) с проверкой JWKS, 6-значные коды через SMTP, проверка цены и заказов Fienta, правила срока действия и продления карты | `reqwest`, `jsonwebtoken`, `lettre`, `scraper`, `sha2`, `chrono-tz`, `dara-http-client` |
 | **MCP API** | `backend/src/mcp.rs` | Streamable HTTP JSON-RPC 2.0 на `/api/mcp` и discovery на `/.well-known/mcp.json`; публичные инструменты чтения, ресурсы и защищённые Bearer-токеном инструменты записи | `dara-mcp-server`, `serde_json` |
@@ -79,6 +79,7 @@ flowchart TB
 
 ## Связанная документация
 
+- [Алгоритмы, принципы и технологии (с картинками и схемами)](algorithms-and-tech.md)
 - [Инструкция развёртывания](deployment.md)
 - [Настройка входа, почты и Fienta](membership.md)
 - [Пошаговая инструкция по подключению входа через Google (Gmail)](google-login.md)

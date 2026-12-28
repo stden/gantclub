@@ -1,13 +1,23 @@
-<script lang="ts">
-  import { ArrowUpRight } from '@lucide/svelte';
-  import { page } from '$app/state';
+<script module lang="ts">
   import { contactEmail, contactPhone, telegramUrl } from '../events';
   import { languageSwitcher, resolveLocaleFromPath, sitePages } from '../site';
+
+  const phoneHref = `tel:${contactPhone.replace(/\s/g, '')}`;
+  const mailtoHref = `mailto:${contactEmail}`;
+  const HOME_BY_LOCALE = {
+    ru: sitePages.home,
+    en: sitePages.en,
+    et: sitePages.et,
+    uk: sitePages.uk,
+  } as const;
+</script>
+
+<script lang="ts">
+  import { page } from '$app/state';
   import { resolveSiteText, type SiteTextsMap } from '../site-texts';
   import Wordmark from './Wordmark.svelte';
 
   let { texts }: { texts?: SiteTextsMap } = $props();
-  const phoneHref = `tel:${contactPhone.replace(/\s/g, '')}`;
   let activeLocale = $derived(resolveLocaleFromPath(page.url.pathname));
   let headingLines = $derived(resolveSiteText(texts, 'footer.heading', activeLocale).split('\n'));
 </script>
@@ -23,14 +33,14 @@
       </div>
       <div class="footer-actions">
         <a class="button button-ticket" href={telegramUrl}>
-          {resolveSiteText(texts, 'footer.telegramCta', activeLocale)} <ArrowUpRight size={17} aria-hidden="true" />
+          {resolveSiteText(texts, 'footer.telegramCta', activeLocale)} <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /><path d="M7 17 17 7" /></svg>
         </a>
-        <a href={`mailto:${contactEmail}`}>{contactEmail}</a>
+        <a href={mailtoHref}>{contactEmail}</a>
         <a href={phoneHref}>{contactPhone}</a>
       </div>
     </div>
     <div class="footer-bottom">
-      <a class="brand" href={activeLocale === 'en' ? sitePages.en : activeLocale === 'et' ? sitePages.et : activeLocale === 'uk' ? sitePages.uk : sitePages.home} aria-label="GANT Discussion Club">
+      <a class="brand" href={HOME_BY_LOCALE[activeLocale]} aria-label="GANT Discussion Club">
         <Wordmark />
       </a>
       <div class="footer-meta">

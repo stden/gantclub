@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 460" width="1040" height="460" role="img" aria-labelledby="svg-title svg-desc">
+  <title id="svg-title">Пирамида качества, 3-слойный BDD и CI/CD</title>
+  <desc id="svg-desc">Схема тестирования и безопасности GANT Club: 7 общих Gherkin-спецификаций на 3 слоях, пороги покрытия кода 100%, 4 GitHub Actions workflow и сканеры безопасности.</desc>
+  <style><![CDATA[
+    .bg { fill: #f8fafc; }
+    .dot { fill: #cbd5e1; opacity: 0.45; }
+    .panel { fill: #ffffff; stroke: #94a3b8; stroke-width: 1.5; }
+    .tier-1 { fill: #e0f2fe; stroke: #0284c7; stroke-width: 1.5; }
+    .tier-2 { fill: #ede9fe; stroke: #7c3aed; stroke-width: 1.5; }
+    .tier-3 { fill: #d1fae5; stroke: #059669; stroke-width: 1.5; }
+    .tier-4 { fill: #ffedd5; stroke: #c2410c; stroke-width: 1.5; }
+    .wf { fill: #f8fafc; stroke: #cbd5e1; stroke-width: 1.2; }
+    .track-bg { fill: #e2e8f0; }
+    .track-ok { fill: #059669; }
+    .track-near { fill: #0284c7; }
+    .t-head { font: 800 18px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #0f172a; }
+    .t-sub { font: 500 12px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #475569; }
+    .t-p { font: 800 13px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #0f172a; }
+    .t-title { font: 700 11.2px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #0f172a; }
+    .t-muted { font: 400 10px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #475569; }
+    .t-mono { font: 500 9.6px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fill: #334155; }
+    .t-val { font: 700 10px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fill: #047857; }
+    @media (prefers-color-scheme: dark) {
+      .bg { fill: #0b1120; }
+      .dot { fill: #334155; opacity: 0.6; }
+      .panel { fill: #111827; stroke: #475569; }
+      .tier-1 { fill: #082f49; stroke: #38bdf8; }
+      .tier-2 { fill: #2e1065; stroke: #a78bfa; }
+      .tier-3 { fill: #052e22; stroke: #34d399; }
+      .tier-4 { fill: #29180d; stroke: #fb923c; }
+      .wf { fill: #1e293b; stroke: #475569; }
+      .track-bg { fill: #334155; }
+      .track-ok { fill: #34d399; }
+      .track-near { fill: #38bdf8; }
+      .t-head, .t-p, .t-title { fill: #f8fafc; }
+      .t-sub, .t-muted { fill: #94a3b8; }
+      .t-mono { fill: #cbd5e1; }
+      .t-val { fill: #34d399; }
+    }
+  ]]></style>
+  <defs>
+    <pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.1" class="dot" />
+    </pattern>
+  </defs>
+
+  <rect width="1040" height="460" class="bg" />
+  <rect width="1040" height="460" fill="url(#dots)" />
+
+  <text x="28" y="34" class="t-head">Инженерия качества: 3-слойный BDD, покрытие 100% и CI/CD</text>
+  <text x="28" y="53" class="t-sub">Единые спецификации Gherkin исполняются на Svelte (happy-dom), Rust и в реальном Chromium через Playwright</text>
+
+  <!-- Left: Quality Pyramid -->
+  <rect x="28" y="70" width="460" height="364" rx="10" class="panel" />
+  <text x="44" y="94" class="t-p">Пирамида верификации</text>
+
+  <!-- Tier 1: Formal proofs (top) -->
+  <polygon points="258,112 346,170 170,170" class="tier-2" />
+  <text x="258" y="152" text-anchor="middle" class="t-title">Rattle / AnTT</text>
+  <text x="258" y="164" text-anchor="middle" class="t-muted">3 контракта</text>
+
+  <!-- Tier 2: E2E Playwright -->
+  <polygon points="164,178 352,178 386,232 130,232" class="tier-1" />
+  <text x="258" y="202" text-anchor="middle" class="t-title">E2E + BDD (Playwright Chromium)</text>
+  <text x="258" y="218" text-anchor="middle" class="t-muted">tests/e2e/ (pytest, 8 файлов)</text>
+
+  <!-- Tier 3: BDD 3-layer -->
+  <polygon points="124,240 392,240 426,296 90,296" class="tier-3" />
+  <text x="258" y="264" text-anchor="middle" class="t-title">BDD из 7 общих .feature-файлов</text>
+  <text x="258" y="280" text-anchor="middle" class="t-mono">tests/bdd/gherkin.ts · backend/tests/bdd.rs</text>
+
+  <!-- Tier 4: Unit + Integration + Benchmarks -->
+  <polygon points="84,304 432,304 468,366 48,366" class="tier-4" />
+  <text x="258" y="330" text-anchor="middle" class="t-title">Unit · Integration (PostgreSQL 18) · Benchmarks</text>
+  <text x="258" y="348" text-anchor="middle" class="t-mono">node --test · cargo llvm-cov · Criterion</text>
+
+  <rect x="44" y="378" width="428" height="40" rx="6" class="wf" />
+  <text x="56" y="395" class="t-title">Superuser-safe инъекция ошибок БД (тесты Rust)</text>
+  <text x="56" y="409" class="t-muted">Переименование таблиц + AFTER-триггеры search_path вместо RLS</text>
+
+  <!-- Right Top: Coverage Gates -->
+  <rect x="504" y="70" width="508" height="164" rx="10" class="panel" />
+  <text x="520" y="94" class="t-p">Жёсткие пороги покрытия кода (Coverage Gates)</text>
+
+  <text x="520" y="118" class="t-title">Rust backend (cargo llvm-cov)</text>
+  <text x="520" y="136" class="t-muted">Lines</text>
+  <rect x="596" y="127" width="340" height="10" rx="5" class="track-bg" />
+  <rect x="596" y="127" width="340" height="10" rx="5" class="track-ok" />
+  <text x="946" y="136" class="t-val">100%</text>
+
+  <text x="520" y="154" class="t-muted">Regions</text>
+  <rect x="596" y="145" width="340" height="10" rx="5" class="track-bg" />
+  <rect x="596" y="145" width="337" height="10" rx="5" class="track-near" />
+  <text x="946" y="154" class="t-val">99.9%</text>
+
+  <text x="520" y="172" class="t-muted">Functions</text>
+  <rect x="596" y="163" width="340" height="10" rx="5" class="track-bg" />
+  <rect x="596" y="163" width="340" height="10" rx="5" class="track-ok" />
+  <text x="946" y="172" class="t-val">100%</text>
+
+  <text x="520" y="198" class="t-title">Svelte / TS / скрипты (node --experimental-test-coverage)</text>
+  <rect x="596" y="206" width="340" height="10" rx="5" class="track-bg" />
+  <rect x="596" y="206" width="340" height="10" rx="5" class="track-ok" />
+  <text x="520" y="215" class="t-muted">L / B / F</text>
+  <text x="946" y="215" class="t-val">100%</text>
+
+  <!-- Right Bottom: 4 GitHub Actions Workflows -->
+  <rect x="504" y="248" width="508" height="186" rx="10" class="panel" />
+  <text x="520" y="272" class="t-p">4 конвейера GitHub Actions (.github/workflows/)</text>
+
+  <rect x="520" y="284" width="232" height="62" rx="6" class="wf" />
+  <text x="532" y="302" class="t-title">ci.yml</text>
+  <text x="532" y="317" class="t-muted">Rust fmt/clippy/cov · Release</text>
+  <text x="532" y="331" class="t-muted">Svelte check/BDD/build · Rattle</text>
+
+  <rect x="764" y="284" width="232" height="62" rx="6" class="wf" />
+  <text x="776" y="302" class="t-title">lint.yml</text>
+  <text x="776" y="317" class="t-muted">actionlint · yamllint --strict</text>
+  <text x="776" y="331" class="t-muted">ShellCheck · ESLint · Ruff · Bandit</text>
+
+  <rect x="520" y="356" width="232" height="62" rx="6" class="wf" />
+  <text x="532" y="374" class="t-title">security.yml (+ cron пн 04:17)</text>
+  <text x="532" y="389" class="t-muted">Gitleaks · cargo-audit/deny</text>
+  <text x="532" y="403" class="t-muted">npm audit · Ruff S · CodeQL</text>
+
+  <rect x="764" y="356" width="232" height="62" rx="6" class="wf" />
+  <text x="776" y="374" class="t-title">benchmarks.yml</text>
+  <text x="776" y="389" class="t-muted">Criterion: core, catalog_and_member</text>
+  <text x="776" y="403" class="t-muted">bench-frontend.ts (Svelte 5 SSR)</text>
+</svg>

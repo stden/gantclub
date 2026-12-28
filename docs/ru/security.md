@@ -14,7 +14,7 @@
 | --- | --- | --- |
 | Публичный фронтенд | Предварительно отрендеренный статический HTML/CSS/JS, раздаваемый напрямую через Caddy (`file_server`) без Node.js в production | [atomic-build.mjs](../../scripts/atomic-build.mjs), [externalize-bootstrap.mjs](../../scripts/externalize-bootstrap.mjs) |
 | Вынос bootstrap и Trusted Types | Скрипт инициализации SvelteKit выносится во внешний файл с контентным хэшем `/_app/immutable/entry/boot.<hash>.js`, регистрируется `trusted-types default`; при обнаружении любого инлайн-`<script>` (кроме `application/ld+json`) сборка аварийно прерывается | [externalize-bootstrap.mjs](../../scripts/externalize-bootstrap.mjs) |
-| Бэкенд-сервер | Единый бинарник на **Rust** (`gantclub-backend`), слушающий исключительно `127.0.0.1:3842`, с глобальным запретом `unsafe` (`#![forbid(unsafe_code)]`, `[lints.rust] unsafe_code = "forbid"`) и строгим Clippy (`-D warnings`) | [lib.rs](../../backend/src/lib.rs), [Cargo.toml](../../backend/Cargo.toml) |
+| Бэкенд-сервер | Единый бинарник на **Rust** (`gantclub-backend`), слушающий исключительно loopback `127.0.0.1` (порт задаётся через env), с глобальным запретом `unsafe` (`#![forbid(unsafe_code)]`, `[lints.rust] unsafe_code = "forbid"`) и строгим Clippy (`-D warnings`) | [lib.rs](../../backend/src/lib.rs), [Cargo.toml](../../backend/Cargo.toml) |
 | Защита от DoS и переполнения памяти | Глобальный лимит тела HTTP-запроса `DefaultBodyLimit::max(12 * 1024 * 1024)` (12 МиБ), перехват паник `catch_panic_layer()`, лимит JSON кабинета `16 KiB` (`parse_body`), лимит загрузок изображений `8 MiB` (`MAX_UPLOAD_BYTES`) | [lib.rs](../../backend/src/lib.rs), [member/http.rs](../../backend/src/member/http.rs), [store.rs](../../backend/src/store.rs) |
 | Работа с БД | PostgreSQL через `sqlx` (`tls-rustls`), параметризованные запросы (`$1`, `$2`, ...), ограничение ролей на уровне схемы `CHECK (role IN ('member', 'admin'))` | [db.rs](../../backend/src/db.rs), [store.rs](../../backend/src/store.rs) |
 | Пароли и constant-time проверки | `scrypt` (`N=16384, r=8, p=1`), `subtle::ConstantTimeEq` для хэшей и HMAC-подписей, length-hiding SHA-256 сравнение логина (`constant_time_eq_str`) против timing-атак | [auth.rs](../../backend/src/auth.rs) |
@@ -198,7 +198,7 @@ go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
    sudo chmod 600 /srv/gantclub/.env.admin /srv/gantclub/.env.members
    sudo chmod 700 /srv/gantclub/.members
    ```
-2. **Сетевая изоляция**: `gantclub-backend` обязан слушать только `127.0.0.1:3842` (снаружи закрыт Caddy), PostgreSQL — только `127.0.0.1:5432` под непривилегированной ролью `gantclub` (без прав `SUPERUSER`).
+2. **Сетевая изоляция**: `gantclub-backend` обязан слушать только loopback (`127.0.0.1`, порт из env; снаружи закрыт Caddy), PostgreSQL — только loopback или внутреннюю сеть Docker (`DATABASE_URL`) под непривилегированной ролью `gantclub` (без прав `SUPERUSER`).
 3. **Порядок ротации каждого ключа и секрета**:
    - **`SESSION_SECRET`**: сгенерируйте через `openssl rand -hex 32`, замените в `.env.admin`, перезапустите `gantclub-admin.service` (все старые админ-cookie мгновенно станут недействительными).
    - **`ADMIN_PASSWORD_HASH`**: запустите `node scripts/set-admin-password.mjs <user> <new-strong-password>`, проверьте права `0600` на `.env.admin`, перезапустите сервис.

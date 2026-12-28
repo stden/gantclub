@@ -1,3 +1,13 @@
+<script module lang="ts">
+  import { articleListSchema, breadcrumbsSchema, sitePages } from '../../lib/site';
+
+  const breadcrumbs = [
+    { name: 'Главная', path: sitePages.home },
+    { name: 'Новости и статьи', path: sitePages.news },
+  ];
+  const newsBreadcrumbsSchema = breadcrumbsSchema(breadcrumbs);
+</script>
+
 <script lang="ts">
   import { onMount } from 'svelte';
   import { ArrowRight, ArrowUpRight } from '@lucide/svelte';
@@ -13,13 +23,8 @@
     type ClubArticle,
   } from '../../lib/articles';
   import { telegramUrl } from '../../lib/events';
-  import { articleListSchema, breadcrumbsSchema, sitePages } from '../../lib/site';
 
   let { data }: { data: { articles: ClubArticle[] } } = $props();
-  const breadcrumbs = [
-    { name: 'Главная', path: sitePages.home },
-    { name: 'Новости и статьи', path: sitePages.news },
-  ];
 
   let published = $derived(getPublishedArticles(data.articles));
   let canFilter = $state(false);
@@ -35,7 +40,7 @@
   title="Новости и статьи — GANT Club в Таллинне"
   description="Новости, анонсы и статьи дискуссионного клуба GANT Club в Таллинне: заметки о встречах, форматах и жизни клуба."
   path={sitePages.news}
-  structuredData={[breadcrumbsSchema(breadcrumbs), articleListSchema(published)]}
+  structuredData={[newsBreadcrumbsSchema, articleListSchema(published)]}
 />
 
 <div class="shell content-page">

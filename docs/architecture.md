@@ -2,7 +2,7 @@
 
 # GANT Club Architecture (100% Rust Server)
 
-All live server-side execution in GANT Club runs inside a **single Rust binary** (`backend/`, compiled to `gantclub-backend`, managed by `systemd` as `gantclub-admin.service`, listening on `127.0.0.1:3842`, compiled with `#![forbid(unsafe_code)]`). There is **zero Node.js runtime** in production.
+All live server-side execution in GANT Club runs inside a **single Rust binary** (`backend/`, compiled to `gantclub-backend`, managed by `systemd` as `gantclub-admin.service`, listening on loopback `127.0.0.1` via env config, compiled with `#![forbid(unsafe_code)]`). There is **zero Node.js runtime** in production.
 
 SvelteKit (`@sveltejs/adapter-static`) is used strictly at **build time** to prerender static HTML, CSS, JavaScript, `robots.txt`, `sitemap.xml`, `rss.xml`, `llms.txt`, and `llms-full.txt` into `build/`. Caddy terminates TLS and serves those static files directly while reverse-proxying all dynamic traffic to the Rust server.
 
@@ -23,7 +23,7 @@ flowchart TB
     Caddy["Caddy Edge (TLS, HTTP/2-3, zstd/gzip)"]
     Static["Static HTML in build/ (file_server, no Node.js runtime)"]
 
-    subgraph RustServer["Rust Server: gantclub-backend (Axum + Tokio + dara, 127.0.0.1:3842)"]
+    subgraph RustServer["Rust Server: gantclub-backend (Axum + Tokio + dara, loopback)"]
         Admin["Admin UI and API (/admin/, /api/admin/*)"]
         FientaSync["Fienta Auto-Sync (15m, /api/admin/fienta-sync)"]
         Members["Members, OAuth and Billing (/api/member/*)"]
@@ -69,7 +69,7 @@ flowchart TB
 
 | Subsystem | Source Files | Routes / Responsibility | Key Crates |
 | --- | --- | --- | --- |
-| **HTTP Host & Composition** | `backend/src/main.rs`, `backend/src/lib.rs`, `backend/src/config.rs` | Loads `.env.admin` / `.env.members`, merges Admin, Member, and MCP routers, enforces body limits and panic handling, binds `127.0.0.1:3842` | `axum`, `tokio`, `tower-http`, `dara-config`, `dara-service` |
+| **HTTP Host & Composition** | `backend/src/main.rs`, `backend/src/lib.rs`, `backend/src/config.rs` | Loads `.env.admin` / `.env.members`, merges Admin, Member, and MCP routers, enforces body limits and panic handling, binds loopback (`127.0.0.1`) via env config | `axum`, `tokio`, `tower-http`, `dara-config`, `dara-service` |
 | **Admin UI & API** | `backend/src/admin_http.rs`, `backend/src/auth.rs`, `backend/src/announcement.rs` | Serves `/admin/` and `/api/admin/*`, scrypt password authentication, rate-limited login, announcement parsing, event image uploads, member list review | `axum`, `scrypt`, `subtle`, `hmac`, `dara-rate-limit`, `dara-sanitize` |
 | **Members, OAuth & Billing** | `backend/src/member/http.rs`, `oauth.rs`, `email.rs`, `fienta.rs`, `availability.rs`, `store.rs`, `access.rs` | Handles `/api/member/*`, OIDC + PKCE (`S256`) with JWKS verification, 6-digit SMTP OTP codes, Fienta card price/order verification, membership validity and renewal rules | `reqwest`, `jsonwebtoken`, `lettre`, `scraper`, `sha2`, `chrono-tz`, `dara-http-client` |
 | **MCP API** | `backend/src/mcp.rs` | Streamable HTTP JSON-RPC 2.0 endpoint at `/api/mcp` and discovery at `/.well-known/mcp.json`; public read tools, resources, and Bearer-protected write tools | `dara-mcp-server`, `serde_json` |
