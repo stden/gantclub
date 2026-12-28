@@ -1,0 +1,204 @@
+.membership {
+  display: grid;
+  max-width: 1060px;
+  margin-block: 24px 40px;
+  background: #fffefa;
+  border-radius: 16px;
+  box-shadow: 0 8px 36px #161c2f0e, 0 0 0 1px #12172d0d;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.member-panel {
+  background: linear-gradient(160deg, #0b1329f5 4%, #0c152ac9 44%, #0b1429e6),
+              url('/images/club-conversation.webp') 56% center / cover;
+  padding: 26px 22px;
+  color: #fffefa;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: start;
+  gap: 28px;
+  line-height: 1.52;
+  font-size: 15px;
+}
+.member-intro h1 {
+  font-size: 29px;
+  line-height: 1.17;
+  color: #ffda84;
+  text-wrap: balance;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #e6b851a6;
+  margin-bottom: 16px;
+}
+.member-billing { display: grid; justify-items: start; gap: 7px; font-size: 14px; }
+.member-price { font-size: 17px; }
+.member-price strong { font: 800 29px/1.1 var(--display); color: #ffda84; }
+.member-billing .button { margin-top: 10px; }
+.member-billing small { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.member-billing .billing-note { color: #ffdf97; }
+.member-body { min-width: 0; align-self: center; padding: 25px 20px; }
+.member-body h2 { font-size: 24px; line-height: 1.25; }
+.member-form, .member-stack, .member-providers { display: grid; gap: 15px; }
+.member-stack { gap: 20px; line-height: 1.55; }
+.member-stack a:not(.button) { color: var(--blue); text-decoration: underline; }
+.member-stack .success-icon { color: #287348; }
+.member-providers { gap: 10px; }
+.member-providers .button { justify-content: space-between; }
+.member-quick-auth { display: grid; gap: 10px; margin-bottom: 18px; }
+.member-google-btn { width: 100%; justify-content: space-between; gap: 10px; text-align: left; }
+.member-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.member-divider::before, .member-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+.member-body label { display: grid; gap: 6px; line-height: 1.35; font-size: 14px; font-weight: 600; }
+.member-body label b { color: #ae3427; }
+.member-body input {
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+  padding: 8px 12px;
+  font: 400 16px/1.4 'Golos Text', Arial, sans-serif;
+  color: var(--ink);
+  border: 1px solid #c9a669;
+  border-radius: 7px;
+  background: #fbfaf6;
+  transition: background-color .15s, border-color .15s;
+}
+.member-body input:hover { border-color: #936c27; }
+.member-body input:focus { background: white; border-color: var(--blue); outline: 2px solid #2247e72e; outline-offset: 0; }
+.member-body input:read-only { color: var(--muted); border-color: var(--line); background: var(--surface); }
+.membership button { font-family: inherit; color: inherit; background: transparent; cursor: pointer; }
+.membership button:disabled { cursor: default; opacity: .62; }
+.membership .gold { background: #f3c363; color: #161928; padding-inline: 23px; font-size: 15px; }
+.membership .gold:hover:not(:disabled) { background: #ffda85; }
+.member-panel :focus-visible { outline-color: #fff; }
+.membership .plain {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: none;
+  padding: 0;
+  font-size: 14px;
+  font-weight: 600;
+  min-height: 44px;
+}
+.membership .plain:hover, .membership .plain:active { color: var(--blue); text-decoration: underline; }
+.member-billing .plain { color: #ffda84; text-decoration: underline; text-underline-offset: 4px; }
+.member-billing .plain:hover, .member-billing .plain:active { color: #fff; }
+.member-actions, .member-top { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 5px 16px; }
+.member-actions { margin-top: 4px; }
+.member-feedback { color: #216040; font-size: 15px; line-height: 1.45; margin-top: 16px; }
+.member-feedback.is-error { color: #aa2c22; }
+.member-hint { color: var(--muted); font-size: 13px; line-height: 1.5; }
+@media (max-width: 480px) {
+  .member-actions > * { width: 100%; }
+  .member-form { gap: 12px; }
+  .member-hint { text-align: center; }
+}
+@media (min-width: 530px) {
+  .member-body { padding: 36px 44px; }
+  .member-panel { padding: 32px 38px; }
+}
+@media (min-width: 800px) {
+  .membership { grid-template-columns: 39% minmax(0, 1fr); margin-block: 44px 60px; min-height: 565px; }
+  .member-panel { padding: 46px 32px; font-size: 16px; background-image: linear-gradient(180deg, #0a1429f5, #0e162bd1 32%, #0d14273b 56%, #0a1326f5 87%), url('/images/club-conversation.webp'); }
+  .member-body { padding: 40px 42px; }
+  .member-billing { font-size: 15px; }
+  .member-intro h1 { font-size: 31px; padding-bottom: 22px; margin-bottom: 20px; }
+}
+@media (min-width: 1030px) {
+  .member-panel { padding: 48px 40px; }
+  .member-body { padding: 42px 64px; }
+  .member-intro h1 { font-size: 36px; }
+  .member-price strong { font-size: 34px; }
+}
+.member-secret { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; background: var(--surface); border-radius: 8px; }
+.member-secret code { user-select: all; font-size: 15px; }
+.member-secret button { flex-shrink: 0; width: 44px; }
+
+.member-role-badge {
+  display: inline-flex;
+  align-items: center;
+  margin-block-end: 10px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 218, 132, 0.55);
+  background: rgba(243, 195, 99, 0.14);
+  color: #ffda84;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.member-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block-end: 18px;
+  border-block-end: 1px solid var(--line);
+  padding-block-end: 10px;
+}
+.member-tabs button {
+  min-block-size: 44px;
+  padding: 8px 16px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+  background: var(--surface);
+}
+.member-tabs button.is-active {
+  color: #fbf8f1;
+  background: #0b162c;
+  border-color: #0b162c;
+}
+.member-directory { display: grid; gap: 14px; min-width: 0; }
+.member-dir-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.member-dir-actions .button { min-block-size: 44px; padding: 8px 14px; }
+.member-dir-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+.member-dir-card {
+  display: grid;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fbfaf6;
+  min-width: 0;
+}
+.member-dir-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.member-dir-head strong { font-family: var(--display); font-size: 16px; color: var(--ink); }
+.member-dir-badges { display: flex; flex-wrap: wrap; gap: 6px; }
+.member-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #474b5a;
+  background: #e8e7e1;
+}
+.member-badge.is-admin { color: #0b162c; background: #f5cf70; }
+.member-badge.is-verified { color: #174437; background: #def1e6; }
+.member-badge.is-active-sub { color: #0e3d75; background: #dceaff; }
+.member-dir-meta { display: grid; gap: 5px; font-size: 13px; color: var(--muted); }
+.member-dir-meta > div { display: flex; flex-wrap: wrap; gap: 4px 10px; min-width: 0; }
+.member-dir-meta dt { font-weight: 600; color: var(--ink); min-width: 88px; }
+.member-dir-meta dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.member-dir-meta a { color: var(--blue); text-decoration: underline; text-underline-offset: 3px; }
+.member-dir-footer { display: flex; justify-content: flex-end; }
+.member-role-btn { min-block-size: 44px; padding: 8px 14px; font-size: 13px; }
+.member-dir-pages { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.member-dir-pages .button { min-block-size: 44px; padding: 8px 14px; }

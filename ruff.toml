@@ -1,0 +1,7 @@
+target-version = "py312"
+
+[lint]
+extend-select = ["B", "I", "S"]
+
+[lint.per-file-ignores]
+"tests/e2e/**/*.py" = ["S101"]

@@ -1,0 +1,9 @@
+exclude_dirs:
+  - node_modules
+  - backend
+  - build
+  - releases
+  - .svelte-kit
+  - coverage
+skips:
+  - B101

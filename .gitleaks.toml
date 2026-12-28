@@ -1,0 +1,101 @@
+title = "GANT Club Gitleaks configuration"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "gantclub-session-secret"
+description = "GANT Club hardcoded SESSION_SECRET"
+regex = '''\bSESSION_SECRET\s*[:=]\s*["']?([A-Za-z0-9_+/=-]{16,})["']?'''
+secretGroup = 1
+keywords = ["SESSION_SECRET"]
+  [[rules.allowlists]]
+  description = "Ignore example and test placeholder session secrets"
+  regexes = [
+    '''64charRandomHex''',
+    '''change-me''',
+    '''placeholder''',
+    '''dev-secret''',
+    '''test-secret''',
+    '''example''',
+    '''[a-z]+_[a-z]+_[a-z]+''',
+  ]
+
+[[rules]]
+id = "gantclub-mcp-admin-token"
+description = "GANT Club hardcoded MCP_ADMIN_TOKEN"
+regex = '''\bMCP_ADMIN_TOKEN\s*[:=]\s*["']?([A-Za-z0-9_.+/=-]{12,})["']?'''
+secretGroup = 1
+keywords = ["MCP_ADMIN_TOKEN"]
+  [[rules.allowlists]]
+  description = "Ignore documentation and E2E synthetic prefixes"
+  regexes = [
+    '''change-me''',
+    '''placeholder''',
+    '''example''',
+    '''mcp-e2e-''',
+    '''[a-z]+_[a-z]+_[a-z]+''',
+  ]
+
+[[rules]]
+id = "gantclub-fienta-api-key"
+description = "GANT Club hardcoded FIENTA_API_KEY"
+regex = '''\bFIENTA_API_KEY\s*[:=]\s*["']?([A-Za-z0-9_.+/=-]{12,})["']?'''
+secretGroup = 1
+keywords = ["FIENTA_API_KEY"]
+  [[rules.allowlists]]
+  description = "Ignore documentation placeholders"
+  regexes = [
+    '''change-me''',
+    '''placeholder''',
+    '''example''',
+    '''[a-z]+_[a-z]+_[a-z]+''',
+  ]
+
+[[rules]]
+id = "gantclub-postgres-url-password"
+description = "Hardcoded PostgreSQL credentials in connection string"
+regex = '''postgres(?:ql)?://[^/\s:@"']+:([^@\s$"']+)@[A-Za-z0-9.-]+'''
+secretGroup = 1
+keywords = ["postgres://", "postgresql://"]
+  [[rules.allowlists]]
+  description = "Ignore local loopback test URLs and placeholders"
+  regexTarget = "line"
+  regexes = [
+    '''@(?:127\.0\.0\.1|localhost|postgres)\b''',
+    '''change-me''',
+    '''placeholder''',
+    '''password''',
+    '''<[^>]+>''',
+  ]
+
+[[allowlists]]
+description = "Ignore local untracked env files, generated artifacts, and lockfiles"
+paths = [
+  '''^\.env\.admin$''',
+  '''^\.env\.members$''',
+  '''^AGENTS\.md$''',
+  '''^\.members/''',
+  '''^\.data-backups/''',
+  '''^node_modules/''',
+  '''^\.svelte-kit/''',
+  '''^build/''',
+  '''^releases/''',
+  '''^coverage/''',
+  '''^backend/target/''',
+  '''^package-lock\.json$''',
+  '''^backend/Cargo\.lock$''',
+]
+
+[[allowlists]]
+description = "Allow public IndexNow verification key and synthetic unit-test scrypt salt"
+paths = [
+  '''^scripts/indexnow\.mjs$''',
+  '''^backend/tests/backend_tests\.rs$''',
+  '''^\.gitleaks\.toml$''',
+]
+regexes = [
+  '''8f3c2e7b4a915d60e12c8b4f903a7d1e''',
+  '''a8aea3b2c8a5e7f5bf74fc9affe5f6a6''',
+  '''0123456789abcdef0123456789abcdef''',
+]

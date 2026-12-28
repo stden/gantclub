@@ -1,0 +1,787 @@
+{
+  "venues": [
+    {
+      "name": "Art Gallery",
+      "streetAddress": "Roseni 10",
+      "postalCode": "10111",
+      "district": "Rotermanni kvartal",
+      "lat": 59.439437,
+      "lon": 24.755928
+    },
+    {
+      "streetAddress": "Tondi 27",
+      "postalCode": "11316",
+      "district": "Kristiine",
+      "lat": 59.410027,
+      "lon": 24.731327
+    },
+    {
+      "name": "XO Studio",
+      "streetAddress": "Pärnu mnt 146",
+      "postalCode": "11317",
+      "district": "Kitseküla",
+      "lat": 59.410108,
+      "lon": 24.73576
+    },
+    {
+      "name": "T35 — The Breakfast Club",
+      "streetAddress": "Tööstuse tänav 35",
+      "postalCode": "10411",
+      "district": "Kalamaja",
+      "lat": 59.446833,
+      "lon": 24.730592
+    },
+    {
+      "name": "Sarle Art Gallery & Studio",
+      "streetAddress": "Aia 17",
+      "postalCode": "10111",
+      "district": "Vanalinn",
+      "lat": 59.43996,
+      "lon": 24.750551
+    },
+    {
+      "name": "IMO Lounge",
+      "streetAddress": "Lootsi 8",
+      "postalCode": "10151",
+      "district": "Sadama",
+      "lat": 59.4415803,
+      "lon": 24.7658379
+    }
+  ],
+  "events": [
+    {
+      "id": "gant-2026-11-23-travel-stories",
+      "slug": "travel-stories",
+      "startDate": "2026-11-23T18:30:00+02:00",
+      "status": "completed",
+      "category": "Путешествия",
+      "title": {
+        "ru": "Путешествия, о которых хочется рассказывать",
+        "en": "Travel Stories Worth Telling",
+        "et": "Reisid, millest tahaks rääkida",
+        "uk": "Подорожі, про які хочеться розповідати"
+      },
+      "description": {
+        "ru": "Путешественница Ольга рассказала, как собирает маршруты авторских туров, а её попутчики поделились историями из поездок. Вместе обсудили, что остаётся в памяти после возвращения домой.",
+        "en": "An evening of candid travel stories, unexpected turns, and the places that changed how we see the world.",
+        "et": "Õhtu ausatest reisilugudest, ootamatutest pööretest ja paikadest, mis muutsid meie maailmapilti.",
+        "uk": "Мандрівниця Ольга розповіла, як складає маршрути авторських турів, а її супутники поділилися історіями з поїздок. Разом обговорили, що робить подорож по-справжньому незабутньою."
+      },
+      "endDate": "2026-11-23T20:00:00+02:00",
+      "venue": {
+        "streetAddress": "Tondi 27",
+        "postalCode": "11316",
+        "district": "Kristiine",
+        "lat": 59.410027,
+        "lon": 24.731327
+      },
+      "speakers": [
+        {
+          "name": "Ольга А.",
+          "role": "Путешественница, организатор авторских туров"
+        }
+      ],
+      "offers": [
+        {
+          "price": 10,
+          "currency": "EUR",
+          "url": "https://fienta.com/et/puteshestviya-o-kotoryh-hochetsya-rasskazyvat"
+        }
+      ],
+      "sourceUrl": "https://viidad.ee/tallinn/events/tondi-27-tallinn-2026-11-23"
+    },
+    {
+      "id": "gant-2026-11-25-ai-career",
+      "slug": "ai-and-your-career",
+      "startDate": "2026-11-25T18:30:00+02:00",
+      "status": "completed",
+      "category": "Технологии",
+      "title": {
+        "ru": "ИИ и ваша карьера",
+        "en": "AI and Your Career",
+        "et": "Tehisintellekt ja sinu karjäär",
+        "uk": "ШІ та ваша кар’єра"
+      },
+      "description": {
+        "ru": "Обсудили, как ИИ меняет рабочие задачи и какие навыки пригодятся в профессии. Участники поделились своими примерами и разобрали применение ИИ в работе с идеями и документами.",
+        "en": "We discussed how AI is changing everyday work tasks and which skills matter most in modern careers. Participants shared real examples and practical ways to use AI tools.",
+        "et": "Arutasime, kuidas tehisintellekt muudab tööülesandeid ja millised oskused muutuvad erialas olulisemaks. Osalejad jagasid oma näiteid ja praktilist kogemust.",
+        "uk": "Обговорили, як ШІ змінює робочі завдання та які навички знадобляться у професії. Учасники поділилися власними прикладами та розібрали практичне застосування штучного інтелекту."
+      },
+      "endDate": "2026-11-25T20:30:00+02:00",
+      "venue": {
+        "name": "Sarle Art Gallery & Studio",
+        "streetAddress": "Aia 17",
+        "postalCode": "10111",
+        "district": "Vanalinn",
+        "lat": 59.43996,
+        "lon": 24.750551
+      },
+      "sourceUrl": "https://tbcest.eu/events/gant-ai-career"
+    },
+    {
+      "id": "gant-2026-12-03-financial-fraud",
+      "slug": "recognizing-financial-fraud",
+      "startDate": "2026-12-03T18:00:00+02:00",
+      "status": "completed",
+      "category": "Финансы",
+      "title": {
+        "ru": "Как распознать финансовых мошенников",
+        "en": "How to Spot Financial Scammers",
+        "et": "Kuidas tunda ära finantspetturid",
+        "uk": "Як розпізнати фінансових шахраїв"
+      },
+      "description": {
+        "ru": "Открытый разговор о том, как распознать обман, защитить свои деньги и куда обращаться за помощью. На встрече разбирали реальные ситуации, от телефонных звонков до поддельных инвестиционных платформ.",
+        "en": "Real-life examples of modern financial scams, psychological triggers, and practical ways to protect your savings.",
+        "et": "Päriselulised näited kaasaegsetest petuskeemidest ja praktilised nipid oma raha kaitsmiseks.",
+        "uk": "Відкрита розмова про те, як розпізнати обман, захистити свої гроші та куди звертатися по допомогу. На зустрічі розбирали реальні ситуації та схеми шахрайства."
+      },
+      "endDate": "2026-12-03T20:00:00+02:00",
+      "venue": {
+        "name": "T35 — The Breakfast Club",
+        "streetAddress": "Tööstuse tänav 35",
+        "postalCode": "10411",
+        "district": "Kalamaja",
+        "lat": 59.446833,
+        "lon": 24.730592
+      },
+      "languages": [
+        "ru"
+      ],
+      "offers": [
+        {
+          "price": 0,
+          "currency": "EUR",
+          "url": "https://fienta.com/et/finansovye-moshenniki-kak-raspoznat-obman-i-sohranit-dengi"
+        }
+      ],
+      "sourceUrl": "https://eventeeka.com/ru/tallinn/event/finansovye-moshenniki-kak-raspoznat-obman-i-sohranit-dengi/fi-217967"
+    },
+    {
+      "id": "gant-2026-12-10-relocation",
+      "slug": "relocation-new-life",
+      "startDate": "2026-12-10T18:30:00+02:00",
+      "status": "completed",
+      "category": "Дискуссия",
+      "title": {
+        "ru": "Релокация. Новая страна, новая жизнь?",
+        "en": "Relocation: New Country, New Life?",
+        "et": "Relokatsioon: uus riik, uus elu?",
+        "uk": "Релокація. Нова країна, нове життя?"
+      },
+      "description": {
+        "ru": "Поговорим с Катрин Шейн о переезде, поиске своего круга и о том, когда новая страна становится домом. Обсудим, как справляться с ожиданиями от переезда и сохранять связь с близкими.",
+        "en": "An honest conversation about moving abroad, building a new home, adapting to change, and finding your circle.",
+        "et": "Aus vestlus uude riiki kolimisest, kohanemisest, identiteedist ja oma kogukonna leidmisest.",
+        "uk": "Поговоримо з Катрін Шейн про переїзд, пошук свого кола та про те, коли нова країна стає домом. Обговоримо, як справлятися з очікуваннями та зберігати зв’язок із близькими."
+      },
+      "endDate": "2026-12-10T20:00:00+02:00",
+      "speakers": [
+        {
+          "name": "Катрин Шейн",
+          "role": "Инструктор телесных практик и осознанного образа жизни"
+        }
+      ],
+      "languages": [
+        "ru"
+      ],
+      "offers": [
+        {
+          "price": 10,
+          "currency": "EUR",
+          "url": "https://fienta.com/et/novaya-strana-novaya-zhizn-ili-novyy-vyzov"
+        }
+      ],
+      "sourceUrl": "https://eventeeka.com/ru/tallinn/event/relokatsiya/fi-217520"
+    },
+    {
+      "id": "gant-2026-12-16-perfumes",
+      "slug": "perfume-beyond-rules",
+      "startDate": "2026-12-16T19:00:00+02:00",
+      "status": "scheduled",
+      "category": "Парфюмерия",
+      "title": {
+        "ru": "Духи вне правил",
+        "en": "Perfume Beyond Rules",
+        "et": "Parfüümid väljaspool reegleid",
+        "uk": "Парфуми поза правилами"
+      },
+      "description": {
+        "ru": "Попробуем ароматы независимых брендов и обсудим с парфюмером Александрой Линд, почему они вызывают разные эмоции. Она представит подборку с выставки нишевой парфюмерии Polaris Olfactive в Стокгольме.",
+        "en": "An evening dedicated to niche perfumery, scent memory, and how fragrances express mood and character.",
+        "et": "Õhtu nišiparfümeeriast, lõhnamälust ja sellest, kuidas lõhnad väljendavad iseloomu.",
+        "uk": "Спробуємо аромати незалежних брендів і обговоримо з парфумеркою Олександрою Лінд, чому вони викликають різні емоції та як розкриваються на шкірі."
+      },
+      "endDate": "2026-12-16T21:00:00+02:00",
+      "venue": {
+        "streetAddress": "Tondi 27",
+        "postalCode": "11316",
+        "district": "Kristiine",
+        "lat": 59.410027,
+        "lon": 24.731327
+      },
+      "speakers": [
+        {
+          "name": "Александра Линд",
+          "role": "Парфюмер"
+        }
+      ],
+      "offers": [
+        {
+          "price": 22,
+          "currency": "EUR",
+          "url": "https://fienta.com/et/duhi-vne-pravil",
+          "availability": "available"
+        }
+      ],
+      "sourceUrl": "https://stayhappening.com/e/%D0%94%D0%A3%D0%A5%D0%98-%D0%92%D0%9D%D0%95-%D0%9F%D0%A0%D0%90%D0%92%D0%98%D0%9B-E2IT0691O8J"
+    },
+    {
+      "id": "gant-2026-12-17-kings-and-toys",
+      "slug": "street-art-kings-and-toys",
+      "startDate": "2026-12-17T19:00:00+02:00",
+      "status": "scheduled",
+      "category": "Искусство",
+      "title": {
+        "ru": "Короли и игрушки",
+        "en": "Street Art: Kings and Toys",
+        "et": "Tänavakunst: kuningad ja mänguasjad",
+        "uk": "Королі та іграшки"
+      },
+      "description": {
+        "ru": "Андрей Кедрин расскажет, как устроена культура граффити и где проходит граница между уличным искусством и вандализмом. После лекции можно обсудить, как эта субкультура проявляется в Таллинне.",
+        "en": "A talk about street art culture, hidden codes of the city, and the line between vandalism and gallery art.",
+        "et": "Vestlus tänavakunstikultuurist, linna peidetud koodidest ja piirist vandalismi ning kunsti vahel.",
+        "uk": "Андрій Кедрін розповість, як влаштована культура графіті та де проходить межа між вуличним мистецтвом і вандалізмом. Після лекції — відкрита розмова з учасниками."
+      },
+      "endDate": "2026-12-17T21:30:00+02:00",
+      "venue": {
+        "name": "XO Studio",
+        "streetAddress": "Pärnu mnt 146",
+        "postalCode": "11317",
+        "district": "Kitseküla",
+        "lat": 59.410108,
+        "lon": 24.73576
+      },
+      "speakers": [
+        {
+          "name": "Андрей Кедрин",
+          "role": "Уличный художник, преподаватель"
+        }
+      ],
+      "offers": [
+        {
+          "price": 15,
+          "currency": "EUR",
+          "url": "https://fienta.com/et/koroli-i-igrushki",
+          "availability": "available"
+        }
+      ],
+      "sourceUrl": "https://stayhappening.com/e/%D0%9A%D0%9E%D0%A0%D0%9E%D0%9B%D0%98-%D0%98-%D0%98%D0%93%D0%A0%D0%A3%D0%A8%D0%9A%D0%98-E2IT0691PAS"
+    },
+    {
+      "id": "gant-2026-12-18-ai-job-market",
+      "slug": "ai-and-the-job-market",
+      "startDate": "2026-12-18T19:00:00+02:00",
+      "status": "scheduled",
+      "category": "Технологии",
+      "title": {
+        "ru": "Искусственный интеллект: как стать нужным на рынке труда?",
+        "en": "AI: How to Stay Needed on the Job Market?",
+        "et": "Tehisintellekt: kuidas jääda tööturul vajalikuks?",
+        "uk": "Штучний інтелект: як стати потрібним на ринку праці?"
+      },
+      "description": {
+        "ru": "На встрече с Денисом Степулёнком обсудим, как ChatGPT, Claude, Grok и Google Gemini меняют работу и какие навыки стоит развивать. Денис работает в IT с 1999 года, в том числе в Bolt Eesti, Oracle и Kuehne+Nagel.",
+        "en": "A practical discussion on adapting your career, learning new tools, and building irreplaceable human value.",
+        "et": "Praktiline arutelu kohanemisest, uutest oskustest ja inimlikust väärtusest tööturul.",
+        "uk": "На зустрічі з Денисом Степульонком обговоримо, як ChatGPT, Claude, Grok та Google Gemini змінюють роботу і які навички варто розвивати вже зараз."
+      },
+      "endDate": "2026-12-18T20:30:00+02:00",
+      "paragraphs": [
+        "Мир стремительно меняется. Искусственный интеллект уже трансформирует профессии, бизнес, образование и рынок труда. То, что ещё вчера казалось фантастикой, сегодня становится частью нашей повседневной жизни.",
+        "Какие специалисты будут востребованы завтра? Какие профессии изменятся или исчезнут? Какие навыки необходимо развивать уже сегодня, чтобы оставаться конкурентоспособным и не потерять свою ценность в новой экономике?",
+        "Приглашаем на открытую встречу DISCUSSION CLUB GANT, посвящённую одной из самых актуальных тем современности."
+      ],
+      "topicsTitle": "О чём поговорим?",
+      "topicSections": [
+        {
+          "title": "1. Искусственный интеллект сегодня",
+          "items": [
+            "ChatGPT — новые возможности, интеллектуальные помощники и автоматизация задач.",
+            "Claude — работа с текстами, документами и сложными запросами.",
+            "Grok — анализ информации и актуальных тенденций.",
+            "Google Gemini — инструменты для работы, творчества и продуктивности."
+          ]
+        },
+        {
+          "title": "2. Будущее профессий и рынка труда",
+          "items": [
+            "Какие профессии изменятся или исчезнут под влиянием ИИ?",
+            "Какие новые специальности появятся?",
+            "Какие специалисты будут особенно востребованы?",
+            "Может ли искусственный интеллект заменить человека?"
+          ]
+        },
+        {
+          "title": "3. Навыки будущего",
+          "items": [
+            "Какие компетенции необходимо развивать уже сегодня?",
+            "Как сохранить профессиональную ценность в эпоху автоматизации?",
+            "Почему умение работать с нейросетями становится важным преимуществом?",
+            "Как использовать ИИ для собственного развития и карьерного роста?"
+          ]
+        },
+        {
+          "title": "4. Человек и искусственный интеллект",
+          "items": [
+            "Кто эффективнее: человек или машина?",
+            "Как использовать ИИ в повседневной работе и бизнесе?",
+            "Почему будущее принадлежит тем, кто умеет сотрудничать с искусственным интеллектом?"
+          ]
+        }
+      ],
+      "audienceTitle": "Для кого эта встреча?",
+      "audience": [
+        "Для предпринимателей, руководителей, специалистов, студентов и всех, кто хочет понимать современные технологические изменения и быть готовым к будущему.",
+        "Неважно, работаете ли вы в бизнесе, образовании, маркетинге, IT или совершенно другой сфере. Искусственный интеллект уже касается практически каждого."
+      ],
+      "venue": {
+        "streetAddress": "Tondi 27",
+        "postalCode": "11316",
+        "district": "Kristiine",
+        "lat": 59.410027,
+        "lon": 24.731327
+      },
+      "speakers": [
+        {
+          "name": "Денис Степулёнок",
+          "role": "программист и преподаватель, более 25 лет в IT (с 1999 года), в том числе в Bolt Eesti, Oracle и Kuehne+Nagel"
+        }
+      ],
+      "languages": [
+        "ru"
+      ],
+      "offers": [
+        {
+          "price": 19,
+          "currency": "EUR",
+          "url": "https://fienta.com/et/iskusstvennyy-intellekt-kak-stat-nuzhnym-na-rynke-truda",
+          "availability": "available"
+        }
+      ],
+      "ticketNote": "В день мероприятия билет стоит 25 €.",
+      "sourceUrl": "https://happeningnext.com/event/КАК-СТАТЬ-НУЖНЫМ-НА-РЫНКЕ-ТРУДА-eid3a0ed3cdb4"
+    },
+    {
+      "id": "gant-2026-12-21-departed-trains",
+      "slug": "missed-trains-and-opportunities",
+      "startDate": "2026-12-21T18:30:00+02:00",
+      "status": "scheduled",
+      "category": "Дискуссия",
+      "title": {
+        "ru": "На ушедшие поезда билеты не продаются?!",
+        "en": "Are Tickets Sold for Missed Trains?!",
+        "et": "Kas lahkunud rongidele müüakse veel pileteid?!",
+        "uk": "На поїзди, що пішли, квитки не продаються?!"
+      },
+      "description": {
+        "ru": "Разговор со Станиславом Крузом об упущенных шансах, страхе перемен и решениях, на которые трудно отважиться. Обсудим, как замечать возможности и чему учат сожаления о прошлом.",
+        "en": "A thoughtful evening about second chances, missed opportunities, regret, and starting over at any age.",
+        "et": "Mõtlik õhtu uutest võimalustest, kaotatud šanssidest ja uuesti alustamisest igas vanuses.",
+        "uk": "Розмова зі Станіславом Крузом про втрачені шанси, страх змін та рішення, на які важко наважитися. Обговоримо, як помічати нові можливості."
+      },
+      "endDate": "2026-12-21T20:00:00+02:00",
+      "venue": {
+        "name": "T35 — The Breakfast Club",
+        "streetAddress": "Tööstuse tänav 35",
+        "postalCode": "10411",
+        "district": "Kalamaja",
+        "lat": 59.446833,
+        "lon": 24.730592
+      },
+      "speakers": [
+        {
+          "name": "Станислав Круз",
+          "role": "Основатель дискуссионного клуба GANT"
+        }
+      ],
+      "languages": [
+        "ru"
+      ],
+      "offers": [
+        {
+          "price": 19,
+          "currency": "EUR",
+          "url": "https://fienta.com/et/na-ushedshie-poezda-bilety-ne-prodayutsya",
+          "availability": "available"
+        }
+      ],
+      "sourceUrl": "https://eventeeka.com/ru/tallinn/event/na-ushedshie-poezda-bilety-ne-prodayutsya/fi-217974"
+    },
+    {
+      "id": "gant-2026-12-23-christmas-party",
+      "slug": "christmas-party",
+      "startDate": "2026-12-23T19:00:00+02:00",
+      "status": "scheduled",
+      "category": "Вечеринки и клубные встречи",
+      "title": {
+        "ru": "CHRISTMAS PARTY",
+        "en": "CHRISTMAS PARTY",
+        "et": "CHRISTMAS PARTY",
+        "uk": "CHRISTMAS PARTY"
+      },
+      "description": {
+        "ru": "Большой 7-часовой праздничный вечер GANT Discussion Club в IMO Lounge (19:00–02:00): рождественская ёлка и маскарадная атмосфера, дискотека с DJ, караоке, формат «Наш компакт-диск», три интерактивных конкурса, розыгрыши подарков каждые 30 минут (9 призов от партнёров, включая Beauty Line, Another World VR Arena, TulePood.ee, Detectit, Викторию Урб, Top Link, Lucky Kinnisvara Pluss и «Бесцеремонное чаепитие») и скидка 20% на меню бара.",
+        "en": "A 7-hour festive night with GANT Discussion Club at IMO Lounge (19:00–02:00): decorated Christmas tree and masquerade atmosphere, DJ disco, karaoke, Our CD track sharing, three interactive contests, partner prize draws every 30 minutes (9 gifts including Beauty Line, Another World VR Arena, TulePood.ee, Detectit, Victoria Urb, Top Link, Lucky Kinnisvara Pluss, and Besceremonnoje Tea Evening), plus 20% off the bar menu.",
+        "et": "Suur 7-tunnine GANT Discussion Clubi jõulupidu IMO Lounge’is (19:00–02:00): ehitud jõulukuusk ja maskiballi meeleolu, DJ-disko, karaoke, muusikavahetus «Meie CD», kolm kaasahaaravat võistlust, partnerite auhinnaloosid iga 30 minuti järel (9 kingitust, sh Beauty Line, Another World VR Arena, TulePood.ee, Detectit, Viktoria Urb, Top Link, Lucky Kinnisvara Pluss ja intellektuaalne teeõhtu) ning 20% soodustus baarimenüült.",
+        "uk": "Великий 7-годинний святковий вечір GANT Discussion Club в IMO Lounge (19:00–02:00): різдвяна ялинка та маскарадна атмосфера, дискотека з DJ, караоке, формат «Наш компакт-диск», три інтерактивні конкурси, розіграші подарунків від партнерів кожні 30 хвилин (9 призів, зокрема Beauty Line, Another World VR Arena, TulePood.ee, Detectit, Вікторія Урб, Top Link, Lucky Kinnisvara Pluss та «Безцеремонне чаювання») і знижка 20% на меню бару."
+      },
+      "endDate": "2026-12-24T02:00:00+02:00",
+      "paragraphs": [
+        "23 декабря GANT Discussion Club собирает друзей, участников клуба и новых гостей в IMO Lounge в районе Sadama на большой семичасовой рождественский вечер — с 19:00 до 02:00.",
+        "В центре зала гостей встретит нарядная рождественская ёлка, а маскарадная тема добавит вечеру загадочности, интриги и лёгкого поводов для первого разговора: приходите в красивых масках, необычных нарядах или с праздничным акцентом.",
+        "На праздник одинаково комфортно прийти как своей компанией, так и поодиночке — формат с ведущим, командными играми, караоке и обменом любимой музыкой помогает влиться в тёплую атмосферу с первых минут.",
+        "Вечер проведёт основатель дискуссионного клуба и ведущий мероприятий Станислав Круз, а каждые 30 минут среди участников будут разыгрываться призы от партнёров."
+      ],
+      "topicsTitle": "Подробная программа и детали вечера",
+      "topicSections": [
+        {
+          "title": "Атмосфера, ёлка и маскарад",
+          "items": [
+            "Праздничная рождественская ёлка в центре вечера и фотозона для тёплых воспоминаний.",
+            "Маски приветствуются: приходите в красивой маске, необычном образе или добавьте к наряду яркую праздничную деталь.",
+            "Дресс-код свободный и комфортный — главное, чтобы вам было удобно общаться и танцевать до двух ночи.",
+            "Знакомства в непринуждённом формате: большинство гостей GANT Club открыты к новым знакомствам, а ведущий поможет завязать разговор."
+          ]
+        },
+        {
+          "title": "Ориентировочный тайминг вечера (19:00–02:00)",
+          "items": [
+            "19:00 — сбор гостей, знакомство за баром и у ёлки, старт музыкального сопровождения.",
+            "19:30 — торжественное открытие вечера и первый розыгрыш подарков от партнёров (далее розыгрыши каждые 30 минут).",
+            "20:00–22:30 — интерактивная программа со Станиславом Крузом: «Угадай мелодию», «Тайный талант», командный Christmas Challenge и караоке.",
+            "22:30–02:00 — дискотека с DJ, формат «Наш компакт-диск», финальные розыгрыши и свободное праздничное общение."
+          ]
+        },
+        {
+          "title": "Музыка, караоке и «Наш компакт-диск»",
+          "items": [
+            "Дискотека с DJ — танцы под любимые хиты разных лет до 02:00.",
+            "Караоке — открытый микрофон для сольных номеров и дуэтов с гостями вечера.",
+            "«Наш компакт-диск» (Your Music) — приносите любимые треки, чтобы поставить их в общий плейлист и поделиться своим вкусом с другими участниками."
+          ]
+        },
+        {
+          "title": "Конкурсы вечера",
+          "items": [
+            "«Угадай мелодию — Christmas Edition»: DJ включает короткие фрагменты известных песен; кто первым назовёт трек или исполнителя, зарабатывает баллы для звания самого музыкального гостя.",
+            "«Тайный талант»: желающие вытягивают карточку с весёлым заданием — спеть строчку, станцевать, изобразить артиста или показать неожиданный талант — и получают призы.",
+            "«Christmas Challenge — командный баттл»: гости делятся на две команды и соревнуются в объяснении рождественских слов без слов, праздничных миниатюрах и угадывании продолжений песен."
+          ]
+        },
+        {
+          "title": "Подарки от партнёров (розыгрыши каждые 30 минут — 9 подарков)",
+          "items": [
+            "GANT Discussion Club — билет на любое мероприятие Дискуссионного клуба GANT в январе 2027 года.",
+            "Beauty Line — подарочный ваучер на любые выбранные услуги салона красоты.",
+            "Another World VR Arena — подарочная карта на сумму 50 € для погружения в виртуальную реальность.",
+            "TulePood.ee Ilutulestikud — подарочный ваучер на сумму 35 €.",
+            "Detectit — подарочный билет на детективную игру, где вы станете участником настоящего расследования.",
+            "Виктория Урб — подарочный ваучер на бесплатную консультацию психолога, психотерапевта и семейного психолога.",
+            "Top Link — бесплатная консультация по продвижению проекта, маркетингу и привлечению клиентов без лишнего бюджета.",
+            "Lucky Kinnisvara Pluss — специальный праздничный подарок от партнёра вечера.",
+            "«Бесцеремонное чаепитие» — билет на интеллектуальную встречу для общения и коммуникации (ведущая Рийна Нецунски — андрагог, тренер по коммуникации и личной эффективности)."
+          ]
+        },
+        {
+          "title": "Бар, кухня, кальян и скидка 20% в IMO Lounge",
+          "items": [
+            "Специальный бонус от IMO Lounge для всех гостей GANT Discussion Club — скидка 20% на меню бара весь вечер.",
+            "В течение ночи можно заказывать коктейли и напитки на свой вкус, ароматный чай и кофе.",
+            "Доступны блюда из меню ресторана и кальян."
+          ]
+        },
+        {
+          "title": "Как добраться, билеты и практическая информация",
+          "items": [
+            "Адрес: IMO Lounge, Lootsi 8, Tallinn (район Sadama, рядом с терминалом D Старого порта — автобусы 19, 25, 66 до остановки Reisisadama D-terminal; трамвай T2 до Vanasadam и через мост Admiralisild).",
+            "Входной билет: 15 € через Fienta; для владельцев годовой клубной карты GANT Club (45 €/год) — вход включён в карту.",
+            "Язык общения на вечере — русский (гости с эстонским и английским также чувствуют себя свободно).",
+            "Вопросы и связь в день вечеринки: Telegram @GantClub или телефон +372 5352 0479."
+          ]
+        }
+      ],
+      "audienceTitle": "Для кого этот вечер",
+      "audience": [
+        "Для участников GANT Discussion Club и постоянных гостей наших встреч в Таллинне.",
+        "Для тех, кто приходит поодиночке и хочет легко познакомиться в живой, дружелюбной обстановке.",
+        "Для компаний друзей, которые хотят провести предпраздничный вечер с музыкой, конкурсами и подарками."
+      ],
+      "format": "Праздничный вечер-маскарад: дискотека с DJ, караоке, конкурсы и розыгрыши каждые 30 минут",
+      "venue": {
+        "name": "IMO Lounge",
+        "streetAddress": "Lootsi 8",
+        "postalCode": "10151",
+        "district": "Sadama",
+        "lat": 59.4415803,
+        "lon": 24.7658379
+      },
+      "speakers": [
+        {
+          "name": "Станислав Круз",
+          "role": "Ведущий, организатор мероприятий и основатель дискуссионного клуба GANT"
+        }
+      ],
+      "languages": [
+        "ru"
+      ],
+      "offers": [
+        {
+          "price": 15,
+          "currency": "EUR",
+          "url": "https://fienta.com/et/christmas-party-2029",
+          "availability": "available"
+        }
+      ],
+      "sourceUrl": "https://fienta.com/et/christmas-party-2029",
+      "ticketNote": "Входной билет 15 € через Fienta. Для владельцев годовой клубной карты GANT Club (45 €/год) — вход включён. Всем гостям вечера действует скидка 20% на меню бара IMO Lounge.",
+      "closingNote": "Оставим повседневные заботы за дверью и устроим особенный рождественский вечер — музыка, конкурсы, подарки каждые 30 минут, новые знакомства и отличное настроение в кругу GANT Club!",
+      "gallery": [
+        {
+          "url": "/images/gallery/christmas-speakeasy-bar.webp",
+          "alt": "Атмосфера коктейльного бара IMO Lounge на Lootsi 8 — рождественская ёлка и тёплый свет",
+          "width": 1200,
+          "height": 675
+        },
+        {
+          "url": "/images/gallery/christmas-masquerade-dance.webp",
+          "alt": "Рождественский вечер-маскарад GANT Club — маски, музыка с DJ и подарки от партнёров",
+          "width": 1200,
+          "height": 675
+        }
+      ]
+    },
+    {
+      "id": "gant-2027-01-17-love-market",
+      "slug": "love-market",
+      "startDate": "2027-01-17T16:00:00+02:00",
+      "status": "scheduled",
+      "category": "Дискуссия",
+      "title": {
+        "ru": "Рынок любви. Мужчины выходят из игры?",
+        "en": "The Love Market: Are Men Opting Out?",
+        "et": "Armastuse turg. Kas mehed lahkuvad mängust?",
+        "uk": "Ринок кохання. Чоловіки виходять з гри?"
+      },
+      "description": {
+        "ru": "Живой разговор со Станиславом Крузом о том, почему современные отношения всё больше напоминают рынок, как соцсети и бесконечный выбор влияют на близость и можно ли строить отношения без конкуренции и запасных вариантов.",
+        "en": "A candid club discussion on modern relationships, dating apps, shifting expectations, and why trust feels harder to build.",
+        "et": "Aus klubivestlus tänapäeva suhetest, tutvumisrakendustest ja ootuste muutumisest.",
+        "uk": "Жива розмова зі Станіславом Крузом про те, чому сучасні стосунки дедалі більше нагадують ринок, як соцмережі й нескінченний вибір впливають на близькість і чи можна будувати стосунки без конкуренції."
+      },
+      "paragraphs": [
+        "Кажется, мы незаметно перешли в эпоху, когда отношения всё больше напоминают рынок: каждый выбирает, сравнивает, оценивает и ищет лучший вариант. Но всё меньше людей готовы остановиться и по-настоящему строить отношения.",
+        "Мужчина должен быть успешным, надёжным, внимательным, финансово независимым, эмоционально зрелым и при этом не слишком требовательным. Женщина тоже сталкивается с противоречивыми ожиданиями, а социальные сети и бесконечный выбор создают иллюзию, что где-то всегда есть кто-то лучше.",
+        "В результате любовь иногда превращается в своеобразную инвестицию: один вкладывает время, внимание и чувства, другой продолжает искать новые возможности."
+      ],
+      "topicsTitle": "О чём будем говорить",
+      "topics": [
+        "Действительно ли мужчины разочаровались в отношениях и начинают выходить из игры?",
+        "Почему современная любовь всё больше напоминает рынок потребления?",
+        "Стали ли социальные сети и приложения знакомств препятствием для настоящей близости?",
+        "Почему человеку уже недостаточно быть любимым — ему постоянно нужно подтверждение собственной ценности?",
+        "Где заканчивается забота и начинается эмоциональная зависимость?",
+        "Почему мужчины всё чаще выбирают одиночество вместо отношений, в которых приходится постоянно сдавать экзамен?",
+        "Можно ли построить отношения без манипуляций, конкуренции и запасных вариантов?",
+        "Что сегодня означает быть мужчиной в отношениях и какую роль он хочет в них занимать?"
+      ],
+      "keyQuestion": "Мы действительно ищем любовь или пытаемся найти человека, который избавит нас от собственного одиночества?",
+      "closingNote": "Возможно, настоящая близость начинается там, где заканчивается торговля человеческими достоинствами.",
+      "format": "Живой разговор, обмен опытом и открытая дискуссия",
+      "registrationUrl": "https://t.me/GantClub",
+      "registrationNote": "Дополнительная информация и регистрация — в личных сообщениях Telegram.",
+      "venue": {
+        "name": "Art Gallery",
+        "streetAddress": "Roseni 10",
+        "postalCode": "10111",
+        "district": "Rotermanni kvartal",
+        "lat": 59.439437,
+        "lon": 24.755928
+      },
+      "speakers": [
+        {
+          "name": "Станислав Круз",
+          "role": "Основатель дискуссионного клуба GANT"
+        }
+      ],
+      "languages": [
+        "ru"
+      ],
+      "image": {
+        "url": "/images/gallery/love-market-gallery.webp",
+        "alt": "Дискуссия «Рынок любви. Мужчины выходят из игры?» в Art Gallery в квартале Ротерманни",
+        "width": 1200,
+        "height": 675
+      }
+    }
+  ],
+  "articles": [
+    {
+      "id": "gant-article-web-security-and-seo-textbook",
+      "slug": "web-security-and-seo-textbook",
+      "kind": "article",
+      "status": "published",
+      "publishedAt": "2026-12-24T15:45:00+02:00",
+      "author": "GANT Club",
+      "tags": [
+        "безопасность",
+        "уязвимости",
+        "seo",
+        "owasp",
+        "учебник",
+        "веб-разработка"
+      ],
+      "title": {
+        "ru": "Учебник по веб-уязвимостям и SEO: от всех 38 видов атак до индексации и AI-поиска",
+        "en": "Web Vulnerabilities & SEO Textbook: All 38 Attack Classes, Hardening, and Search Optimization",
+        "et": "Veebiturvalisuse ja SEO õpik: kõik 38 ründeklassi, kaitse ja otsimootorite optimeerimine",
+        "uk": "Підручник з веб-уразливостей і SEO: від усіх 38 класів атак до індексації та AI-пошуку"
+      },
+      "summary": {
+        "ru": "Системное руководство для разработчиков и владельцев сайтов: разбор всех 38 классов веб-атак (OWASP Top 10 / CWE), HTTP-заголовки и CSP, автосканеры в CI/CD, а также техническое, контентное и AI SEO (GEO).",
+        "en": "Practical handbook covering all 38 web attack classes (OWASP Top 10 / CWE), strict security headers, CI/CD scanners, and technical, content, and AI search optimization (GEO).",
+        "et": "Praktiline õpik kõigist 38 veebirünnaku klassist (OWASP Top 10 / CWE), rangetest turvapäistest, CI/CD skanneritest ning tehnilisest, sisu- ja AI-otsingu optimeerimisest (GEO).",
+        "uk": "Практичний посібник про всі 38 класів веб-атак (OWASP Top 10 / CWE), суворі HTTP-заголовки та CSP, автосканери в CI/CD, а також технічне, контентне й AI SEO (GEO)."
+      },
+      "body": {
+        "ru": "Этот учебник объединяет инженерную практику веб-безопасности и поисковой оптимизации (SEO и AI-поиска GEO) на реальном стеке проекта GANT Club: статический фронтенд SvelteKit, сервер на Rust без unsafe-кода, PostgreSQL, Caddy и автоматический контроль качества в CI/CD.\n\n## Глава 1. Архитектура безопасности веб-сайта и модель угроз\n\nНадёжная защита начинается не с платных брандмауэров, а с минимизации поверхности атаки. Когда публичные страницы генерируются заранее в виде статического HTML, а динамическая логика изолирована в одном процессе на безопасном языке, большинство классических серверных атак становятся невозможными конструктивно.\n\n### Ключевые принципы защиты (Defense-in-Depth)\n- Разделение контуров: публичную витрину раздаёт Caddy напрямую как статические файлы без Node.js в продакшене, а привилегированные операции работают в бинарнике на Rust на петлевом адресе 127.0.0.1:3842.\n- Безопасность памяти: глобальный запрет небезопасного кода на уровне компилятора (#![forbid(unsafe_code)]) исключает переполнения буфера и ошибки работы с памятью.\n- Параметризованные запросы: PostgreSQL принимает запросы только через биндинги sqlx с параметрами вида $1, $2, что полностью закрывает SQL-инъекции.\n- Ограничение ресурсов и таймаутов: глобальный лимит HTTP-тела (12 МиБ), жёсткий лимит JSON в кабинете (16 КиБ), предел загрузок изображений (8 МиБ) и ограничение частоты запросов по IP.\n\n## Глава 2. Полный каталог всех 38 классов веб-уязвимостей\n\nНиже собраны все основные классы атак, описанные в стандартах OWASP Top 10, OWASP API Security Top 10, OWASP LLM Top 10 и классификаторе MITRE CWE.\n\n### Категория A. Инъекции (8 классов)\n- SQL Injection (Classic, Blind, Time-Based, Second-Order · CWE-89): подмена логики SQL-запроса при конкатенации строк. Лечится исключительно параметризованными биндингами и проверками ограничений в схеме БД.\n- Cross-Site Scripting — XSS (Reflected, Stored, DOM-Based, Mutation XSS · CWE-79): выполнение чужого JavaScript через HTML-атрибуты, innerHTML или небезопасные URI. Блокируется автоэкранированием, строгой CSP и политикой Trusted Types.\n- Server-Side Template Injection (SSTI · CWE-1336): исполнение кода внутри серверного шаблонизатора. Исключается при использовании предварительно скомпилированной статики.\n- OS Command и Argument Injection (CWE-78 / CWE-88): подстановка символов оболочки и флагов в системные вызовы. Предотвращается отказом от sh -c и жёсткими белыми списками аргументов.\n- XXE и XML Bomb / Billion Laughs (CWE-611 / CWE-776): чтение локальных файлов или исчерпание памяти через внешние сущности DOCTYPE. Лечится запретом DTD/DOCTYPE до парсинга XML.\n- CRLF-инъекция и подмена заголовков HTTP / SMTP / ICS (CWE-93 / CWE-113): внедрение переводов строк для инъекции заголовков cookie или писем. Предотвращается валидацией заголовков и экранированием символов в .ics и email.\n- JSON-LD Breakout Injection (CWE-79): досрочное закрытие скриптового блока микроразметки через символ <. Блокируется заменой каждого < на \\u003c перед выводом JSON-LD.\n- LDAP / NoSQL / GraphQL / Log Injection (CWE-90 / CWE-943 / CWE-117): передача объектов-операторов или поддельных строк логов. Исключается строгой типизацией моделей и структурированным логированием.\n\n### Категория B. Аутентификация, сессии и OAuth (6 классов)\n- Credential Stuffing и Brute Force (CWE-307): автоматический подбор паролей и одноразовых кодов. Останавливается троттлингом KeyedRateLimiter на IP и ресурсоёмким хэшированием.\n- Session Hijacking, Fixation и Replay (CWE-384 / CWE-613): кража или повторное использование чужой сессии. Закрывается флагами HttpOnly, Secure, SameSite и ротацией токена при каждом входе.\n- JWT Forgery (alg: none, путаница RS256/HS256 · CWE-347): принятие неподписанных токенов или проверка подписи неверным типом ключа. Требует явного списка алгоритмов, iss, aud, exp и проверки по JWKS.\n- Атаки на OAuth 2.0 / OIDC (redirect_uri, state, PKCE, Mix-Up, nonce · CWE-352 / CWE-601): перехват кода авторизации или вход в чужой аккаунт. Лечится привязкой криптографического state к HttpOnly-cookie, PKCE code_verifier и однократным погашением state + nonce.\n- Взлом паролей и атаки по времени (Timing Attacks · CWE-916 / CWE-208): быстрые хэши без растяжения и обычное сравнение == выдают секрет по микросекундной задержке. Предотвращается scrypt и сравнением за постоянное время (ConstantTimeEq).\n- Account Enumeration и злоупотребление OTP (CWE-204 / CWE-640): вычисление существующих email по тексту ошибки и спам письмами. Лечится единым ответом на ошибку входа и лимитами отправки.\n\n### Категория C. Контроль доступа и бизнес-логика (4 класса)\n- IDOR / BOLA (CWE-639): доступ к чужим анкетам или черновикам сменой идентификатора в запросе. Закрывается проверкой владельца сессии и разделением прав на черновики.\n- Вертикальное повышение привилегий и Mass Assignment (CWE-285 / CWE-915): передача лишних полей вроде role=admin в профиль или вызов админ-методов. Блокируется явным выбором полей и проверкой роли на сервере.\n- Состояния гонки и TOCTOU (CWE-362): параллельное перезаписывание данных или двойное погашение токена. Лечится оптимистичной блокировкой If-Match (HTTP 409 Conflict) и транзакциями БД.\n- Ошибки бизнес-логики и переполнение целых чисел (CWE-840 / CWE-190): отрицательные количества или переполнение счётчиков билетов. Исключается проверками диапазона, арифметикой i128 и формальной верификацией (Rattle / AnTT).\n\n### Категория D. Браузерные и кросс-доменные атаки (8 классов)\n- Cross-Site Request Forgery — CSRF (CWE-352): отправка запросов со стороннего сайта от имени жертвы с её cookie. Останавливается тройной защитой: SameSite, проверкой Origin и требованием кастомного заголовка/Content-Type.\n- Clickjacking / UI Redressing (CWE-1021): подмена интерфейса под прозрачным iframe. Закрывается X-Frame-Options и директивой CSP frame-ancestors.\n- Ошибки CORS, XS-Leaks и изоляция источников (CWE-942): возврат произвольного Origin с credentials. Предотвращается политиками COOP same-origin, CORP same-site и отказом от wildcard-CORS.\n- Reverse Tabnabbing (CWE-1022): перенаправление исходной вкладки через window.opener. Блокируется атрибутом rel=\"noopener noreferrer\" на всех внешних ссылках.\n- Open Redirect (CWE-601): увод пользователя на фишинг через параметры редиректа. Лечится жёстким построением только внутренних относительных маршрутов.\n- Prototype Pollution и DOM Clobbering (CWE-1321): заражение прототипов объектов JS через __proto__. Исключается запретом __proto__ в линтерах и строгой типизацией на сервере.\n- Компрометация сторонних CDN и Magecart (CWE-829): подмена внешних скриптов. Решается локальным бандлингом всего JS и шрифтов с политикой script-src 'self'.\n- MIME-сниффинг и подмена типов (CWE-430): исполнение текста или картинок как JS. Блокируется заголовком X-Content-Type-Options: nosniff.\n\n### Категория E. Серверные, сетевые и протокольные атаки (8 классов)\n- SSRF, Cloud Metadata и DNS Rebinding (CWE-918): серверные запросы на 127.0.0.1 или 169.254.169.254. Закрывается полным отказом от серверных запросов по пользовательским URL.\n- Path Traversal и Zip Slip (CWE-22): выход из каталога через последовательности .. в пути. Предотвращается строгим белым списком символов и запретом разделителей.\n- Загрузка вредоносных файлов и SVG XSS (CWE-434): загрузка исполняемых SVG или медиа-бомб. Лечится проверкой прав, лимитом размера, запретом SVG и принудительной перекодировкой изображений в WebP.\n- HTTP Request Smuggling и Host Header Injection (CWE-444 / CWE-644): рассинхронизация прокси и подмена Host. Закрывается строгим парсингом HTTP/2 и фиксированным доменом в конфигурации.\n- Web Cache Poisoning и Cache Deception (CWE-525): кеширование приватных данных на CDN. Лечится заголовками Cache-Control: private, no-store и cdn-cache-control: no-store.\n- DoS, Slowloris, ReDoS и декомпрессионные бомбы (CWE-400 / CWE-1333): исчерпание CPU/RAM длинными регексами или гигантскими телами. Исключается линейным движком regex без backtracking и жёсткими лимитами размера тела.\n- MitM, SSL Stripping и даунгрейд TLS (CWE-319 / CWE-757): перехват HTTP до перехода на HTTPS. Закрывается HSTS с preload, upgrade-insecure-requests и чистым TLS на rustls.\n- DNS Spoofing, Subdomain Takeover и спуфинг почты SPF/DKIM/DMARC (CWE-290): висячие CNAME-записи и подделка писем. Требует аудита DNS и аутентифицированной отправки SMTP.\n\n### Категория F. Цепочка поставок, секреты, CI/CD и AI/MCP (4 класса)\n- Supply Chain и вредоносные postinstall-скрипты (CWE-1357): компрометация зависимостей. Останавливается lock-файлами, флагами --locked, --ignore-scripts, cargo-deny и npm audit.\n- Утечка секретов в Git, .env или логах (CWE-200 / CWE-798): случайная публикация ключей и ПДн. Предотвращается правами 0600, .gitignore и сканером Gitleaks.\n- Отравление CI/CD-пайплайнов (CWE-94): инъекции в выражении GitHub Actions и лишние права токенов. Контролируется минимальными permissions: contents: read, actionlint и CodeQL.\n- Prompt Injection и злоупотребление MCP-инструментами (OWASP LLM01 / LLM06): попытка заставить AI-агента вызвать мутирующие вызовы. Разделяется жёстким Bearer-токеном на все операции записи и черновики.\n\n## Глава 3. HTTP-заголовки безопасности, CSP и Trusted Types\n\nНадежный сайт обязан задавать политику изоляции браузера на уровне каждого HTTP-ответа. Именно комбинация HSTS, строгой CSP и заголовков изоляции закрывает целый класс клиентских атак даже при ошибке в верстке:\n\n```http\nStrict-Transport-Security: max-age=63072000; includeSubDomains; preload\nContent-Security-Policy: default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'; require-trusted-types-for 'script'; upgrade-insecure-requests\nX-Content-Type-Options: nosniff\nX-Frame-Options: SAMEORIGIN\nReferrer-Policy: strict-origin-when-cross-origin\nCross-Origin-Opener-Policy: same-origin\nCross-Origin-Resource-Policy: same-site\n```\n\n- Для админ-панели дополнительно выставляются frame-ancestors 'none', Cache-Control: no-store и X-Robots-Tag: noindex, nofollow.\n- В статическом билде перед публикацией выносится даже инлайн-инициализатор скриптов в отдельный хэшированный JS-файл, чтобы в HTML не оставалось ни одного исполняемого тега без src.\n\n## Глава 4. Автоматические линтеры, сканеры и CI/CD-контроль\n\nРучные проверки устаревают при первом же коммите, поэтому правила безопасности закрепляются в коде пайплайнов:\n\n- JavaScript / TypeScript / Svelte: правила ESLint, запрещающие eval, new Function, javascript:-ссылки, присваивание innerHTML, сырой вывод в шаблонах и ссылки target=\"_blank\" без noopener.\n- Rust: cargo clippy с -D warnings, cargo-audit по базе RustSec и cargo-deny для контроля лицензий, источников и запрета небезопасных библиотек.\n- Секреты и окружение: Gitleaks для истории Git и рабочей директории, а также скрипт проверки build/ на случайную утечку .env, source maps или инлайн-скриптов.\n- Python и Shell: Ruff с правилами безопасности S, Bandit и ShellCheck; для GitHub Actions — actionlint, yamllint и семантический анализ CodeQL.\n\n```bash\nnpm run security -- --strict --headers https://gantclub.ee\n```\n\n## Глава 5. Техническое SEO: краулинг, индексация и Core Web Vitals\n\nПоисковое продвижение начинается с предсказуемой технической архитектуры, где поисковый робот получает полный контент за один сетевой запрос без выполнения тяжелых клиентских скриптов.\n\n### Индексация и маршрутизация без дублей\n- Полный HTML на сервере/статике: пререндеринг всех страниц гарантирует, что бот сразу видит заголовок h1, метаданные, основной текст и ссылки.\n- Единый канонический адрес: жесткий редирект HTTP 308 с http:// и www на канонический HTTPS-адрес без www плюс тег link rel=\"canonical\" на каждой странице.\n- Чистый robots.txt и динамический XML Sitemap: карта сайта генерируется автоматически из актуальных данных и включает теги image:loc и даты обновления lastmod.\n- Честные HTTP-коды: 200 для рабочих страниц, 308 для редиректов, 404 для несуществующих маршрутов (никаких soft-404 со статусом 200), X-Robots-Tag: noindex, nofollow для админки и API.\n\n```text\nUser-agent: *\nAllow: /\nDisallow: /admin/\nDisallow: /api/admin/\nDisallow: /api/mcp\nSitemap: https://gantclub.ee/sitemap.xml\n```\n\n### Мультиязычное SEO и Core Web Vitals\n- Симметричная разметка hreflang связывает все языковые версии сайта и задаёт версию по умолчанию через x-default.\n- Core Web Vitals (LCP, INP, CLS): локальное размещение шрифтов, изображения WebP 16:9 с заранее заданными атрибутами width и height дают нулевой сдвиг макета (CLS = 0.0000) и мгновенный первый экран.\n\n## Глава 6. Контентное SEO, семантика HTML и Schema.org JSON-LD\n\nХороший текст должен быть понятен и читателю, и алгоритму разбора структуры документа:\n\n- Иерархия заголовков: строго один тег h1 на страницу, оглавление с якорными ссылками, затем последовательные главы h2, подглавы h3, списки ul и кодовые блоки pre/code.\n- Метатеги и превью: уникальный title и description, разметка Open Graph и Twitter Cards с обложкой 1200x675 для привлекательных сниппетов в поиске и мессенджерах.\n- Граф Schema.org JSON-LD: страницы событий публикуют Event (с координатами GeoCoordinates, спикерами и офферами), статьи — NewsArticle/Article, раздел о клубе — FAQPage, а навигация — BreadcrumbList.\n\n```rust\nlet row = sqlx::query(\"SELECT payload FROM articles WHERE slug = $1\")\n    .bind(slug)\n    .fetch_optional(&pool)\n    .await?;\n```\n\n## Глава 7. AI-поиск (GEO / AEO), llms.txt, RSS, MCP и IndexNow\n\nСовременное SEO включает оптимизацию под генеративные ответы (Generative Engine Optimization):\n\n- Файлы /llms.txt и /llms-full.txt отдают AI-агентам чистый структурированный Markdown с датами, описаниями и прямыми ссылками без лишнего HTML-шума и трекинговых параметров.\n- Лента /rss.xml объединяет актуальные события и публикации с корректным экранированием XML.\n- Протокол MCP (/.well-known/mcp.json и /api/mcp) позволяет интеллектуальным ассистентам получать точные структурированные данные через JSON-RPC.\n- IndexNow мгновенно отправляет обновлённый список URL из sitemap.xml в поисковые системы сразу после переключения релиза.\n\n## Глава 8. Синергия безопасности и SEO + практический чек-лист\n\nБезопасность и SEO напрямую зависят друг от друга: HTTPS и HSTS формируют сигнал доверия и защищают канонические URL, строгая CSP не даёт спам-скриптам превратить сайт в дорвей и попасть под фильтр Google Safe Browsing, а заголовки noindex и no-store защищают приватные страницы и черновики от попадания в поисковый кеш.\n\n### Обязательный чек-лист перед каждой публикацией\n- Выполнить статический анализ кода, проверку зависимостей, секретов и заголовков безопасности (--strict).\n- Убедиться, что все страницы отдают канонический URL, уникальный title/description, JSON-LD без ошибок и ноль битых ссылок.\n- Проверить ширину от 320px на мобильных устройствах (ноль горизонтального скролла), явные размеры картинок WebP и быструю загрузку без сторонних блокирующих скриптов.\n- Прогнать автотесты со 100% покрытием критической логики, пересобрать сайт атомарно и проверить живые HTTP-статусы после выкладки.",
+        "en": "This textbook brings together hands-on web application security and modern Search & AI Engine Optimization (SEO / GEO) based on the live engineering architecture of GANT Club: prerendered SvelteKit HTML, a zero-unsafe Rust backend, PostgreSQL, Caddy, and automated CI/CD gates.\n\n## Chapter 1. Web Security Architecture & Threat Model\n\nResilient security starts by shrinking the attack surface. Serving static prerendered pages via Caddy while isolating dynamic APIs in a single Rust binary eliminates whole classes of server vulnerabilities by design.\n\n- Public pages serve cleanly as static HTML without any Node.js runtime in production.\n- Rust enforces compiler-level memory safety (#![forbid(unsafe_code)]) and parameterized SQL via sqlx bindings.\n- Every endpoint enforces explicit body caps, IP-keyed rate limits, and strict origin checks.\n\n## Chapter 2. Complete Catalog of All 38 Web Attack Classes\n\n### Category A. Injection Attacks (8)\n- SQL Injection (CWE-89): Prevented via parameterized sqlx bindings ($1, $2) and DB CHECK constraints.\n- Cross-Site Scripting — XSS (CWE-79): Prevented via framework auto-escaping, strict CSP script-src 'self', Trusted Types, and URL sanitization.\n- Server-Side Template Injection (CWE-1336): Eliminated by static prerendering with no runtime template evaluation.\n- OS Command & Argument Injection (CWE-78 / CWE-88): Prevented by avoiding sh -c shell invocation on user input.\n- XXE & Billion Laughs XML Bomb (CWE-611 / CWE-776): Rejects DOCTYPE/ENTITY declarations and avoids untrusted XML parsing.\n- CRLF, HTTP Splitting & Email/ICS Header Injection (CWE-93 / CWE-113): Blocked by strict header parsing and .ics escaping.\n- JSON-LD Script Breakout (CWE-79): Mitigated by escaping every < to \\u003c in serializeJsonLd.\n- LDAP / NoSQL / GraphQL / Log Injection (CWE-90 / CWE-943 / CWE-117): Prevented via strict serde structs and structured logging.\n\n### Category B. Authentication, Sessions & OAuth (6)\n- Credential Stuffing & Brute Force (CWE-307): Mitigated via KeyedRateLimiter and memory-hard hashing.\n- Session Hijacking, Fixation & Replay (CWE-384 / CWE-613): HttpOnly, Secure, SameSite flags plus token rotation on login/logout.\n- JWT Forgery (CWE-347): Strict algorithm allowlists, JWKS validation, issuer/audience/expiry verification.\n- OAuth 2.0 / OIDC Attacks (CWE-352 / CWE-601): Cryptographic state bound to an HttpOnly flow cookie, PKCE code_verifier, and one-time nonce consumption.\n- Password Cracking & Timing Side-Channels (CWE-916 / CWE-208): Unique salts with scrypt and subtle::ConstantTimeEq comparisons.\n- Account Enumeration & OTP Abuse (CWE-204 / CWE-640): Uniform login errors and strict email rate limits.\n\n### Category C. Access Control & Business Logic (4)\n- IDOR / BOLA (CWE-639): Session-scoped queries and Bearer protection on drafts and admin lists.\n- Vertical Privilege Escalation & Mass Assignment (CWE-285 / CWE-915): Server-side role checks and explicit field mapping.\n- Race Conditions / TOCTOU (CWE-362): Optimistic locking via If-Match returning 409 Conflict and atomic transactions.\n- Business Logic & Integer Overflow (CWE-840 / CWE-190): i128 widening and formal verification across i64 via Rattle and AnTT.\n\n### Category D. Browser & Cross-Origin Attacks (8)\n- CSRF (CWE-352), Clickjacking (CWE-1021), CORS/XS-Leaks (CWE-942), Reverse Tabnabbing (CWE-1022), Open Redirect (CWE-601), Prototype Pollution & DOM Clobbering (CWE-1321), Third-Party Script / Magecart Compromise (CWE-829), and MIME Sniffing (CWE-430).\n\n### Category E. Server, Network & Protocol Attacks (8)\n- SSRF & Cloud Metadata (CWE-918), Path Traversal & Zip Slip (CWE-22), Unrestricted File Upload & SVG XSS (CWE-434), HTTP Request Smuggling & Host Header Injection (CWE-444), Web Cache Poisoning & Deception (CWE-525), DoS / Slowloris / ReDoS (CWE-400 / CWE-1333), MitM / SSL Stripping (CWE-319), DNS / Subdomain Takeover / SPF-DKIM-DMARC (CWE-290).\n\n### Category F. Supply Chain, Secrets, CI/CD & AI/MCP (4)\n- Dependency Confusion & Malicious postinstall (CWE-1357), Secret Leakage in Git/.env (CWE-200 / CWE-798), GitHub Actions Poisoning (CWE-94), and AI Prompt Injection / MCP Tool Abuse (OWASP LLM01).\n\n## Chapter 3. Security Headers, CSP & Trusted Types\n\nEvery production HTML response pairs 2-year HSTS preload, strict Content Security Policy with Trusted Types, nosniff, X-Frame-Options, Referrer-Policy, COOP, CORP, and strict Permissions-Policy.\n\n```http\nStrict-Transport-Security: max-age=63072000; includeSubDomains; preload\nContent-Security-Policy: default-src 'self'; script-src 'self'; object-src 'none'; require-trusted-types-for 'script'\nX-Content-Type-Options: nosniff\n```\n\n## Chapter 4. Security Linters, Scanners & CI/CD Gates\n\nAutomated enforcement spans ESLint DOM-sink rules, Clippy, cargo-audit, cargo-deny, npm audit, Gitleaks secret scanning, Ruff S-rules, Bandit, ShellCheck, actionlint, yamllint, CodeQL, and our custom build/header auditor:\n\n```bash\nnpm run security -- --strict --headers https://gantclub.ee\n```\n\n## Chapter 5. Technical SEO: Crawling, Indexing & Core Web Vitals\n\n- Static prerendering delivers semantic HTML immediately without blocking on client JS execution.\n- HTTP 308 redirects unify http/www traffic to https://gantclub.ee/, while real 404 status codes prevent soft-404 bloat.\n- robots.txt and XML Sitemap generate directly from validated database models with image metadata, multilingual hreflang alternates, and zero layout shift (CLS = 0.0000).\n\n## Chapter 6. Content SEO, Semantic Outline & Schema.org JSON-LD\n\nEach page uses one unique H1, semantic H2/H3 outline with an accessible table of contents, clean 1200x675 WebP imagery, and validated Schema.org JSON-LD (WebSite, Organization, Event, NewsArticle/Article, FAQPage, BreadcrumbList).\n\n## Chapter 7. AI Search (GEO / AEO), llms.txt, RSS, MCP & IndexNow\n\nStructured machine-readable endpoints (/llms.txt, /llms-full.txt, /rss.xml, /.well-known/mcp.json, /api/mcp, and automated IndexNow submission) make verified club data effortless for search engines and AI assistants to index accurately.\n\n## Chapter 8. How Security and SEO Reinforce Each Other\n\nHTTPS + HSTS consolidate canonical authority; strict CSP prevents spam script injection and Safe Browsing penalties; noindex and no-store isolate private routes from search caches; pre-release checks verify both security and crawl health together before atomic swap.",
+        "et": "See õpik ühendab veebirakenduste turvalisuse ja kaasaegse otsimootori- ning AI-optimeerimise (SEO ja GEO) praktika GANT Clubi tegeliku arhitektuuri põhjal: staatiline SvelteKit, mäluturvaline Rusti taustaserver, PostgreSQL, Caddy ja automaatsed CI/CD väravad.\n\n## 1. peatükk. Veebisaidi turvaarhitektuur ja ohumudel\n\n- Avalikud lehed serveeritakse staatilise HTML-ina otse Caddy kaudu ilma Node.js-i käitusajata tootmises.\n- Rusti taustaserver keelab ebaturvalise koodi (#![forbid(unsafe_code)]) ja kasutab ainult parameetrilisi sqlx päringuid.\n- Kõik otspunktid rakendavad keha suuruspiiranguid, päringusageduse piiranguid ja päritolupäiste kontrolli.\n\n## 2. peatükk. Kõik 38 teadaolevat veebirünnakute klassi\n\n### Kategooria A. Süsterünnakud (8 klassi)\n- SQL-süst (CWE-89), XSS (CWE-79), serveripoolne mallisüst SSTI (CWE-1336), OS-i käsusüst (CWE-78), XXE ja XML-pomm (CWE-611), CRLF ja Email/ICS päisesüst (CWE-93), JSON-LD väljamurre (CWE-79) ning LDAP/NoSQL/GraphQL/logisüst.\n\n### Kategooria B. Autentimine, sessioonid ja OAuth (6 klassi)\n- Brute Force (CWE-307), sessiooni kaaperdamine ja kordus (CWE-384), JWT võltsimine (CWE-347), OAuth 2.0 / OIDC rünnakud (state, PKCE, nonce, redirect_uri), parooliräside ja ajastuse kõrvakanalid (CWE-916 / CWE-208) ning kontode loendamine (CWE-204).\n\n### Kategooria C. Juurdepääsukontroll ja äriloogika (4 klassi)\n- IDOR / BOLA (CWE-639), rolli ülendamine ja Mass Assignment (CWE-285 / CWE-915), võidujooksutingimused TOCTOU / If-Match 409 (CWE-362) ning täisarvude ületäitumine (tõestatud Rattle / AnTT abil).\n\n### Kategooria D. Brauseri- ja päritoluülesed rünnakud (8 klassi)\n- CSRF (CWE-352), Clickjacking (CWE-1021), CORS ja XS-Leaks (CWE-942), Reverse Tabnabbing (CWE-1022), Open Redirect (CWE-601), Prototype Pollution (CWE-1321), kolmanda osapoole skriptid (CWE-829) ja MIME-nuuskimine (CWE-430).\n\n### Kategooria E. Serveri-, võrgu- ja protokollirünnakud (8 klassi)\n- SSRF (CWE-918), Path Traversal (CWE-22), failide üleslaadimine ja SVG XSS (CWE-434), HTTP Request Smuggling (CWE-444), vahemälu mürgitamine (CWE-525), DoS/Slowloris/ReDoS (CWE-400), MitM/SSL Stripping (CWE-319) ning DNS/SPF/DKIM/DMARC võltsimine (CWE-290).\n\n### Kategooria F. Tarneahel, saladused, CI/CD ja AI/MCP (4 klassi)\n- Tarneahela rünnakud (CWE-1357), saladuste leke .env/Gitis (CWE-798), CI/CD töövoo mürgitamine (CWE-94) ja AI Prompt Injection / MCP väärkasutus.\n\n## 3. peatükk. HTTP-turvapäised, CSP ja Trusted Types\n\nAvalikud vastused jõustavad range CSP koos Trusted Types poliitikaga, kaheaastase HSTS preloadi, nosniffi, X-Frame-Optionsi ja päritolu isolatsioonipäised.\n\n## 4. peatükk. Turvalinterid, skannerid ja CI/CD kontroll\n\nÜhtne kontrollkäsk käivitab ESLinti, Clippy, cargo-audit, cargo-deny, npm audit, Gitleaksi, Ruffi, Banditi, ShellChecki, actionlinti, yamllinti ja ehituse ning päiste kontrolli:\n\n```bash\nnpm run security -- --strict --headers https://gantclub.ee\n```\n\n## 5. peatükk. Tehniline SEO: roomamine, indekseerimine ja Core Web Vitals\n\nStaatiline eelrenderdamine, kanoonilised HTTP 308 suunamised, robots.txt, dünaamiline XML Sitemap piltidega, mitmekeelsed hreflang viited ja optimeeritud WebP-pildid tagavad CLS = 0.0000 ja kiire indekseerimise.\n\n## 6. peatükk. Sisuline SEO ja Schema.org JSON-LD\n\nÜks unikaalne H1, navigeeritav sisukord, selged H2/H3 peatükid ning valideeritud Schema.org JSON-LD (Event, NewsArticle, FAQPage, BreadcrumbList) muudavad sisu otsimootoritele kergesti mõistetavaks.\n\n## 7. peatükk. AI-otsing (GEO), llms.txt, RSS, MCP ja IndexNow\n\nStruktureeritud lõpp-punktid /llms.txt, /llms-full.txt, /rss.xml, /api/mcp ja automaatne IndexNow teavitus tagavad kiire nähtavuse ka tehisintellekti otsingusüsteemides.\n\n## 8. peatükk. Turvalisuse ja SEO koosmõju ning kontrollnimekiri\n\nTurvaline HTTPS ja HSTS tugevdavad kanoonilist domeeniautoriteeti, range CSP kaitseb spämmisüstide eest ning X-Robots-Tag hoiab privaatlehed otsinguvahemälust eemal.",
+        "uk": "Цей підручник об'єднує інженерну практику веб-безпеки та пошукової оптимізації (технічне, контентне й AI SEO / GEO) на прикладі реальної архітектури GANT Club: статичний фронтенд SvelteKit, сервер на Rust без unsafe-коду, PostgreSQL, Caddy та автоматизовані перевірки в CI/CD.\n\n## Розділ 1. Архітектура безпеки веб-сайту та модель загроз\n\nНадійний захист починається зі зменшення поверхні атаки. Публічні сторінки генеруються заздалегідь як статичний HTML без Node.js у продакшені, а динамічні API працюють в ізольованому Rust-сервері на 127.0.0.1:3842 із параметризованими запитами sqlx, жорсткими лімітами тіла запиту та обмеженням частоти звернень.\n\n## Розділ 2. Повний каталог усіх 38 класів веб-уразливостей\n\n### Категорія A. Ін'єкції (8 класів)\n- SQL Injection (CWE-89), XSS — Reflected/Stored/DOM/mXSS (CWE-79), SSTI (CWE-1336), OS Command & Argument Injection (CWE-78), XXE та XML-бомба (CWE-611), CRLF і підміна заголовків Email/ICS (CWE-93), JSON-LD Breakout (CWE-79), а також LDAP/NoSQL/GraphQL/Log-ін'єкції.\n\n### Категорія B. Автентифікація, сесії та OAuth (6 класів)\n- Credential Stuffing і Brute Force (CWE-307), викрадення/фіксація/повтор сесії (CWE-384), підробка JWT (CWE-347), атаки на OAuth 2.0 / OIDC (redirect_uri, state, PKCE, nonce), злам паролів і timing-атаки (CWE-916 / CWE-208), перебір акаунтів та зловживання OTP (CWE-204).\n\n### Категорія C. Контроль доступу та бізнес-логіка (4 класи)\n- IDOR / BOLA (CWE-639), вертикальне підвищення привілеїв та Mass Assignment (CWE-285 / CWE-915), стани гонитви TOCTOU із If-Match 409 (CWE-362) та переповнення цілих чисел (верифіковано Rattle / AnTT).\n\n### Категорія D. Браузерні та міждоменні атаки (8 класів)\n- CSRF (CWE-352), Clickjacking (CWE-1021), помилки CORS та XS-Leaks (CWE-942), Reverse Tabnabbing (CWE-1022), Open Redirect (CWE-601), Prototype Pollution (CWE-1321), компрометація зовнішніх скриптів Magecart (CWE-829) та MIME-сніфінг (CWE-430).\n\n### Категорія E. Серверні, мережеві та протокольні атаки (8 класів)\n- SSRF (CWE-918), Path Traversal і Zip Slip (CWE-22), небезпечне завантаження файлів і SVG XSS (CWE-434), HTTP Request Smuggling (CWE-444), отруєння кешу CDN (CWE-525), DoS/Slowloris/ReDoS (CWE-400), MitM/SSL Stripping (CWE-319) та спуфінг DNS/SPF/DKIM/DMARC (CWE-290).\n\n### Категорія F. Ланцюг постачання, секрети, CI/CD та AI/MCP (4 класи)\n- Supply Chain та шкідливі postinstall-скрипти (CWE-1357), витік .env і секретів (CWE-798), отруєння CI/CD-пайплайнів (CWE-94), а також Prompt Injection та зловживання MCP (OWASP LLM01).\n\n## Розділ 3. Заголовки безпеки HTTP, CSP і Trusted Types\n\nКожна відповідь на публічні й приватні маршрути задає HSTS preload, суворий Content-Security-Policy із Trusted Types, X-Content-Type-Options: nosniff, захист від фреймінгу та політики COOP/CORP.\n\n## Розділ 4. Автоматичні лінтери, сканери та CI/CD-контроль\n\nЄдиний сценарій безпеки об'єднує ESLint, Rust Clippy, cargo-audit, cargo-deny, npm audit, Gitleaks, Ruff, Bandit, ShellCheck, actionlint, yamllint, CodeQL та статичний аудит збірки й заголовків:\n\n```bash\nnpm run security -- --strict --headers https://gantclub.ee\n```\n\n## Розділ 5. Технічне SEO: краулінг, індексація та Core Web Vitals\n\nСтатичний пререндеринг HTML, постійні канонічні редиректи HTTP 308, чистий robots.txt, динамічний sitemap.xml із зображеннями, розмітка hreflang і локальні WebP-ресурси забезпечують стабільний CLS = 0.0000 і швидку індексацію.\n\n## Розділ 6. Контентне SEO, семантика та Schema.org JSON-LD\n\nОдин унікальний H1, зміст із якірними посиланнями, послідовні розділи H2/H3, списки та валідований JSON-LD (WebSite, Organization, Event, NewsArticle, FAQPage, BreadcrumbList) формують багаті сніпети без ризику XSS.\n\n## Розділ 7. AI-пошук (GEO / AEO), llms.txt, RSS, MCP та IndexNow\n\nПублічні структуровані кінцеві точки /llms.txt, /llms-full.txt, /rss.xml, /api/mcp та автоматичне сповіщення IndexNow прискорюють потрапляння нових сторінок у пошукові системи та відповіді AI-асистентів.\n\n## Розділ 8. Синергія безпеки й SEO + передрелізний чек-лист\n\nHTTPS і суворий CSP захищають репутацію домену від фільтрів Safe Browsing і спам-ін'єкцій, а X-Robots-Tag: noindex та no-store ізолюють приватні маршрути й чернетки від пошукового кешу."
+      },
+      "image": {
+        "url": "/images/gallery/article-security-seo-textbook.webp",
+        "alt": "Иллюстрация к учебнику по веб-уязвимостям и SEO от GANT Club",
+        "width": 1200,
+        "height": 675
+      }
+    },
+    {
+      "id": "gant-news-welcome-tallinn",
+      "slug": "welcome-to-gant-club-tallinn",
+      "kind": "news",
+      "status": "published",
+      "publishedAt": "2026-12-16T10:00:00+02:00",
+      "author": "GANT Club",
+      "tags": [
+        "клуб",
+        "Таллинн",
+        "анонсы"
+      ],
+      "title": {
+        "ru": "Новости и статьи GANT Club теперь в одном разделе"
+      },
+      "summary": {
+        "ru": "Мы запустили раздел новостей и заметок дискуссионного клуба GANT в Таллинне: здесь будут публиковаться анонсы, итоги встреч и материалы по темам клуба."
+      },
+      "body": {
+        "ru": "В GANT Discussion Club мы собираемся в камерных галереях, студиях и кафе Таллинна, чтобы обсуждать культуру, отношения, релокацию, финансовую безопасность и влияние технологий на профессию.\n\nТеперь у клуба есть отдельный раздел новостей и статей. В нём публикуются важные обновления афиши, анонсы новых форматов и короткие материалы, которые помогают подготовиться к разговору или вернуться к ключевым вопросам прошедших встреч.\n\nСледить за ближайшими событиями можно в афише на сайте, через RSS-ленту и в официальном Telegram-канале @GantClub."
+      },
+      "sourceUrl": "https://t.me/GantClub",
+      "image": {
+        "url": "/images/gallery/news-welcome-tallinn.webp",
+        "alt": "Вечерний Таллинн и новый раздел новостей и статей GANT Discussion Club",
+        "width": 1200,
+        "height": 675
+      }
+    },
+    {
+      "id": "gant-article-discussion-club-idea",
+      "slug": "idea-of-discussion-club",
+      "kind": "article",
+      "status": "published",
+      "publishedAt": "2026-12-21T10:00:00+02:00",
+      "author": "GANT Club",
+      "tags": [
+        "философия",
+        "формат",
+        "диалог",
+        "Таллинн"
+      ],
+      "title": {
+        "ru": "Идея дискуссионного клуба GANT: зачем мы собираемся за одним столом"
+      },
+      "summary": {
+        "ru": "Подробный разбор философии GANT Discussion Club в Таллинне: почему живой разговор важнее ленты, как устроен вечер клуба и на каких принципах держится культура диалога."
+      },
+      "body": {
+        "ru": "Сегодня мы живём в избытке информации и при этом в дефиците внимательного разговора. Лента соцсетей поощряет быстрые оценки и поляризацию, а деловой «нетворкинг» часто превращается в обмен визитками. Дискуссионный клуб GANT в Таллинне задуман как противовес этому шуму: камерное пространство, где можно остановиться, услышать живых людей и спокойно разобрать темы, которые действительно касаются жизни.\n\nСмысл клуба — соединять людей разных поколений, профессий и взглядов вокруг содержательных вопросов. Встречи проходят в камерных галереях, студиях и кафе Таллинна (Kristiine, Kitseküla, Kalamaja, Rotermanni, Vanalinn). В отличие от классической лекции, где говорит только один человек со сцены, в центре GANT Club всегда остаётся диалог за общим столом.\n\nТипичный вечер строится просто и естественно. Сначала участники собираются, и модератор коротко знакомит гостей — это снимает неловкость и помогает тем, кто пришёл один. Затем приглашённый спикер или ведущий задаёт рамку встречи: делится личной историей, практическим наблюдением или острым вопросом. После этого начинается главная часть — открытая дискуссия с вопросами, аргументами и обменом реальным опытом. Завершается вечер неформальным общением, когда разговор можно продолжить в узком кругу.\n\nКультура диалога в клубе держится на пяти простых принципах. Во-первых, без давления: можно активно участвовать, задавать вопросы или просто слушать. Во-вторых, комфортно прийти одному — большинство гостей так и делают. В-третьих, мы спорим с идеями, а не с людьми: цель разговора — расширить взгляд, а не «победить» собеседника. В-четвёртых, конфиденциальность личных историй: то, чем люди делятся в кругу, остаётся внутри встречи. В-пятых, живой опыт важнее абстрактной теории.\n\nТематически клуб строится вокруг трёх направлений: открытые дискуссии (релокация, жизненные решения, отношения, финансовая безопасность), культурные встречи (искусство, парфюмерия, путешествия) и технологии и профессия (искусственный интеллект, карьера и навыки будущего). Присоединиться можно на отдельную встречу через билет на Fienta или запись в Telegram @GantClub, а для постоянных участников доступна клубная карта через личный кабинет на сайте."
+      },
+      "image": {
+        "url": "/images/gallery/article-club-philosophy.webp",
+        "alt": "Дискуссионный клуб GANT — живой диалог разных поколений и взглядов за одним столом",
+        "width": 1200,
+        "height": 675
+      }
+    },
+    {
+      "id": "gant-article-how-to-prepare",
+      "slug": "how-meetings-work",
+      "kind": "article",
+      "status": "published",
+      "publishedAt": "2026-12-10T12:00:00+02:00",
+      "author": "GANT Club",
+      "tags": [
+        "форматы",
+        "новичкам",
+        "дискуссии"
+      ],
+      "title": {
+        "ru": "Как устроены встречи GANT Club: памятка для первого визита"
+      },
+      "summary": {
+        "ru": "Рассказываем, чего ожидать на первой встрече клуба в Таллинне: нужно ли выступать, как проходит знакомство и как выбрать тему по интересам."
+      },
+      "body": {
+        "ru": "Большинство гостей приходят на встречи GANT Club поодиночке. В начале вечера модератор знакомит участников и задаёт общую тему, поэтому влиться в разговор легко даже тем, кто раньше не был в клубе.\n\nВыступать или делиться личной историей не обязательно. Вы можете активно участвовать в обсуждении, задавать вопросы приглашённому спикеру или просто слушать разговор за столом.\n\nОсновной язык встреч — русский. Для каждой встречи актуальное время, адрес площадки в Таллинне (Kristiine, Kitseküla, Kalamaja, Rotermanni, Vanalinn) и ссылка на регистрацию указаны в карточке события."
+      },
+      "image": {
+        "url": "/images/gallery/article-first-visit.webp",
+        "alt": "Уютный таллиннский салон перед началом вечерней встречи GANT Discussion Club",
+        "width": 1200,
+        "height": 675
+      }
+    },
+    {
+      "id": "gant-article-discussion-ideas",
+      "slug": "discussion-ideas",
+      "kind": "article",
+      "status": "published",
+      "publishedAt": "2026-12-21T12:00:00+02:00",
+      "author": "GANT Club",
+      "tags": [
+        "идеи",
+        "темы",
+        "дискуссии",
+        "Таллинн"
+      ],
+      "title": {
+        "ru": "Идеи дискуссий для клуба GANT: 15 тем для будущих встреч"
+      },
+      "summary": {
+        "ru": "Подборка из 15 живых тем для будущих встреч GANT Discussion Club в Таллинне — об адаптации в Эстонии, дружбе и отношениях, ИИ и карьере, деньгах и культуре."
+      },
+      "body": {
+        "ru": "Хорошая дискуссия рождается из вопроса, на который нет единственного правильного ответа. Ниже — подборка из 15 тем для будущих встреч GANT Club в Таллинне, разбитых по пяти направлениям. Каждую из них можно обсудить за общим столом через личный опыт, а не абстрактную теорию.\n\nЖизнь, переезд и идентичность в Эстонии:\n1. «Таллинн глазами новых и давних жителей: где мы совпадаем, а где живём в разных городах» — обмен реальным опытом адаптации, любимых мест и культурных кодов.\n2. «Три года после релокации: когда заканчивается туризм и начинается дом» — о кризисе середины адаптации, ожиданиях и новых корнях.\n3. «Язык как инструмент или как принадлежность» — честный разговор об эстонском, русском и английском в работе, быту и самоощущении.\n\nОтношения, дружба и круг общения взрослых:\n4. «Почему после 30 так сложно заводить друзей — и как это всё-таки получается» — где искать «своих» вне работы и случайных вечеринок.\n5. «Деньги и границы в паре: общий бюджет, раздельные счета и негласные ожидания» — как говорить о финансах в отношениях без напряжения.\n6. «Цифровая усталость: почему мы постоянно на связи, но чувствуем себя одиноко» — как вернуть вкус к неспешным живым встречам.\n\nТехнологии, ИИ и профессия будущего:\n7. «ИИ-помощник или конкурент: какие человеческие навыки станут дороже всего» — разбор реальных рабочих кейсов без паники и хайпа.\n8. «Смена профессии после 35: смелость, страх и план Б» — личные истории тех, кто сменил сферу или только думает об этом.\n9. «Право на неамбициозную карьеру и тихое выгорание» — обязательно ли постоянно расти и как находить баланс между делом и жизнью.\n\nДеньги, безопасность и жизненные выборы:\n10. «Аренда или ипотека в Эстонии сегодня: математика против психологии» — личный расчёт, свобода передвижения и ощущение опоры.\n11. «Финансовая подушка и тревога о будущем: сколько на самом деле нужно для спокойствия» — привычки, ошибки и практичные стратегии.\n12. «Искусство вовремя закрывать главы: проекты, переезды, привычки» — как отличить усталость от сигнала, что пора идти дальше.\n\nКультура, вкус и личные истории:\n13. «Зачем современному человеку театр, галереи и живое искусство» — как эстетический опыт меняет взгляд на повседневность.\n14. «Путешествия как бегство или способ лучше понять себя» — маршруты, случайные встречи и перемены после дороги.\n15. «Книги, фильмы и запахи, которые переключили что-то внутри» — тёплый вечер историй и рекомендаций за общим столом.\n\nЕсли какая-то тема откликается или вы готовы стать её спикером или модератором, напишите в Telegram @GantClub или на discussiongant@gmail.com — афиша клуба формируется вместе с участниками."
+      },
+      "image": {
+        "url": "/images/gallery/article-discussion-ideas.webp",
+        "alt": "Записная книжка, лампа и живой обмен идеями на дискуссии GANT Club в Таллинне",
+        "width": 1200,
+        "height": 675
+      }
+    }
+  ]
+}

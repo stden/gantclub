@@ -1,0 +1,63 @@
+[package]
+name = "gantclub-backend"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+axum = { version = "0.8", features = ["json", "query"] }
+base64 = "0.23"
+chrono = { version = "0.4", features = ["serde"] }
+chrono-tz = "0.10"
+dara-config = { git = "https://github.com/stden/dara.git", rev = "abe49d292d2b75b27d8dd28098247d3537459692" }
+dara-http-client = { git = "https://github.com/stden/dara.git", rev = "abe49d292d2b75b27d8dd28098247d3537459692" }
+dara-mcp-server = { git = "https://github.com/stden/dara.git", rev = "abe49d292d2b75b27d8dd28098247d3537459692" }
+dara-rate-limit = { git = "https://github.com/stden/dara.git", rev = "abe49d292d2b75b27d8dd28098247d3537459692" }
+dara-sanitize = { git = "https://github.com/stden/dara.git", rev = "abe49d292d2b75b27d8dd28098247d3537459692" }
+dara-service = { git = "https://github.com/stden/dara.git", rev = "abe49d292d2b75b27d8dd28098247d3537459692" }
+hex = "0.4"
+hmac = "0.13"
+http = "1"
+jsonwebtoken = { version = "12", default-features = false, features = ["aws_lc_rs", "use_pem"] }
+lettre = { version = "0.11", default-features = false, features = ["tokio1-rustls-tls", "smtp-transport", "builder", "hostname"] }
+rand = "0.10"
+regex = "1"
+reqwest = { version = "0.13", default-features = false, features = ["form", "json", "query", "rustls"] }
+scraper = "0.29"
+scrypt = { version = "0.12", default-features = false }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.11"
+sqlx = { version = "0.9", default-features = false, features = ["chrono", "json", "postgres", "runtime-tokio", "tls-rustls"] }
+subtle = "2"
+thiserror = "2"
+tokio = { version = "1", features = ["fs", "macros", "net", "process", "rt-multi-thread", "signal", "sync", "time"] }
+tower = { version = "0.5", features = ["util"] }
+tower-http = { version = "0.7", features = ["limit"] }
+tracing = "0.1"
+url = "2"
+uuid = { version = "1", features = ["v4"] }
+
+[dev-dependencies]
+criterion = "0.8"
+http-body-util = "0.1"
+rsa = { version = "0.10", default-features = false, features = ["std", "encoding"] }
+tempfile = "3"
+wiremock = "0.6"
+
+[[bench]]
+name = "core"
+harness = false
+
+[[bench]]
+name = "catalog_and_member"
+harness = false
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+all = "deny"
+dbg_macro = "deny"
+todo = "deny"
+unimplemented = "deny"
