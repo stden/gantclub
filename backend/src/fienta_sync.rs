@@ -1579,6 +1579,15 @@ mod tests {
     }
 
     #[test]
+    fn html_to_paragraphs_separates_text_around_inline_tags() {
+        let html = "<p>Doors<strong>open</strong>tonight</p><p>Free entry</p>";
+        assert_eq!(
+            html_to_paragraphs(html),
+            ["Doors open tonight", "Free entry"]
+        );
+    }
+
+    #[test]
     fn html_summary_and_filtering_behave_as_expected() {
         let html = "<h1>Title</h1><p>First long description paragraph here.</p><p>Short</p><li>Second detailed item from schedule.</li>";
         let paras = html_to_paragraphs(html);
