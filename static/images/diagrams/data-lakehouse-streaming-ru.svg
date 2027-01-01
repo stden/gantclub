@@ -1,0 +1,183 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 540" width="1040" height="540" role="img" aria-labelledby="svg-title svg-desc">
+  <title id="svg-title">Data Engineering: PostgreSQL 18, Streaming и Open Lakehouse</title>
+  <desc id="svg-desc">Гибридная платформа данных: OLTP PostgreSQL 18 с pgvector, Transactional Outbox и CDC Debezium в Kafka/Redpanda, хранение Apache Iceberg в объектном хранилище, преобразования dbt и аналитика на DuckDB и ClickHouse.</desc>
+  <style><![CDATA[
+    .bg { fill: #f8fafc; }
+    .dot { fill: #cbd5e1; opacity: 0.45; }
+    .zone-oltp { fill: #f0f9ff; stroke: #0284c7; stroke-width: 1.8; }
+    .zone-stream { fill: #fff7ed; stroke: #c2410c; stroke-width: 2; }
+    .zone-lake { fill: #ecfdf5; stroke: #059669; stroke-width: 1.8; }
+    .zone-serve { fill: #f5f3ff; stroke: #6d28d9; stroke-width: 1.8; }
+    .card { fill: #ffffff; stroke: #cbd5e1; stroke-width: 1.2; }
+    .card-core { fill: #ffedd5; stroke: #ea580c; stroke-width: 1.2; }
+    .badge-oltp { fill: #e0f2fe; stroke: #0284c7; stroke-width: 1; }
+    .badge-stream { fill: #ffedd5; stroke: #ea580c; stroke-width: 1; }
+    .badge-lake { fill: #d1fae5; stroke: #059669; stroke-width: 1; }
+    .badge-serve { fill: #ede9fe; stroke: #7c3aed; stroke-width: 1; }
+    .t-head { font: 800 18px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #0f172a; }
+    .t-sub { font: 500 12px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #475569; }
+    .t-zoltp { font: 800 12.5px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #0369a1; }
+    .t-zstream { font: 800 12.5px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #c2410c; }
+    .t-zlake { font: 800 12.5px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #047857; }
+    .t-zserve { font: 800 12.5px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #6d28d9; }
+    .t-card { font: 700 11.5px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #0f172a; }
+    .t-muted { font: 400 10.1px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #475569; }
+    .t-mono { font: 500 9.6px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fill: #334155; }
+    .t-boltp { font: 700 9.5px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #0369a1; }
+    .t-bstream { font: 700 9.5px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #c2410c; }
+    .t-blake { font: 700 9.5px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #047857; }
+    .t-bserve { font: 700 9.5px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #6d28d9; }
+    .edge { fill: none; stroke: #475569; stroke-width: 1.6; }
+    @media (prefers-color-scheme: dark) {
+      .bg { fill: #0b1120; }
+      .dot { fill: #334155; opacity: 0.6; }
+      .zone-oltp { fill: #0c1d2e; stroke: #38bdf8; }
+      .zone-stream { fill: #261409; stroke: #fb923c; }
+      .zone-lake { fill: #06251d; stroke: #34d399; }
+      .zone-serve { fill: #1b1330; stroke: #a78bfa; }
+      .card { fill: #111827; stroke: #334155; }
+      .card-core { fill: #331909; stroke: #fb923c; }
+      .badge-oltp { fill: #082f49; stroke: #38bdf8; }
+      .badge-stream { fill: #431407; stroke: #fb923c; }
+      .badge-lake { fill: #064e3b; stroke: #34d399; }
+      .badge-serve { fill: #2e1065; stroke: #a78bfa; }
+      .t-head { fill: #f1f5f9; }
+      .t-sub, .t-muted { fill: #94a3b8; }
+      .t-card { fill: #f8fafc; }
+      .t-mono { fill: #cbd5e1; }
+      .t-zoltp, .t-boltp { fill: #7dd3fc; }
+      .t-zstream, .t-bstream { fill: #fdba74; }
+      .t-zlake, .t-blake { fill: #6ee7b7; }
+      .t-zserve, .t-bserve { fill: #c4b5fd; }
+      .edge { stroke: #94a3b8; }
+    }
+  ]]></style>
+  <defs>
+    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" class="dot"/>
+    </pattern>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/>
+    </marker>
+  </defs>
+
+  <rect width="1040" height="540" rx="16" class="bg"/>
+  <rect width="1040" height="540" rx="16" fill="url(#grid)"/>
+
+  <text x="36" y="42" class="t-head">Современный Data Engineering: OLTP + Streaming + Open Lakehouse</text>
+  <text x="36" y="62" class="t-sub">Надёжная доставка событий без потерь, колоночное хранение с Time Travel и быстрые витрины для BI и AI</text>
+
+  <!-- Zone 1: OLTP -->
+  <rect x="32" y="88" width="234" height="304" rx="12" class="zone-oltp"/>
+  <text x="48" y="112" class="t-zoltp">1. OLTP &amp; VECTOR</text>
+  <rect x="48" y="122" width="120" height="20" rx="10" class="badge-oltp"/>
+  <text x="108" y="135" text-anchor="middle" class="t-boltp">PostgreSQL 18</text>
+
+  <rect x="48" y="154" width="202" height="56" rx="8" class="card"/>
+  <text x="60" y="174" class="t-card">ACID-транзакции</text>
+  <text x="60" y="190" class="t-muted">MVCC, B-Tree / GIN / BRIN</text>
+  <text x="60" y="203" class="t-mono">JSONB + partitioning</text>
+
+  <rect x="48" y="222" width="202" height="50" rx="8" class="card"/>
+  <text x="60" y="242" class="t-card">pgvector (HNSW)</text>
+  <text x="60" y="258" class="t-muted">Гибридный поиск рядом с данными</text>
+
+  <rect x="48" y="284" width="202" height="50" rx="8" class="card"/>
+  <text x="60" y="304" class="t-card">Transactional Outbox</text>
+  <text x="60" y="320" class="t-muted">Событие в той же транзакции</text>
+
+  <rect x="48" y="346" width="202" height="34" rx="8" class="card"/>
+  <text x="149" y="367" text-anchor="middle" class="t-mono">WAL → Debezium CDC</text>
+
+  <!-- Zone 2: Streaming -->
+  <rect x="292" y="88" width="234" height="304" rx="12" class="zone-stream"/>
+  <text x="308" y="112" class="t-zstream">2. STREAMING BUS</text>
+  <rect x="308" y="122" width="136" height="20" rx="10" class="badge-stream"/>
+  <text x="376" y="135" text-anchor="middle" class="t-bstream">Kafka / Redpanda</text>
+
+  <rect x="308" y="154" width="202" height="60" rx="8" class="card-core"/>
+  <text x="320" y="174" class="t-card">Partitioned Topics</text>
+  <text x="320" y="190" class="t-muted">Ключ шардирования (entity_id)</text>
+  <text x="320" y="204" class="t-mono">ordering inside partition</text>
+
+  <rect x="308" y="226" width="202" height="50" rx="8" class="card"/>
+  <text x="320" y="246" class="t-card">Schema Registry</text>
+  <text x="320" y="262" class="t-muted">Protobuf / Avro, compatibility</text>
+
+  <rect x="308" y="288" width="202" height="48" rx="8" class="card"/>
+  <text x="320" y="308" class="t-card">Consumer Groups</text>
+  <text x="320" y="324" class="t-muted">At-least-once + idempotency</text>
+
+  <rect x="308" y="346" width="202" height="34" rx="8" class="card"/>
+  <text x="409" y="367" text-anchor="middle" class="t-muted">DLQ + Replay + Lag alerts</text>
+
+  <!-- Zone 3: Open Lakehouse -->
+  <rect x="552" y="88" width="234" height="304" rx="12" class="zone-lake"/>
+  <text x="568" y="112" class="t-zlake">3. OPEN LAKEHOUSE</text>
+  <rect x="568" y="122" width="132" height="20" rx="10" class="badge-lake"/>
+  <text x="634" y="135" text-anchor="middle" class="t-blake">Iceberg + Parquet</text>
+
+  <rect x="568" y="154" width="202" height="56" rx="8" class="card"/>
+  <text x="580" y="174" class="t-card">Bronze → Silver → Gold</text>
+  <text x="580" y="190" class="t-muted">Сырые события → очистка →</text>
+  <text x="580" y="203" class="t-muted">продуктовые витрины</text>
+
+  <rect x="568" y="222" width="202" height="50" rx="8" class="card"/>
+  <text x="580" y="242" class="t-card">Apache Iceberg</text>
+  <text x="580" y="258" class="t-muted">ACID, Time Travel, evolution</text>
+
+  <rect x="568" y="284" width="202" height="50" rx="8" class="card"/>
+  <text x="580" y="304" class="t-card">dbt Transformations</text>
+  <text x="580" y="320" class="t-muted">SQL-модели, тесты, lineage</text>
+
+  <rect x="568" y="346" width="202" height="34" rx="8" class="card"/>
+  <text x="669" y="367" text-anchor="middle" class="t-mono">S3 / R2 Object Storage</text>
+
+  <!-- Zone 4: Serving & Analytics -->
+  <rect x="812" y="88" width="196" height="304" rx="12" class="zone-serve"/>
+  <text x="828" y="112" class="t-zserve">4. SERVING / OLAP</text>
+  <rect x="828" y="122" width="128" height="20" rx="10" class="badge-serve"/>
+  <text x="892" y="135" text-anchor="middle" class="t-bserve">Sub-second SQL</text>
+
+  <rect x="828" y="154" width="164" height="62" rx="8" class="card"/>
+  <text x="840" y="174" class="t-card">ClickHouse</text>
+  <text x="840" y="190" class="t-muted">Real-time агрегации,</text>
+  <text x="840" y="204" class="t-muted">события и метрики</text>
+
+  <rect x="828" y="228" width="164" height="62" rx="8" class="card"/>
+  <text x="840" y="248" class="t-card">DuckDB</text>
+  <text x="840" y="264" class="t-muted">In-process аналитика</text>
+  <text x="840" y="278" class="t-muted">по Parquet / Iceberg</text>
+
+  <rect x="828" y="302" width="164" height="78" rx="8" class="card"/>
+  <text x="840" y="322" class="t-card">Потребители</text>
+  <text x="840" y="338" class="t-muted">• BI и дашборды</text>
+  <text x="840" y="354" class="t-muted">• Product metrics</text>
+  <text x="840" y="370" class="t-muted">• AI Feature Store</text>
+
+  <!-- Connectors -->
+  <path d="M 266 240 L 290 240" class="edge" marker-end="url(#arr)"/>
+  <path d="M 526 240 L 550 240" class="edge" marker-end="url(#arr)"/>
+  <path d="M 786 240 L 810 240" class="edge" marker-end="url(#arr)"/>
+
+  <!-- Bottom Quality & Governance bar -->
+  <rect x="32" y="416" width="976" height="96" rx="12" class="zone-oltp"/>
+  <text x="48" y="438" class="t-zoltp">КАЧЕСТВО ДАННЫХ, НАБЛЮДАЕМОСТЬ И ЗАЩИТА</text>
+
+  <rect x="48" y="452" width="222" height="46" rx="8" class="card"/>
+  <text x="60" y="471" class="t-card">Data Contracts</text>
+  <text x="60" y="487" class="t-muted">Схема, nullability, SLA</text>
+
+  <rect x="294" y="452" width="222" height="46" rx="8" class="card"/>
+  <text x="306" y="471" class="t-card">Freshness &amp; Drift</text>
+  <text x="306" y="487" class="t-muted">dbt tests, volume anomalies</text>
+
+  <rect x="540" y="452" width="222" height="46" rx="8" class="card"/>
+  <text x="552" y="471" class="t-card">PII Masking &amp; GDPR</text>
+  <text x="552" y="487" class="t-muted">Row-level security, retention</text>
+
+  <rect x="786" y="452" width="206" height="46" rx="8" class="card"/>
+  <text x="798" y="471" class="t-card">EXPLAIN (ANALYZE)</text>
+  <text x="798" y="487" class="t-mono">buffers, index scans, cost</text>
+</svg>

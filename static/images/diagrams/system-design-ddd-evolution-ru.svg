@@ -1,0 +1,160 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 540" width="1040" height="540" role="img" aria-labelledby="svg-title svg-desc">
+  <title id="svg-title">Системный дизайн, DDD и эволюционная архитектура</title>
+  <desc id="svg-desc">Проектирование долгоживущих систем: выделение ограниченных контекстов в модульном монолите, контракты API, Strangler Fig миграции и архитектурные fitness-функции.</desc>
+  <style><![CDATA[
+    .bg { fill: #f8fafc; }
+    .dot { fill: #cbd5e1; opacity: 0.45; }
+    .zone-0 { fill: #f0f9ff; stroke: #0284c7; stroke-width: 1.8; }
+    .zone-1 { fill: #ecfdf5; stroke: #059669; stroke-width: 1.8; }
+    .zone-2 { fill: #fff7ed; stroke: #c2410c; stroke-width: 1.8; }
+    .zone-3 { fill: #f5f3ff; stroke: #6d28d9; stroke-width: 1.8; }
+    .card { fill: #ffffff; stroke: #cbd5e1; stroke-width: 1.2; }
+    .card-core { fill: #ffedd5; stroke: #ea580c; stroke-width: 1.2; }
+    .badge-0 { fill: #e0f2fe; stroke: #0284c7; stroke-width: 1; }
+    .badge-1 { fill: #d1fae5; stroke: #059669; stroke-width: 1; }
+    .badge-2 { fill: #ffedd5; stroke: #ea580c; stroke-width: 1; }
+    .badge-3 { fill: #ede9fe; stroke: #7c3aed; stroke-width: 1; }
+    .t-head { font: 800 18px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #0f172a; }
+    .t-sub { font: 500 12px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #475569; }
+    .t-z0 { font: 800 12px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #0369a1; }
+    .t-z1 { font: 800 12px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #047857; }
+    .t-z2 { font: 800 12px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #c2410c; }
+    .t-z3 { font: 800 12px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #6d28d9; }
+    .t-card { font: 700 11.2px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #0f172a; }
+    .t-muted { font: 400 9.9px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #475569; }
+    .t-mono { font: 600 9.2px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fill: #334155; }
+    .t-b0 { font: 700 9px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #0369a1; }
+    .t-b1 { font: 700 9px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #047857; }
+    .t-b2 { font: 700 9px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #c2410c; }
+    .t-b3 { font: 700 9px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #6d28d9; }
+    .edge { fill: none; stroke: #475569; stroke-width: 1.7; }
+    .edge-dash { fill: none; stroke: #6d28d9; stroke-width: 1.5; stroke-dasharray: 5 4; }
+    .foot { font: 600 10.5px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #475569; }
+    @media (prefers-color-scheme: dark) {
+      .bg { fill: #0b1120; }
+      .dot { fill: #334155; opacity: 0.6; }
+      .zone-0 { fill: #082f49; stroke: #38bdf8; }
+      .zone-1 { fill: #052e16; stroke: #34d399; }
+      .zone-2 { fill: #431407; stroke: #fb923c; }
+      .zone-3 { fill: #2e1065; stroke: #a78bfa; }
+      .card { fill: #111827; stroke: #334155; }
+      .card-core { fill: #3b1d0c; stroke: #fb923c; }
+      .badge-0 { fill: #0c4a6e; stroke: #38bdf8; }
+      .badge-1 { fill: #064e3b; stroke: #34d399; }
+      .badge-2 { fill: #7c2d12; stroke: #fb923c; }
+      .badge-3 { fill: #4c1d95; stroke: #a78bfa; }
+      .t-head { fill: #f1f5f9; }
+      .t-sub, .t-muted, .foot { fill: #94a3b8; }
+      .t-z0, .t-b0 { fill: #7dd3fc; }
+      .t-z1, .t-b1 { fill: #6ee7b7; }
+      .t-z2, .t-b2 { fill: #fdba74; }
+      .t-z3, .t-b3 { fill: #c4b5fd; }
+      .t-card { fill: #f8fafc; }
+      .t-mono { fill: #cbd5e1; }
+      .edge { stroke: #94a3b8; }
+      .edge-dash { stroke: #a78bfa; }
+    }
+]]></style>
+  <defs>
+    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.1" class="dot"/>
+    </pattern>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#64748b"/>
+    </marker>
+  </defs>
+  <rect width="1040" height="540" rx="18" class="bg"/>
+  <rect width="1040" height="540" rx="18" fill="url(#grid)"/>
+  <text x="32" y="42" class="t-head">Системный дизайн, DDD и эволюционная архитектура</text>
+  <text x="32" y="64" class="t-sub">Bounded Contexts · Modular Monolith · Strangler Fig · API Versioning · Fitness Functions</text>
+  <rect x="32" y="92" width="224" height="372" rx="14" class="zone-0"/>
+  <text x="46" y="120" class="t-z0">1. Домен и границы</text>
+  <rect x="172" y="104" width="72" height="20" rx="10" class="badge-0"/>
+  <text x="208.0" y="117.5" text-anchor="middle" class="t-b0">DDD</text>
+  <rect x="44" y="144" width="200" height="84" rx="10" class="card"/>
+  <text x="56" y="170" class="t-card">Bounded Contexts</text>
+  <text x="56" y="191" class="t-muted">Один термин = 1 смысл</text>
+  <rect x="54" y="200" width="180" height="19" rx="5" fill="#94a3b8" fill-opacity="0.14"/>
+  <text x="62" y="213" class="t-mono">ubiquitous lang</text>
+  <line x1="144.0" y1="228" x2="144.0" y2="246" class="edge" marker-end="url(#arrow)"/>
+  <rect x="44" y="246" width="200" height="84" rx="10" class="card"/>
+  <text x="56" y="272" class="t-card">Aggregates &amp; Events</text>
+  <text x="56" y="293" class="t-muted">Бизнес-инварианты</text>
+  <rect x="54" y="302" width="180" height="19" rx="5" fill="#94a3b8" fill-opacity="0.14"/>
+  <text x="62" y="315" class="t-mono">domain events</text>
+  <line x1="144.0" y1="330" x2="144.0" y2="348" class="edge" marker-end="url(#arrow)"/>
+  <rect x="44" y="348" width="200" height="84" rx="10" class="card"/>
+  <text x="56" y="374" class="t-card">Anti-Corruption Layer</text>
+  <text x="56" y="395" class="t-muted">Защита от legacy</text>
+  <rect x="54" y="404" width="180" height="19" rx="5" fill="#94a3b8" fill-opacity="0.14"/>
+  <text x="62" y="417" class="t-mono">explicit adapter</text>
+  <line x1="256" y1="278.0" x2="280" y2="278.0" class="edge" marker-end="url(#arrow)"/>
+  <rect x="280" y="92" width="224" height="372" rx="14" class="zone-1"/>
+  <text x="294" y="120" class="t-z1">2. Модульная структура</text>
+  <rect x="420" y="104" width="72" height="20" rx="10" class="badge-1"/>
+  <text x="456.0" y="117.5" text-anchor="middle" class="t-b1">MODULAR</text>
+  <rect x="292" y="144" width="200" height="84" rx="10" class="card"/>
+  <text x="304" y="170" class="t-card">Модульный монолит</text>
+  <text x="304" y="191" class="t-muted">Чёткие public API</text>
+  <rect x="302" y="200" width="180" height="19" rx="5" fill="#94a3b8" fill-opacity="0.14"/>
+  <text x="310" y="213" class="t-mono">private tables</text>
+  <line x1="392.0" y1="228" x2="392.0" y2="246" class="edge" marker-end="url(#arrow)"/>
+  <rect x="292" y="246" width="200" height="84" rx="10" class="card"/>
+  <text x="304" y="272" class="t-card">Направление завис.</text>
+  <text x="304" y="293" class="t-muted">Ядро без I/O и БД</text>
+  <rect x="302" y="302" width="180" height="19" rx="5" fill="#94a3b8" fill-opacity="0.14"/>
+  <text x="310" y="315" class="t-mono">hexagonal / ports</text>
+  <line x1="392.0" y1="330" x2="392.0" y2="348" class="edge" marker-end="url(#arrow)"/>
+  <rect x="292" y="348" width="200" height="84" rx="10" class="card"/>
+  <text x="304" y="374" class="t-card">Контракты модулей</text>
+  <text x="304" y="395" class="t-muted">Запрет прямых импорт.</text>
+  <rect x="302" y="404" width="180" height="19" rx="5" fill="#94a3b8" fill-opacity="0.14"/>
+  <text x="310" y="417" class="t-mono">arch lint rules</text>
+  <line x1="504" y1="278.0" x2="528" y2="278.0" class="edge" marker-end="url(#arrow)"/>
+  <rect x="528" y="92" width="224" height="372" rx="14" class="zone-2"/>
+  <text x="542" y="120" class="t-z2">3. Эволюция API</text>
+  <rect x="668" y="104" width="72" height="20" rx="10" class="badge-2"/>
+  <text x="704.0" y="117.5" text-anchor="middle" class="t-b2">CONTRACTS</text>
+  <rect x="540" y="144" width="200" height="84" rx="10" class="card-core"/>
+  <text x="552" y="170" class="t-card">REST / gRPC / SSE</text>
+  <text x="552" y="191" class="t-muted">Выбор под задачу</text>
+  <rect x="550" y="200" width="180" height="19" rx="5" fill="#94a3b8" fill-opacity="0.14"/>
+  <text x="558" y="213" class="t-mono">webhooks signed</text>
+  <line x1="640.0" y1="228" x2="640.0" y2="246" class="edge" marker-end="url(#arrow)"/>
+  <rect x="540" y="246" width="200" height="84" rx="10" class="card"/>
+  <text x="552" y="272" class="t-card">Обратная совместим.</text>
+  <text x="552" y="293" class="t-muted">Expand-only поля</text>
+  <rect x="550" y="302" width="180" height="19" rx="5" fill="#94a3b8" fill-opacity="0.14"/>
+  <text x="558" y="315" class="t-mono">deprecation hdr</text>
+  <line x1="640.0" y1="330" x2="640.0" y2="348" class="edge" marker-end="url(#arrow)"/>
+  <rect x="540" y="348" width="200" height="84" rx="10" class="card"/>
+  <text x="552" y="374" class="t-card">OpenAPI / Protobuf</text>
+  <text x="552" y="395" class="t-muted">Генерация клиентов</text>
+  <rect x="550" y="404" width="180" height="19" rx="5" fill="#94a3b8" fill-opacity="0.14"/>
+  <text x="558" y="417" class="t-mono">contract tests</text>
+  <line x1="752" y1="278.0" x2="776" y2="278.0" class="edge" marker-end="url(#arrow)"/>
+  <rect x="776" y="92" width="224" height="372" rx="14" class="zone-3"/>
+  <text x="790" y="120" class="t-z3">4. Миграция Legacy</text>
+  <rect x="916" y="104" width="72" height="20" rx="10" class="badge-3"/>
+  <text x="952.0" y="117.5" text-anchor="middle" class="t-b3">EVOLUTION</text>
+  <rect x="788" y="144" width="200" height="84" rx="10" class="card"/>
+  <text x="800" y="170" class="t-card">Strangler Fig Proxy</text>
+  <text x="800" y="191" class="t-muted">Постепенный перенос</text>
+  <rect x="798" y="200" width="180" height="19" rx="5" fill="#94a3b8" fill-opacity="0.14"/>
+  <text x="806" y="213" class="t-mono">canary % traffic</text>
+  <line x1="888.0" y1="228" x2="888.0" y2="246" class="edge" marker-end="url(#arrow)"/>
+  <rect x="788" y="246" width="200" height="84" rx="10" class="card"/>
+  <text x="800" y="272" class="t-card">Shadow Reads / Diff</text>
+  <text x="800" y="293" class="t-muted">Сверка старого/нового</text>
+  <rect x="798" y="302" width="180" height="19" rx="5" fill="#94a3b8" fill-opacity="0.14"/>
+  <text x="806" y="315" class="t-mono">zero surprise</text>
+  <line x1="888.0" y1="330" x2="888.0" y2="348" class="edge" marker-end="url(#arrow)"/>
+  <rect x="788" y="348" width="200" height="84" rx="10" class="card"/>
+  <text x="800" y="374" class="t-card">Fitness Functions</text>
+  <text x="800" y="395" class="t-muted">Автопроверки в CI</text>
+  <rect x="798" y="404" width="180" height="19" rx="5" fill="#94a3b8" fill-opacity="0.14"/>
+  <text x="806" y="417" class="t-mono">latency &amp; coupling</text>
+  <path d="M 888.0 464 L 888.0 484 L 144.0 484 L 144.0 466" class="edge-dash" marker-end="url(#arrow)"/>
+  <text x="32" y="514" class="foot">Правило эволюции: сначала модульный монолит с чистыми границами и контрактами, и только при реальной нагрузке — вынос сервисов.</text>
+</svg>

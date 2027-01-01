@@ -1,0 +1,183 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 540" width="1040" height="540" role="img" aria-labelledby="svg-title svg-desc">
+  <title id="svg-title">Системный бэкенд, OpenTelemetry и Zero-Trust безопасность</title>
+  <desc id="svg-desc">Сквозная наблюдаемость и защита сервисов на TypeScript, Go и Rust: W3C Trace Context, OpenTelemetry Collector, хранилища метрик, трейсов и логов, SLO и Error Budgets, а также OAuth 2.1, Passkeys, mTLS и SLSA.</desc>
+  <style><![CDATA[
+    .bg { fill: #f8fafc; }
+    .dot { fill: #cbd5e1; opacity: 0.45; }
+    .zone-svc { fill: #fff7ed; stroke: #c2410c; stroke-width: 2; }
+    .zone-otel { fill: #f0f9ff; stroke: #0284c7; stroke-width: 1.8; }
+    .zone-slo { fill: #f5f3ff; stroke: #6d28d9; stroke-width: 1.8; }
+    .zone-sec { fill: #ecfdf5; stroke: #059669; stroke-width: 1.8; }
+    .card { fill: #ffffff; stroke: #cbd5e1; stroke-width: 1.2; }
+    .card-core { fill: #ffedd5; stroke: #ea580c; stroke-width: 1.2; }
+    .badge-svc { fill: #ffedd5; stroke: #ea580c; stroke-width: 1; }
+    .badge-otel { fill: #e0f2fe; stroke: #0284c7; stroke-width: 1; }
+    .badge-slo { fill: #ede9fe; stroke: #7c3aed; stroke-width: 1; }
+    .badge-sec { fill: #d1fae5; stroke: #059669; stroke-width: 1; }
+    .t-head { font: 800 18px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #0f172a; }
+    .t-sub { font: 500 12px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #475569; }
+    .t-zsvc { font: 800 12.5px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #c2410c; }
+    .t-zotel { font: 800 12.5px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #0369a1; }
+    .t-zslo { font: 800 12.5px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #6d28d9; }
+    .t-zsec { font: 800 12.5px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #047857; }
+    .t-card { font: 700 11.5px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #0f172a; }
+    .t-muted { font: 400 10.1px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #475569; }
+    .t-mono { font: 500 9.6px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fill: #334155; }
+    .t-bsvc { font: 700 9.5px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #c2410c; }
+    .t-botel { font: 700 9.5px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #0369a1; }
+    .t-bslo { font: 700 9.5px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #6d28d9; }
+    .t-bsec { font: 700 9.5px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #047857; }
+    .edge { fill: none; stroke: #475569; stroke-width: 1.6; }
+    @media (prefers-color-scheme: dark) {
+      .bg { fill: #0b1120; }
+      .dot { fill: #334155; opacity: 0.6; }
+      .zone-svc { fill: #261409; stroke: #fb923c; }
+      .zone-otel { fill: #0c1d2e; stroke: #38bdf8; }
+      .zone-slo { fill: #1b1330; stroke: #a78bfa; }
+      .zone-sec { fill: #06251d; stroke: #34d399; }
+      .card { fill: #111827; stroke: #334155; }
+      .card-core { fill: #331909; stroke: #fb923c; }
+      .badge-svc { fill: #431407; stroke: #fb923c; }
+      .badge-otel { fill: #082f49; stroke: #38bdf8; }
+      .badge-slo { fill: #2e1065; stroke: #a78bfa; }
+      .badge-sec { fill: #064e3b; stroke: #34d399; }
+      .t-head { fill: #f1f5f9; }
+      .t-sub, .t-muted { fill: #94a3b8; }
+      .t-card { fill: #f8fafc; }
+      .t-mono { fill: #cbd5e1; }
+      .t-zsvc, .t-bsvc { fill: #fdba74; }
+      .t-zotel, .t-botel { fill: #7dd3fc; }
+      .t-zslo, .t-bslo { fill: #c4b5fd; }
+      .t-zsec, .t-bsec { fill: #6ee7b7; }
+      .edge { stroke: #94a3b8; }
+    }
+  ]]></style>
+  <defs>
+    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" class="dot"/>
+    </pattern>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/>
+    </marker>
+  </defs>
+
+  <rect width="1040" height="540" rx="16" class="bg"/>
+  <rect width="1040" height="540" rx="16" fill="url(#grid)"/>
+
+  <text x="36" y="42" class="t-head">Системный бэкенд, OpenTelemetry и Zero-Trust Security</text>
+  <text x="36" y="62" class="t-sub">Стек TypeScript / Go / Rust с единым стандартом телеметрии (OTLP), SLO-управлением и сквозной защитой цепочки поставки</text>
+
+  <!-- Zone 1: Services -->
+  <rect x="32" y="88" width="292" height="284" rx="12" class="zone-svc"/>
+  <text x="48" y="112" class="t-zsvc">1. СЕРВИСЫ И OTel SDK</text>
+  <rect x="192" y="98" width="116" height="20" rx="10" class="badge-svc"/>
+  <text x="250" y="111" text-anchor="middle" class="t-bsvc">W3C traceparent</text>
+
+  <rect x="48" y="128" width="260" height="62" rx="8" class="card"/>
+  <text x="60" y="148" class="t-card">TypeScript (Strict) BFF / Web</text>
+  <text x="60" y="164" class="t-muted">SvelteKit / Next / Hono, end-to-end types</text>
+  <text x="60" y="179" class="t-mono">Web Vitals + OTel browser/node SDK</text>
+
+  <rect x="48" y="204" width="260" height="62" rx="8" class="card"/>
+  <text x="60" y="224" class="t-card">Go Microservices &amp; Platform</text>
+  <text x="60" y="240" class="t-muted">gRPC, CLI, K8s controllers, goroutines</text>
+  <text x="60" y="255" class="t-mono">Fast builds + simple concurrency</text>
+
+  <rect x="48" y="280" width="260" height="76" rx="8" class="card-core"/>
+  <text x="60" y="300" class="t-card">Rust Core Systems &amp; WASM</text>
+  <text x="60" y="316" class="t-muted">Zero-cost abstractions, memory safety</text>
+  <text x="60" y="332" class="t-mono">tokio + axum + tracing-opentelemetry</text>
+  <text x="60" y="346" class="t-muted">#![forbid(unsafe_code)] + Lean/Aeneas</text>
+
+  <!-- Zone 2: OTel Pipeline -->
+  <rect x="350" y="88" width="352" height="284" rx="12" class="zone-otel"/>
+  <text x="366" y="112" class="t-zotel">2. OPENTELEMETRY PIPELINE</text>
+  <rect x="572" y="98" width="114" height="20" rx="10" class="badge-otel"/>
+  <text x="629" y="111" text-anchor="middle" class="t-botel">Vendor-Neutral</text>
+
+  <rect x="366" y="128" width="320" height="58" rx="8" class="card"/>
+  <text x="526" y="149" text-anchor="middle" class="t-card">OpenTelemetry Collector (OTLP gRPC / HTTP)</text>
+  <text x="526" y="166" text-anchor="middle" class="t-muted">Batching · Tail-based sampling · PII scrubbing · Enrichment</text>
+
+  <rect x="366" y="204" width="98" height="152" rx="8" class="card"/>
+  <text x="415" y="226" text-anchor="middle" class="t-card">Metrics</text>
+  <text x="415" y="246" text-anchor="middle" class="t-mono">Prometheus</text>
+  <text x="415" y="262" text-anchor="middle" class="t-mono">Mimir</text>
+  <text x="415" y="290" text-anchor="middle" class="t-muted">Latency p99</text>
+  <text x="415" y="306" text-anchor="middle" class="t-muted">Traffic RPS</text>
+  <text x="415" y="322" text-anchor="middle" class="t-muted">Errors 5xx</text>
+  <text x="415" y="338" text-anchor="middle" class="t-muted">Saturation</text>
+
+  <rect x="477" y="204" width="98" height="152" rx="8" class="card"/>
+  <text x="526" y="226" text-anchor="middle" class="t-card">Traces</text>
+  <text x="526" y="246" text-anchor="middle" class="t-mono">Tempo</text>
+  <text x="526" y="262" text-anchor="middle" class="t-mono">Jaeger</text>
+  <text x="526" y="290" text-anchor="middle" class="t-muted">Spans</text>
+  <text x="526" y="306" text-anchor="middle" class="t-muted">Critical path</text>
+  <text x="526" y="322" text-anchor="middle" class="t-muted">DB queries</text>
+  <text x="526" y="338" text-anchor="middle" class="t-muted">LLM calls</text>
+
+  <rect x="588" y="204" width="98" height="152" rx="8" class="card"/>
+  <text x="637" y="226" text-anchor="middle" class="t-card">Logs</text>
+  <text x="637" y="246" text-anchor="middle" class="t-mono">Loki</text>
+  <text x="637" y="262" text-anchor="middle" class="t-mono">ClickHouse</text>
+  <text x="637" y="290" text-anchor="middle" class="t-muted">JSON events</text>
+  <text x="637" y="306" text-anchor="middle" class="t-muted">trace_id link</text>
+  <text x="637" y="322" text-anchor="middle" class="t-muted">No secrets</text>
+  <text x="637" y="338" text-anchor="middle" class="t-muted">Low cost</text>
+
+  <path d="M 415 186 L 415 202" class="edge" marker-end="url(#arr)"/>
+  <path d="M 526 186 L 526 202" class="edge" marker-end="url(#arr)"/>
+  <path d="M 637 186 L 637 202" class="edge" marker-end="url(#arr)"/>
+
+  <!-- Zone 3: SLO & Alerting -->
+  <rect x="728" y="88" width="280" height="284" rx="12" class="zone-slo"/>
+  <text x="744" y="112" class="t-zslo">3. SLO &amp; INCIDENTS</text>
+  <rect x="888" y="98" width="104" height="20" rx="10" class="badge-slo"/>
+  <text x="940" y="111" text-anchor="middle" class="t-bslo">Error Budgets</text>
+
+  <rect x="744" y="128" width="248" height="68" rx="8" class="card"/>
+  <text x="756" y="148" class="t-card">Grafana Correlated View</text>
+  <text x="756" y="164" class="t-muted">Метрика → Exemplar → Trace → Log</text>
+  <text x="756" y="180" class="t-mono">MTTR: минуты вместо часов</text>
+
+  <rect x="744" y="210" width="248" height="68" rx="8" class="card"/>
+  <text x="756" y="230" class="t-card">SLI / SLO Burn-Rate Alerts</text>
+  <text x="756" y="246" class="t-muted">99.95% uptime, p95 &lt; 150ms</text>
+  <text x="756" y="262" class="t-muted">Меньше шума и alert fatigue</text>
+
+  <rect x="744" y="292" width="248" height="64" rx="8" class="card"/>
+  <text x="756" y="312" class="t-card">Continuous Profiling</text>
+  <text x="756" y="328" class="t-muted">Pyroscope / flamegraphs CPU &amp; RAM</text>
+  <text x="756" y="344" class="t-mono">Cargo profiling + browser Perf</text>
+
+  <path d="M 324 157 L 364 157" class="edge" marker-end="url(#arr)"/>
+  <path d="M 702 230 L 726 230" class="edge" marker-end="url(#arr)"/>
+
+  <!-- Zone 4: Zero-Trust Security -->
+  <rect x="32" y="396" width="976" height="118" rx="12" class="zone-sec"/>
+  <text x="48" y="420" class="t-zsec">4. ZERO-TRUST И SUPPLY-CHAIN БЕЗОПАСНОСТЬ</text>
+  <rect x="852" y="406" width="140" height="20" rx="10" class="badge-sec"/>
+  <text x="922" y="419" text-anchor="middle" class="t-bsec">Never Trust, Verify</text>
+
+  <rect x="48" y="436" width="222" height="60" rx="8" class="card"/>
+  <text x="60" y="456" class="t-card">OAuth 2.1 + PKCE</text>
+  <text x="60" y="472" class="t-muted">Short-lived JWT / opaque token</text>
+  <text x="60" y="486" class="t-muted">CSRF Origin + SameSite cookies</text>
+
+  <rect x="294" y="436" width="222" height="60" rx="8" class="card"/>
+  <text x="306" y="456" class="t-card">Passkeys / WebAuthn</text>
+  <text x="306" y="472" class="t-muted">Фишинг-устойчивый вход без</text>
+  <text x="306" y="486" class="t-muted">паролей (FIDO2 + device keys)</text>
+
+  <rect x="540" y="436" width="222" height="60" rx="8" class="card"/>
+  <text x="552" y="456" class="t-card">mTLS &amp; Least Privilege</text>
+  <text x="552" y="472" class="t-muted">SPIFFE identity, RBAC/ABAC</text>
+  <text x="552" y="486" class="t-muted">Шифрование сервис ↔ сервис</text>
+
+  <rect x="786" y="436" width="206" height="60" rx="8" class="card"/>
+  <text x="798" y="456" class="t-card">SLSA &amp; SBOM</text>
+  <text x="798" y="472" class="t-muted">cargo-audit, deny, gitleaks</text>
+  <text x="798" y="486" class="t-muted">Cosign подпись, CI provenance</text>
+</svg>

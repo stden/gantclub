@@ -1,0 +1,59 @@
+name: Benchmarks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rust-bench:
+    name: Rust Criterion benchmarks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: backend -> target
+
+      - name: Run Rust Criterion benchmarks
+        shell: bash
+        run: |
+          {
+            echo "### Rust Criterion Benchmarks (quick)"
+            echo ""
+            echo '```text'
+            cargo bench --locked --manifest-path backend/Cargo.toml \
+              --bench core --bench catalog_and_member -- --quick --noplot --discard-baseline
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+  frontend-bench:
+    name: Frontend and Svelte SSR benchmarks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+
+      - run: npm ci
+
+      - name: Run frontend and Svelte 5 SSR benchmarks
+        shell: bash
+        run: node benchmarks/bench-frontend.ts --markdown | tee -a "$GITHUB_STEP_SUMMARY"

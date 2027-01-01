@@ -1,0 +1,69 @@
+rules:
+  - id: gantclub-rust-no-sql-format-injection
+    languages: [rust]
+    severity: ERROR
+    message: >
+      Do not build SQL strings dynamically with format!() inside sqlx::query.
+      Use bound parameters ($1, $2, ...) to prevent SQL injection.
+    paths:
+      include:
+        - backend/src/**
+    patterns:
+      - pattern-either:
+          - pattern: sqlx::query(&format!(...))
+          - pattern: sqlx::query_as(&format!(...))
+          - pattern: sqlx::query_scalar(&format!(...))
+          - pattern: sqlx::query(format!(...).as_str())
+    metadata:
+      category: security
+      cwe: "CWE-89"
+
+  - id: gantclub-rust-no-unsafe-block
+    languages: [rust]
+    severity: ERROR
+    message: >
+      Production Rust backend code enforces #![forbid(unsafe_code)].
+      Remove unsafe blocks or extract pure safe Rust.
+    paths:
+      include:
+        - backend/src/**
+    pattern: |
+      unsafe { ... }
+    metadata:
+      category: security
+      cwe: "CWE-119"
+
+  - id: gantclub-ts-no-unsafe-eval-or-html
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: >
+      Avoid dynamic code execution (eval / new Function) and direct innerHTML/outerHTML
+      assignments to prevent XSS in the static site and client scripts.
+    paths:
+      include:
+        - src/**
+        - server/public/**
+    pattern-either:
+      - pattern: eval(...)
+      - pattern: new Function(...)
+      - pattern: $EL.innerHTML = $VAL
+      - pattern: $EL.outerHTML = $VAL
+    metadata:
+      category: security
+      cwe: "CWE-79"
+
+  - id: gantclub-svelte-target-blank-noopener
+    languages: [generic]
+    severity: WARNING
+    message: >
+      External links with target="_blank" must include rel="noopener..." to prevent
+      reverse tabnabbing.
+    paths:
+      include:
+        - src/**/*.svelte
+    patterns:
+      - pattern-regex: '<a\b[^>]*target="_blank"[^>]*>'
+      - pattern-not-regex: 'rel="[^"]*\bnoopener\b[^"]*"'
+    metadata:
+      category: security
+      cwe: "CWE-1022"

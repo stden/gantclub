@@ -1,0 +1,197 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 500" width="1040" height="500" role="img" aria-labelledby="svg-title svg-desc">
+  <title id="svg-title">Контуры безопасности и криптографии GANT Club</title>
+  <desc id="svg-desc">Четыре контура защиты: админ-авторизация scrypt и HMAC-SHA256, OAuth/OIDC с PKCE S256 и JWKS, протокол Email OTP в PostgreSQL и жёсткий CSP без inline-скриптов.</desc>
+  <style><![CDATA[
+    .bg { fill: #f8fafc; }
+    .dot { fill: #cbd5e1; opacity: 0.45; }
+    .panel-admin { fill: #fff7ed; stroke: #c2410c; stroke-width: 1.7; }
+    .panel-oauth { fill: #f0f9ff; stroke: #0284c7; stroke-width: 1.7; }
+    .panel-otp { fill: #ecfdf5; stroke: #059669; stroke-width: 1.7; }
+    .panel-csp { fill: #f5f3ff; stroke: #6d28d9; stroke-width: 1.7; }
+    .step { fill: #ffffff; stroke: #cbd5e1; stroke-width: 1.2; }
+    .step-admin { fill: #ffffff; stroke: #fdba74; stroke-width: 1.2; }
+    .step-oauth { fill: #ffffff; stroke: #7dd3fc; stroke-width: 1.2; }
+    .step-otp { fill: #ffffff; stroke: #6ee7b7; stroke-width: 1.2; }
+    .step-csp { fill: #ffffff; stroke: #c4b5fd; stroke-width: 1.2; }
+    .badge-ok { fill: #d1fae5; stroke: #059669; stroke-width: 1; }
+    .badge-sec { fill: #fee2e2; stroke: #dc2626; stroke-width: 1; }
+    .badge-info { fill: #e0f2fe; stroke: #0284c7; stroke-width: 1; }
+    .t-head { font: 800 18px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #0f172a; }
+    .t-sub { font: 500 12px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #475569; }
+    .t-p-admin { font: 800 13px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #c2410c; }
+    .t-p-oauth { font: 800 13px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #0369a1; }
+    .t-p-otp { font: 800 13px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #047857; }
+    .t-p-csp { font: 800 13px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #6d28d9; }
+    .t-title { font: 700 11.2px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #0f172a; }
+    .t-muted { font: 400 10.2px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #475569; }
+    .t-mono { font: 500 9.8px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fill: #334155; }
+    .t-b-ok { font: 700 9.5px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #047857; }
+    .t-b-sec { font: 700 9.5px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #b91c1c; }
+    .t-b-info { font: 700 9.5px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #0369a1; }
+    .edge { fill: none; stroke: #64748b; stroke-width: 1.4; }
+    .arr { fill: #64748b; }
+    @media (prefers-color-scheme: dark) {
+      .bg { fill: #0b1120; }
+      .dot { fill: #334155; opacity: 0.6; }
+      .panel-admin { fill: #1f140d; stroke: #fb923c; }
+      .panel-oauth { fill: #0c1d2e; stroke: #38bdf8; }
+      .panel-otp { fill: #062118; stroke: #34d399; }
+      .panel-csp { fill: #18102e; stroke: #a78bfa; }
+      .step, .step-admin, .step-oauth, .step-otp, .step-csp { fill: #111827; stroke: #475569; }
+      .badge-ok { fill: #052e22; stroke: #34d399; }
+      .badge-sec { fill: #450a0a; stroke: #f87171; }
+      .badge-info { fill: #082f49; stroke: #38bdf8; }
+      .t-head, .t-title { fill: #f8fafc; }
+      .t-sub, .t-muted { fill: #94a3b8; }
+      .t-mono { fill: #cbd5e1; }
+      .t-p-admin { fill: #fb923c; }
+      .t-p-oauth, .t-b-info { fill: #38bdf8; }
+      .t-p-otp, .t-b-ok { fill: #34d399; }
+      .t-p-csp { fill: #c4b5fd; }
+      .t-b-sec { fill: #fca5a5; }
+      .edge { stroke: #94a3b8; }
+      .arr { fill: #94a3b8; }
+    }
+  ]]></style>
+  <defs>
+    <pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.1" class="dot" />
+    </pattern>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0,1 L9,5 L0,9 z" class="arr" />
+    </marker>
+  </defs>
+
+  <rect width="1040" height="500" class="bg" />
+  <rect width="1040" height="500" fill="url(#dots)" />
+
+  <text x="28" y="34" class="t-head">Алгоритмы безопасности, криптографии и аутентификации</text>
+  <text x="28" y="53" class="t-sub">Эшелонированная защита (Defense-in-Depth): четыре независимых контура на backend и в статической сборке</text>
+
+  <!-- Quadrant 1: Admin Auth -->
+  <rect x="28" y="70" width="484" height="198" rx="10" class="panel-admin" />
+  <text x="44" y="93" class="t-p-admin">A. Админ-панель (/admin/, /api/admin/*)</text>
+  <rect x="364" y="79" width="132" height="18" rx="9" class="badge-sec" />
+  <text x="430" y="91.5" text-anchor="middle" class="t-b-sec">10 попыток / 15 мин</text>
+
+  <rect x="44" y="106" width="214" height="44" rx="6" class="step-admin" />
+  <text x="56" y="123" class="t-title">1. Rate Limit (по IP)</text>
+  <text x="56" y="139" class="t-mono">KeyedRateLimiter (dara)</text>
+
+  <line x1="258" y1="128" x2="278" y2="128" class="edge" marker-end="url(#arrow)" />
+
+  <rect x="280" y="106" width="216" height="44" rx="6" class="step-admin" />
+  <text x="292" y="123" class="t-title">2. Пароль: scrypt + ct_eq</text>
+  <text x="292" y="139" class="t-mono">N=16384 (log_n=14), r=8, p=1</text>
+
+  <line x1="388" y1="150" x2="388" y2="165" class="edge" marker-end="url(#arrow)" />
+
+  <rect x="280" y="167" width="216" height="44" rx="6" class="step-admin" />
+  <text x="292" y="184" class="t-title">3. Логин: constant-time</text>
+  <text x="292" y="200" class="t-mono">SHA-256 + subtle::ConstantTimeEq</text>
+
+  <line x1="280" y1="189" x2="260" y2="189" class="edge" marker-end="url(#arrow)" />
+
+  <rect x="44" y="167" width="214" height="44" rx="6" class="step-admin" />
+  <text x="56" y="184" class="t-title">4. HMAC-SHA256 cookie</text>
+  <text x="56" y="200" class="t-mono">gant_admin_session (TTL 7 дн.)</text>
+
+  <rect x="44" y="220" width="452" height="36" rx="6" class="step-admin" />
+  <text x="56" y="236" class="t-title">5. CSRF и защита записи</text>
+  <text x="56" y="249" class="t-muted">Проверка Origin / Referer · соль UTF-8 (совместима с Node scryptSync) · MCP write: Bearer-токен</text>
+
+  <!-- Quadrant 2: OAuth / OIDC -->
+  <rect x="528" y="70" width="484" height="198" rx="10" class="panel-oauth" />
+  <text x="544" y="93" class="t-p-oauth">B. Вход участников: OAuth 2.0 / OIDC</text>
+  <rect x="880" y="79" width="116" height="18" rx="9" class="badge-info" />
+  <text x="938" y="91.5" text-anchor="middle" class="t-b-info">PKCE S256 · JWKS</text>
+
+  <rect x="544" y="106" width="216" height="44" rx="6" class="step-oauth" />
+  <text x="556" y="123" class="t-title">1. Старт flow (БД flows)</text>
+  <text x="556" y="139" class="t-mono">state + nonce + verifier (600 с)</text>
+
+  <line x1="760" y1="128" x2="780" y2="128" class="edge" marker-end="url(#arrow)" />
+
+  <rect x="782" y="106" width="214" height="44" rx="6" class="step-oauth" />
+  <text x="794" y="123" class="t-title">2. Обмен кода (PKCE)</text>
+  <text x="794" y="139" class="t-mono">S256 = BASE64URL(SHA256(v))</text>
+
+  <line x1="889" y1="150" x2="889" y2="165" class="edge" marker-end="url(#arrow)" />
+
+  <rect x="782" y="167" width="214" height="44" rx="6" class="step-oauth" />
+  <text x="794" y="184" class="t-title">3. Проверка подписи JWT</text>
+  <text x="794" y="200" class="t-mono">JWKS RS256 (Google, Telegram)</text>
+
+  <line x1="782" y1="189" x2="762" y2="189" class="edge" marker-end="url(#arrow)" />
+
+  <rect x="544" y="167" width="216" height="44" rx="6" class="step-oauth" />
+  <text x="556" y="184" class="t-title">4. Сессия в PostgreSQL</text>
+  <text x="556" y="200" class="t-mono">SHA-256(token) · TTL 30 дней</text>
+
+  <rect x="544" y="220" width="452" height="36" rx="6" class="step-oauth" />
+  <text x="556" y="236" class="t-title">Провайдеры: Google (Gmail), Facebook, Telegram (oauth.telegram.org)</text>
+  <text x="556" y="249" class="t-muted">Сторонние адреса на Google-аккаунтах дополнительно проходят проверку через Email OTP</text>
+
+  <!-- Quadrant 3: Email OTP -->
+  <rect x="28" y="284" width="484" height="192" rx="10" class="panel-otp" />
+  <text x="44" y="307" class="t-p-otp">C. Беспарольный вход: Email OTP (lettre + PostgreSQL)</text>
+  <rect x="378" y="293" width="118" height="18" rx="9" class="badge-ok" />
+  <text x="437" y="305.5" text-anchor="middle" class="t-b-ok">TTL 10 мин · ≤5 поп.</text>
+
+  <rect x="44" y="320" width="214" height="46" rx="6" class="step-otp" />
+  <text x="56" y="338" class="t-title">1. normalize_email()</text>
+  <text x="56" y="354" class="t-muted">Запрет CRLF · ≤254 · Punycode xn--</text>
+
+  <line x1="258" y1="343" x2="278" y2="343" class="edge" marker-end="url(#arrow)" />
+
+  <rect x="280" y="320" width="216" height="46" rx="6" class="step-otp" />
+  <text x="292" y="338" class="t-title">2. Атомарный SQL-лимит</text>
+  <text x="292" y="354" class="t-mono">≤1 код/мин · ≤6 кодов/час</text>
+
+  <line x1="388" y1="366" x2="388" y2="381" class="edge" marker-end="url(#arrow)" />
+
+  <rect x="280" y="383" width="216" height="46" rx="6" class="step-otp" />
+  <text x="292" y="401" class="t-title">3. Криптографич. привязка</text>
+  <text x="292" y="417" class="t-mono">SHA256(b) + HMAC-SHA256(b, c)</text>
+
+  <line x1="280" y1="406" x2="260" y2="406" class="edge" marker-end="url(#arrow)" />
+
+  <rect x="44" y="383" width="214" height="46" rx="6" class="step-otp" />
+  <text x="56" y="401" class="t-title">4. Однократное погашение</text>
+  <text x="56" y="417" class="t-mono">UPDATE ... SET code_hash=NULL</text>
+
+  <rect x="44" y="438" width="452" height="26" rx="6" class="step-otp" />
+  <text x="56" y="455" class="t-muted">Доставка через SMTP TLS/STARTTLS (порт 465 / 587) · 6-значный код хранится только в виде HMAC</text>
+
+  <!-- Quadrant 4: CSP & Frontend Hardening -->
+  <rect x="528" y="284" width="484" height="192" rx="10" class="panel-csp" />
+  <text x="544" y="307" class="t-p-csp">D. Строгий CSP и защита статики</text>
+  <rect x="866" y="293" width="130" height="18" rx="9" class="badge-ok" />
+  <text x="931" y="305.5" text-anchor="middle" class="t-b-ok">script-src 'self'</text>
+
+  <rect x="544" y="320" width="216" height="46" rx="6" class="step-csp" />
+  <text x="556" y="338" class="t-title">1. SvelteKit пререндер</text>
+  <text x="556" y="354" class="t-muted">Содержит inline boot-скрипт</text>
+
+  <line x1="760" y1="343" x2="780" y2="343" class="edge" marker-end="url(#arrow)" />
+
+  <rect x="782" y="320" width="214" height="46" rx="6" class="step-csp" />
+  <text x="794" y="338" class="t-title">2. externalize-bootstrap</text>
+  <text x="794" y="354" class="t-mono">boot.&lt;sha256&gt;.js (defer)</text>
+
+  <line x1="889" y1="366" x2="889" y2="381" class="edge" marker-end="url(#arrow)" />
+
+  <rect x="782" y="383" width="214" height="46" rx="6" class="step-csp" />
+  <text x="794" y="401" class="t-title">3. Аудит build/ HTML</text>
+  <text x="794" y="417" class="t-muted">0 inline &lt;script&gt; · 0 on*=</text>
+
+  <line x1="782" y1="406" x2="762" y2="406" class="edge" marker-end="url(#arrow)" />
+
+  <rect x="544" y="383" width="216" height="46" rx="6" class="step-csp" />
+  <text x="556" y="401" class="t-title">4. Запрещённые sink-и</text>
+  <text x="556" y="417" class="t-mono">eval · innerHTML · js: URI</text>
+
+  <rect x="544" y="438" width="452" height="26" rx="6" class="step-csp" />
+  <text x="556" y="455" class="t-muted">Запрет .env / .git / .map / .pem / .key в build/ · обязательный rel="noopener" для target="_blank"</text>
+</svg>

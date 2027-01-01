@@ -1,0 +1,178 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 540" width="1040" height="540" role="img" aria-labelledby="svg-title svg-desc">
+  <title id="svg-title">Cloud-Native, Kubernetes, OpenTofu и GitOps архитектура</title>
+  <desc id="svg-desc">Платформенный конвейер: Git и Terraform/OpenTofu IaC, сборка OCI-образов с SBOM и подписью, GitOps-контроллер Argo CD, кластер Kubernetes с Gateway API и HPA, а также Edge Workers/WASM.</desc>
+  <style><![CDATA[
+    .bg { fill: #f8fafc; }
+    .dot { fill: #cbd5e1; opacity: 0.45; }
+    .zone-git { fill: #f0f9ff; stroke: #0284c7; stroke-width: 1.8; }
+    .zone-k8s { fill: #fff7ed; stroke: #c2410c; stroke-width: 2; }
+    .zone-edge { fill: #ecfdf5; stroke: #059669; stroke-width: 1.8; }
+    .zone-ops { fill: #f5f3ff; stroke: #6d28d9; stroke-width: 1.8; }
+    .card { fill: #ffffff; stroke: #cbd5e1; stroke-width: 1.2; }
+    .card-core { fill: #ffedd5; stroke: #ea580c; stroke-width: 1.2; }
+    .badge-git { fill: #e0f2fe; stroke: #0284c7; stroke-width: 1; }
+    .badge-k8s { fill: #ffedd5; stroke: #ea580c; stroke-width: 1; }
+    .badge-edge { fill: #d1fae5; stroke: #059669; stroke-width: 1; }
+    .badge-ops { fill: #ede9fe; stroke: #7c3aed; stroke-width: 1; }
+    .t-head { font: 800 18px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #0f172a; }
+    .t-sub { font: 500 12px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #475569; }
+    .t-zgit { font: 800 12.5px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #0369a1; }
+    .t-zk8s { font: 800 12.5px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #c2410c; }
+    .t-zedge { font: 800 12.5px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #047857; }
+    .t-zops { font: 800 12.5px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #6d28d9; }
+    .t-card { font: 700 11.5px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #0f172a; }
+    .t-muted { font: 400 10.1px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #475569; }
+    .t-mono { font: 500 9.6px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fill: #334155; }
+    .t-bgit { font: 700 9.5px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #0369a1; }
+    .t-bk8s { font: 700 9.5px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #c2410c; }
+    .t-bedge { font: 700 9.5px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #047857; }
+    .t-bops { font: 700 9.5px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #6d28d9; }
+    .edge { fill: none; stroke: #475569; stroke-width: 1.6; }
+    .edge-g { fill: none; stroke: #059669; stroke-width: 1.5; stroke-dasharray: 5 4; }
+    @media (prefers-color-scheme: dark) {
+      .bg { fill: #0b1120; }
+      .dot { fill: #334155; opacity: 0.6; }
+      .zone-git { fill: #0c1d2e; stroke: #38bdf8; }
+      .zone-k8s { fill: #261409; stroke: #fb923c; }
+      .zone-edge { fill: #06251d; stroke: #34d399; }
+      .zone-ops { fill: #1b1330; stroke: #a78bfa; }
+      .card { fill: #111827; stroke: #334155; }
+      .card-core { fill: #331909; stroke: #fb923c; }
+      .badge-git { fill: #082f49; stroke: #38bdf8; }
+      .badge-k8s { fill: #431407; stroke: #fb923c; }
+      .badge-edge { fill: #064e3b; stroke: #34d399; }
+      .badge-ops { fill: #2e1065; stroke: #a78bfa; }
+      .t-head { fill: #f1f5f9; }
+      .t-sub, .t-muted { fill: #94a3b8; }
+      .t-card { fill: #f8fafc; }
+      .t-mono { fill: #cbd5e1; }
+      .t-zgit, .t-bgit { fill: #7dd3fc; }
+      .t-zk8s, .t-bk8s { fill: #fdba74; }
+      .t-zedge, .t-bedge { fill: #6ee7b7; }
+      .t-zops, .t-bops { fill: #c4b5fd; }
+      .edge { stroke: #94a3b8; }
+      .edge-g { stroke: #34d399; }
+    }
+  ]]></style>
+  <defs>
+    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" class="dot"/>
+    </pattern>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/>
+    </marker>
+    <marker id="arr-g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669"/>
+    </marker>
+  </defs>
+
+  <rect width="1040" height="540" rx="16" class="bg"/>
+  <rect width="1040" height="540" rx="16" fill="url(#grid)"/>
+
+  <text x="36" y="42" class="t-head">Cloud-Native Platform: Kubernetes, OpenTofu, GitOps и Edge</text>
+  <text x="36" y="62" class="t-sub">Декларативная поставка инфраструктуры и контейнеров: единый источник истины в Git, защита кластера и FinOps</text>
+
+  <!-- Zone 1: Git, IaC, CI -->
+  <rect x="32" y="84" width="976" height="94" rx="12" class="zone-git"/>
+  <text x="48" y="106" class="t-zgit">1. SOURCE OF TRUTH, IAC И БЕЗОПАСНАЯ СБОРКА</text>
+  <rect x="850" y="92" width="142" height="20" rx="10" class="badge-git"/>
+  <text x="921" y="105" text-anchor="middle" class="t-bgit">Declarative + Signed</text>
+
+  <rect x="48" y="118" width="218" height="48" rx="8" class="card"/>
+  <text x="60" y="137" class="t-card">Git Monorepo / Config</text>
+  <text x="60" y="153" class="t-muted">PR-ревью, CODEOWNERS, policy</text>
+
+  <rect x="290" y="118" width="224" height="48" rx="8" class="card"/>
+  <text x="302" y="137" class="t-card">Terraform / OpenTofu</text>
+  <text x="302" y="153" class="t-muted">Remote state + lock, VPC, DB</text>
+
+  <rect x="538" y="118" width="224" height="48" rx="8" class="card"/>
+  <text x="550" y="137" class="t-card">CI: Distroless OCI Build</text>
+  <text x="550" y="153" class="t-mono">Multi-stage · Trivy · SBOM</text>
+
+  <rect x="786" y="118" width="206" height="48" rx="8" class="card"/>
+  <text x="798" y="137" class="t-card">Argo CD / Flux (GitOps)</text>
+  <text x="798" y="153" class="t-muted">Pull-sync + drift auto-heal</text>
+
+  <path d="M 266 142 L 288 142" class="edge" marker-end="url(#arr)"/>
+  <path d="M 514 142 L 536 142" class="edge" marker-end="url(#arr)"/>
+  <path d="M 762 142 L 784 142" class="edge" marker-end="url(#arr)"/>
+
+  <!-- Zone 2: Kubernetes Cluster -->
+  <rect x="32" y="200" width="668" height="196" rx="12" class="zone-k8s"/>
+  <text x="48" y="222" class="t-zk8s">2. KUBERNETES CLUSTER (WORKLOADS &amp; ISOLATION)</text>
+  <rect x="552" y="208" width="132" height="20" rx="10" class="badge-k8s"/>
+  <text x="618" y="221" text-anchor="middle" class="t-bk8s">Pod Security Restricted</text>
+
+  <rect x="48" y="236" width="194" height="58" rx="8" class="card-core"/>
+  <text x="60" y="256" class="t-card">Control Plane</text>
+  <text x="60" y="272" class="t-mono">API · etcd · Scheduler</text>
+  <text x="60" y="286" class="t-muted">RBAC + Admission Policies</text>
+
+  <rect x="260" y="236" width="206" height="58" rx="8" class="card"/>
+  <text x="272" y="256" class="t-card">Gateway API (Envoy)</text>
+  <text x="272" y="272" class="t-muted">TLS, HTTPRoute, traffic split</text>
+  <text x="272" y="286" class="t-mono">Canary 5% → 25% → 100%</text>
+
+  <rect x="484" y="236" width="200" height="58" rx="8" class="card"/>
+  <text x="496" y="256" class="t-card">HPA &amp; KEDA Autoscaling</text>
+  <text x="496" y="272" class="t-muted">CPU/RAM, queue lag, RPS</text>
+  <text x="496" y="286" class="t-muted">Requests/Limits + PDB</text>
+
+  <rect x="48" y="314" width="310" height="64" rx="8" class="card"/>
+  <text x="60" y="334" class="t-card">Stateless Services (Deployments)</text>
+  <text x="60" y="350" class="t-muted">readOnlyRootFilesystem · non-root UID</text>
+  <text x="60" y="366" class="t-mono">readiness / liveness / startup probes</text>
+
+  <rect x="376" y="314" width="308" height="64" rx="8" class="card"/>
+  <text x="388" y="334" class="t-card">Stateful &amp; NetworkPolicy</text>
+  <text x="388" y="350" class="t-muted">Default-deny ingress/egress Cilium</text>
+  <text x="388" y="366" class="t-mono">External Secrets · Vault / KMS</text>
+
+  <path d="M 889 178 L 889 190 L 145 190 L 145 234" class="edge" marker-end="url(#arr)"/>
+  <path d="M 242 265 L 258 265" class="edge" marker-end="url(#arr)"/>
+  <path d="M 466 265 L 482 265" class="edge" marker-end="url(#arr)"/>
+  <path d="M 363 294 L 220 312" class="edge" marker-end="url(#arr)"/>
+
+  <!-- Zone 3: Edge & Serverless -->
+  <rect x="720" y="200" width="288" height="196" rx="12" class="zone-edge"/>
+  <text x="736" y="222" class="t-zedge">3. EDGE &amp; SERVERLESS</text>
+  <rect x="896" y="208" width="96" height="20" rx="10" class="badge-edge"/>
+  <text x="944" y="221" text-anchor="middle" class="t-bedge">Low Latency</text>
+
+  <rect x="736" y="238" width="256" height="44" rx="8" class="card"/>
+  <text x="748" y="256" class="t-card">CDN / Edge Cache</text>
+  <text x="748" y="272" class="t-muted">HTTP/3, Brotli, immutable assets</text>
+
+  <rect x="736" y="292" width="256" height="44" rx="8" class="card"/>
+  <text x="748" y="310" class="t-card">Edge Workers &amp; WASM</text>
+  <text x="748" y="326" class="t-muted">0ms cold start, auth, geo-routing</text>
+
+  <rect x="736" y="346" width="256" height="34" rx="8" class="card"/>
+  <text x="864" y="367" text-anchor="middle" class="t-muted">Serverless Jobs (scale-to-zero)</text>
+
+  <path d="M 736 260 L 702 260" class="edge-g" marker-end="url(#arr-g)"/>
+
+  <!-- Zone 4: Progressive Delivery & FinOps -->
+  <rect x="32" y="418" width="976" height="96" rx="12" class="zone-ops"/>
+  <text x="48" y="440" class="t-zops">4. НАДЁЖНОСТЬ, ROLLOUT И FINOPS</text>
+  <rect x="862" y="426" width="130" height="20" rx="10" class="badge-ops"/>
+  <text x="927" y="439" text-anchor="middle" class="t-bops">Cost &amp; Reliability</text>
+
+  <rect x="48" y="454" width="224" height="46" rx="8" class="card"/>
+  <text x="60" y="473" class="t-card">Blue-Green &amp; Canary</text>
+  <text x="60" y="489" class="t-muted">Автооткат по 5xx и p99</text>
+
+  <rect x="296" y="454" width="224" height="46" rx="8" class="card"/>
+  <text x="308" y="473" class="t-card">Chaos &amp; Multi-AZ</text>
+  <text x="308" y="489" class="t-muted">Topology spread, backups</text>
+
+  <rect x="544" y="454" width="220" height="46" rx="8" class="card"/>
+  <text x="556" y="473" class="t-card">FinOps Rightsizing</text>
+  <text x="556" y="489" class="t-muted">Spot nodes, VPA, $/tenant</text>
+
+  <rect x="788" y="454" width="204" height="46" rx="8" class="card"/>
+  <text x="800" y="473" class="t-card">Audit &amp; Compliance</text>
+  <text x="800" y="489" class="t-mono">SLSA · Cosign · Drift alert</text>
+</svg>

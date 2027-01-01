@@ -1,0 +1,179 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 460" width="1040" height="460" role="img" aria-labelledby="svg-title svg-desc">
+  <title id="svg-title">Конвейер синхронизации Fienta и атомарной сборки</title>
+  <desc id="svg-desc">Два конвейера: периодическая синхронизация событий из Fienta API с очисткой, классификацией тем и WebP-конвертацией в PostgreSQL, и атомарная сборка статики через переключение симлинка build.</desc>
+  <style><![CDATA[
+    .bg { fill: #f8fafc; }
+    .dot { fill: #cbd5e1; opacity: 0.45; }
+    .track-sync { fill: #fff7ed; stroke: #c2410c; stroke-width: 1.8; }
+    .track-build { fill: #f0f9ff; stroke: #0284c7; stroke-width: 1.8; }
+    .box { fill: #ffffff; stroke: #fdba74; stroke-width: 1.3; }
+    .box-blue { fill: #ffffff; stroke: #7dd3fc; stroke-width: 1.3; }
+    .box-pg { fill: #ecfdf5; stroke: #059669; stroke-width: 1.6; }
+    .box-atomic { fill: #fef3c7; stroke: #d97706; stroke-width: 1.6; }
+    .badge-orange { fill: #ffedd5; stroke: #ea580c; stroke-width: 1; }
+    .badge-blue { fill: #e0f2fe; stroke: #0284c7; stroke-width: 1; }
+    .badge-ok { fill: #d1fae5; stroke: #059669; stroke-width: 1; }
+    .t-head { font: 800 18px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #0f172a; }
+    .t-sub { font: 500 12px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #475569; }
+    .t-track-o { font: 800 13px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #c2410c; }
+    .t-track-b { font: 800 13px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #0369a1; }
+    .t-title { font: 700 11.2px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #0f172a; }
+    .t-muted { font: 400 10px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #475569; }
+    .t-mono { font: 500 9.6px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fill: #334155; }
+    .t-b-o { font: 700 9.5px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #c2410c; }
+    .t-b-b { font: 700 9.5px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #0369a1; }
+    .t-b-ok { font: 700 9.5px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #047857; }
+    .edge { fill: none; stroke: #64748b; stroke-width: 1.5; }
+    .edge-dash { fill: none; stroke: #059669; stroke-width: 1.6; stroke-dasharray: 5 4; }
+    .arr { fill: #64748b; }
+    .arr-g { fill: #059669; }
+    @media (prefers-color-scheme: dark) {
+      .bg { fill: #0b1120; }
+      .dot { fill: #334155; opacity: 0.6; }
+      .track-sync { fill: #1f140d; stroke: #fb923c; }
+      .track-build { fill: #0c1d2e; stroke: #38bdf8; }
+      .box, .box-blue { fill: #111827; stroke: #475569; }
+      .box-pg { fill: #062118; stroke: #34d399; }
+      .box-atomic { fill: #291e09; stroke: #fbbf24; }
+      .badge-orange { fill: #29180d; stroke: #fb923c; }
+      .badge-blue { fill: #082f49; stroke: #38bdf8; }
+      .badge-ok { fill: #052e22; stroke: #34d399; }
+      .t-head, .t-title { fill: #f8fafc; }
+      .t-sub, .t-muted { fill: #94a3b8; }
+      .t-mono { fill: #cbd5e1; }
+      .t-track-o, .t-b-o { fill: #fb923c; }
+      .t-track-b, .t-b-b { fill: #38bdf8; }
+      .t-b-ok { fill: #34d399; }
+      .edge { stroke: #94a3b8; }
+      .edge-dash { stroke: #34d399; }
+      .arr { fill: #94a3b8; }
+      .arr-g { fill: #34d399; }
+    }
+  ]]></style>
+  <defs>
+    <pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.1" class="dot" />
+    </pattern>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0,1 L9,5 L0,9 z" class="arr" />
+    </marker>
+    <marker id="arrow-g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0,1 L9,5 L0,9 z" class="arr-g" />
+    </marker>
+  </defs>
+
+  <rect width="1040" height="460" class="bg" />
+  <rect width="1040" height="460" fill="url(#dots)" />
+
+  <text x="28" y="34" class="t-head">Конвейер данных Fienta и атомарная сборка статики</text>
+  <text x="28" y="53" class="t-sub">Автоматический импорт RU/ET/EN каждые 15 минут · защита ресурсов ImageMagick · переключение релиза без простоя</text>
+
+  <!-- Track 1: Fienta Sync -->
+  <rect x="28" y="70" width="984" height="172" rx="10" class="track-sync" />
+  <text x="44" y="93" class="t-track-o">1. Автосинхронизация событий (backend/src/fienta_sync.rs)</text>
+  <rect x="826" y="79" width="170" height="18" rx="9" class="badge-orange" />
+  <text x="911" y="91.5" text-anchor="middle" class="t-b-o">Интервал: 900 с (мин. 60 с)</text>
+
+  <rect x="44" y="108" width="166" height="86" rx="7" class="box" />
+  <text x="56" y="128" class="t-title">Fienta Public API</text>
+  <text x="56" y="146" class="t-muted">Опрос 3 локалей:</text>
+  <text x="56" y="162" class="t-mono">RU · ET · EN</text>
+  <text x="56" y="179" class="t-muted">или ручной запуск</text>
+
+  <line x1="210" y1="151" x2="228" y2="151" class="edge" marker-end="url(#arrow)" />
+
+  <rect x="230" y="108" width="178" height="86" rx="7" class="box" />
+  <text x="242" y="128" class="t-title">Фильтр и слияние</text>
+  <text x="242" y="146" class="t-muted">Пропуск: donate,</text>
+  <text x="242" y="162" class="t-muted">VIP club card, абонемент</text>
+  <text x="242" y="179" class="t-mono">длительность ≤ 14 дн.</text>
+
+  <line x1="408" y1="151" x2="426" y2="151" class="edge" marker-end="url(#arrow)" />
+
+  <rect x="428" y="108" width="184" height="86" rx="7" class="box" />
+  <text x="440" y="128" class="t-title">Очистка и темы</text>
+  <text x="440" y="146" class="t-muted">scraper HTML → ≤12 абз.</text>
+  <text x="440" y="162" class="t-muted">strip_legal_entities()</text>
+  <text x="440" y="179" class="t-mono">9 тем (TOPIC_RULES)</text>
+
+  <line x1="612" y1="151" x2="630" y2="151" class="edge" marker-end="url(#arrow)" />
+
+  <rect x="632" y="108" width="182" height="86" rx="7" class="box" />
+  <text x="644" y="128" class="t-title">Обложки WebP</text>
+  <text x="644" y="146" class="t-muted">ImageMagick в песочнице</text>
+  <text x="644" y="162" class="t-mono">256MiB · 64MP · 15s</text>
+  <text x="644" y="179" class="t-mono">лимит файла ≤ 8 МБ</text>
+
+  <line x1="814" y1="151" x2="832" y2="151" class="edge" marker-end="url(#arrow)" />
+
+  <rect x="834" y="108" width="162" height="86" rx="7" class="box-pg" />
+  <text x="846" y="128" class="t-title">PostgreSQL + медиа</text>
+  <text x="846" y="146" class="t-mono">SHA-256 version[0..16]</text>
+  <text x="846" y="162" class="t-muted">Хранится 30 бэкапов</text>
+  <text x="846" y="179" class="t-muted">GC WebP (grace 1 час)</text>
+
+  <!-- Summary pill row -->
+  <rect x="44" y="205" width="952" height="24" rx="5" class="box" />
+  <text x="56" y="221" class="t-muted">Также поддерживается ручной парсер русских анонсов (announcement.rs): снятие UTM/трекинга, CAPS → sentence case, даты Europe/Tallinn, slugify_russian().</text>
+
+  <!-- Trigger arrow from PostgreSQL to Atomic Build -->
+  <path d="M915,194 L915,254 L127,254 L127,298" class="edge-dash" marker-end="url(#arrow-g)" />
+  <rect x="430" y="244" width="212" height="19" rx="9" class="badge-ok" />
+  <text x="536" y="257" text-anchor="middle" class="t-b-ok">триггер пересборки (таймаут 300 с)</text>
+
+  <!-- Track 2: Atomic Build -->
+  <rect x="28" y="272" width="984" height="164" rx="10" class="track-build" />
+  <text x="44" y="294" class="t-track-b">2. Атомарная zero-downtime сборка (scripts/atomic-build.mjs)</text>
+  <rect x="826" y="280" width="170" height="18" rx="9" class="badge-blue" />
+  <text x="911" y="292.5" text-anchor="middle" class="t-b-b">Хранится: 3 релиза</text>
+
+  <rect x="44" y="308" width="154" height="80" rx="7" class="box-blue" />
+  <text x="56" y="328" class="t-title">1. vite build</text>
+  <text x="56" y="346" class="t-muted">Чтение из БД</text>
+  <text x="56" y="362" class="t-mono">releases/build-</text>
+  <text x="56" y="376" class="t-mono">&lt;ts&gt;-&lt;pid&gt;/</text>
+
+  <line x1="198" y1="348" x2="216" y2="348" class="edge" marker-end="url(#arrow)" />
+
+  <rect x="218" y="308" width="166" height="80" rx="7" class="box-blue" />
+  <text x="230" y="328" class="t-title">2. Внешний boot</text>
+  <text x="230" y="346" class="t-muted">externalize-bootstrap</text>
+  <text x="230" y="362" class="t-mono">boot.&lt;sha256&gt;.js</text>
+  <text x="230" y="376" class="t-muted">0 inline &lt;script&gt;</text>
+
+  <line x1="384" y1="348" x2="402" y2="348" class="edge" marker-end="url(#arrow)" />
+
+  <rect x="404" y="308" width="158" height="80" rx="7" class="box-blue" />
+  <text x="416" y="328" class="t-title">3. Temp symlink</text>
+  <text x="416" y="346" class="t-muted">Создание ссылки</text>
+  <text x="416" y="362" class="t-mono">.build-link-&lt;ts&gt;</text>
+  <text x="416" y="376" class="t-muted">на новый релиз</text>
+
+  <line x1="562" y1="348" x2="580" y2="348" class="edge" marker-end="url(#arrow)" />
+
+  <rect x="582" y="308" width="158" height="80" rx="7" class="box-atomic" />
+  <text x="594" y="328" class="t-title">4. POSIX rename()</text>
+  <text x="594" y="346" class="t-muted">Атомарная подмена</text>
+  <text x="594" y="362" class="t-mono">build → новый релиз</text>
+  <text x="594" y="376" class="t-muted">Caddy без 404/500</text>
+
+  <line x1="740" y1="348" x2="758" y2="348" class="edge" marker-end="url(#arrow)" />
+
+  <rect x="760" y="308" width="114" height="80" rx="7" class="box-blue" />
+  <text x="772" y="328" class="t-title">5. Ротация</text>
+  <text x="772" y="346" class="t-muted">Удаление старых</text>
+  <text x="772" y="362" class="t-mono">keepReleases=3</text>
+  <text x="772" y="376" class="t-muted">откат при сбое</text>
+
+  <line x1="874" y1="348" x2="892" y2="348" class="edge" marker-end="url(#arrow)" />
+
+  <rect x="894" y="308" width="102" height="80" rx="7" class="box-blue" />
+  <text x="906" y="328" class="t-title">6. IndexNow</text>
+  <text x="906" y="346" class="t-muted">Парсинг</text>
+  <text x="906" y="362" class="t-mono">sitemap.xml</text>
+  <text x="906" y="376" class="t-muted">POST пинг</text>
+
+  <rect x="44" y="399" width="952" height="24" rx="5" class="box-blue" />
+  <text x="56" y="415" class="t-muted">При любой ошибке до POSIX rename() временный симлинк и неполный каталог releases/build-* удаляются; рабочий сайт продолжает отдавать предыдущий релиз.</text>
+</svg>

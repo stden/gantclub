@@ -1,0 +1,6 @@
+name = "gantclub"
+version = "0.1.0"
+defaultTargets = ["GantClub"]
+
+[[lean_lib]]
+name = "GantClub"
